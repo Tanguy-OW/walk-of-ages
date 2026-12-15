@@ -17,6 +17,8 @@
   const OURS = { porteePatte: 2.7, arcPatte: 1.15, rayonEcrase: 3.2, vitesseCharge: 10.5 };
   const PREP_MAMMOUTH = { defenses: 0.9, charge: 1.2, pietine: 1.25, roc: 1.15 };
   const MAMMOUTH = { porteeDef: 3.7, arcDef: 1.1, rayonPietine: 3.9, vitesseCharge: 11.5, rayonRoc: 1.7 };
+  const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
+  const DRUIDE = { rayonFoudre: 1.15, rayonSouffle: 2.7, porteeBaton: 2.1, arcBaton: 1.0, seuilFuite: 75 };
 
   function niveauDe(xp) {
     let n = 1;
@@ -172,7 +174,7 @@
     const j = P.joueur, arme = OA.ARMES[P.save.arme];
     let cible = null, bd = arme.portee + 0.9;
     for (const e of P.ennemis) {
-      if (e.etat === 'mort' || Math.abs(e.z) > 0.7) continue;
+      if (e.etat === 'mort' || e.etat === 'cache' || Math.abs(e.z) > 0.7) continue;
       const d = hyp(e.x - j.x, e.y - j.y) - e.rayon;
       if (d < bd) { bd = d; cible = e; }
     }
@@ -205,7 +207,7 @@
     etincelles(P, e.x, e.y, e.boss ? 1.3 : 0.9, 5, '#ffe2a8');
     evt(P, 'impact', { boss: e.boss });
     if (e.pv <= 0) { tuer(P, e, nx, ny); return; }
-    if (e.boss) { e.kx += nx * recul * 0.06; e.ky += ny * recul * 0.06; return; }
+    if (e.boss) { e.encaisse = (e.encaisse || 0) + deg; e.kx += nx * recul * 0.06; e.ky += ny * recul * 0.06; return; }
     // Un ennemi qui a lancé son attaque ne s'arrête que sur un coup fort (3e coup, spéciale), sauf en Facile.
     // Un ennemi lourd ne bronche pas sous les coups simples.
     if (e.d.lourd && !fort) { e.kx += nx * recul * 0.15; e.ky += ny * recul * 0.15; return; }
@@ -240,11 +242,11 @@
       if (e.d.arme && !P.save.armes.includes(e.d.arme)) lacher(P, bx, by, { k: 'arme', id: e.d.arme });
       ouvrirFin(P);
       evt(P, 'bossMort');
-    } else {
+    } else if (!e.d.invoque) {
       if (e.d.lourd) lacher(P, bx, by, { k: 'soin' }); // les élites laissent toujours un gigot
       const r = R();
       if (r < P.diff.potion) lacher(P, bx, by, { k: 'potion' });
-      else if (r < P.diff.potion + 0.06) lacher(P, bx, by, { k: 'objet', id: ['viande', 'peau', 'herbe'][Math.floor(R() * 3)] });
+      else if (r < P.diff.potion + 0.06) { const l = OA.objetsDu(P.N.heros); lacher(P, bx, by, { k: 'objet', id: l[Math.floor(R() * l.length)] }); }
     }
   }
 
@@ -259,7 +261,7 @@
       return [dx / d, dy / d];
     };
     for (const e of P.ennemis) {
-      if (e.etat === 'mort' || Math.abs(e.z) > 0.7) continue;
+      if (e.etat === 'mort' || e.etat === 'cache' || Math.abs(e.z) > 0.7) continue;
       const n2 = dansArc(e.x, e.y, e.rayon);
       if (!n2) continue;
       let deg = degatsJoueur(P) * c.mult;
@@ -289,7 +291,7 @@
   function frapperSpecial(P) {
     const j = P.joueur, deg = degatsJoueur(P) * SPECIAL.mult;
     for (const e of P.ennemis) {
-      if (e.etat === 'mort') continue;
+      if (e.etat === 'mort' || e.etat === 'cache') continue;
       const dx = e.x - j.x, dy = e.y - j.y, d = hyp(dx, dy) || 0.001;
       if (d - e.rayon <= SPECIAL.rayon) blesserEnnemi(P, e, deg, 9, dx / d, dy / d, true);
     }
@@ -870,7 +872,132 @@
           break;
       }
     },
+
+    // Le Druide aux corbeaux : foudre en salves (3, puis 5 sous la moitié de sa vie), corbeaux, coup de bâton,
+    // souffle qui repousse quand on le serre de près, puis il s'évanouit dans la brume et reparaît loin du héros.
+    druide(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 6; evt(P, 'rugit'); break; }
+          const appels = P.N.appels || [];
+          e.nAppels = e.nAppels || 0;
+          if (e.nAppels < appels.length && e.pv < e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) {
+            const ap = appels[e.nAppels++];
+            for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            e.etat = 'rugit'; e.t = 0; P.secousse = 8;
+            evt(P, 'rugit'); evt(P, 'renfort', { texte: ap.texte });
+            break;
+          }
+          if (j.etat === 'mort') { orbiter(e, dx, dy, dist, 5, d.vitesse * 0.5, dt); break; }
+          // Trop de coups encaissés d'affilée : il se dérobe.
+          if ((e.encaisse || 0) >= DRUIDE.seuilFuite) { disparaitre(P, e); break; }
+          if (e.cd <= 0) {
+            let att = null;
+            const corbeaux = P.ennemis.filter((o) => o.type === 'corbeau' && o.etat !== 'mort').length;
+            if (dist < 2.7) att = e.nAtt % 2 === 0 ? 'souffle' : 'baton';
+            else if (e.nAtt % 3 === 2 && corbeaux < 3) att = 'corbeaux';
+            else if (dist < 11) att = 'foudre';
+            if (att) {
+              const forme = att === 'souffle' ? { k: 'cercle', r: DRUIDE.rayonSouffle }
+                : att === 'baton' ? { k: 'secteur', r: DRUIDE.porteeBaton, arc: DRUIDE.arcBaton, parable: true }
+                  : att === 'foudre' ? { k: 'cercle', r: DRUIDE.rayonFoudre, x: j.x, y: j.y, fige: 0.6 } : null;
+              e.salve = att === 'foudre' ? (e.pv < e.pvMax * 0.5 ? 4 : 3) : 0;
+              annoncer(e, att, PREP_DRUIDE[att], forme, dx, dy, dist);
+              evt(P, 'grogne');
+              break;
+            }
+          }
+          // Il garde ses distances.
+          if (dist < 3.4) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
+          else if (dist > 7.5) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          else orbiter(e, dx, dy, dist, 5.5, d.vitesse * 0.6, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.1) { e.etat = 'approche'; e.cd = 0.4; }
+          break;
+        case 'prep': {
+          e.t += dt;
+          const f = e.forme;
+          if (f && suivre(e, dx, dy, dist) && e.att === 'foudre') { f.x = j.x; f.y = j.y; }
+          if (e.t < e.dur) break;
+          if (e.att === 'foudre') {
+            P.effets.push({ type: 'eclair', x: f.x, y: f.y, t: 0, vie: 0.3 });
+            secouerSol(P, f.x, f.y, DRUIDE.rayonFoudre, 6, 6);
+            etincelles(P, f.x, f.y, 0.4, 10, '#d9f2ff');
+            evt(P, 'choc');
+            if (hyp(j.x - f.x, j.y - f.y) <= DRUIDE.rayonFoudre + 0.15) blesserJoueur(P, Math.round(d.degats * 0.7), { x: f.x, y: f.y }, null, { imparable: true, recul: 6 });
+            e.salve--;
+            // La salve continue : chaque éclair vise là où tu es maintenant. Après le dernier, il s'affaisse, épuisé.
+            if (e.salve > 0) annoncer(e, 'foudre', PREP_DRUIDE.suite, { k: 'cercle', r: DRUIDE.rayonFoudre, x: j.x, y: j.y, fige: 0.4 }, dx, dy, dist);
+            else { e.etat = 'recup'; e.t = 0; e.epuise = true; e.encaisse = 0; }
+          } else if (e.att === 'souffle') {
+            e.etat = 'frappe'; e.t = 0; e.apres = 'cache';
+            secouerSol(P, e.x, e.y, DRUIDE.rayonSouffle, 14, 9);
+            evt(P, 'ecrase');
+            if (dist - j.rayon <= DRUIDE.rayonSouffle) blesserJoueur(P, d.degats, e, e, { imparable: true, recul: 11 });
+          } else if (e.att === 'baton') {
+            e.etat = 'frappe'; e.t = 0;
+            evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= DRUIDE.porteeBaton && (dx * e.ax + dy * e.ay) / dist >= Math.cos(DRUIDE.arcBaton)) blesserJoueur(P, d.degats, e, e, { recul: 8 });
+          } else {
+            // Deux corbeaux s'envolent de son manteau.
+            for (const s of [-1, 1]) {
+              const c = apparaitre(P, 'corbeau', { de: 'avant', y: e.y }, e.zone), a = Math.atan2(dy, dx) + s * 1.2;
+              c.x = e.x; c.y = e.y; c.z = c.z0 = 1.6;
+              c.ex = borne(e.x + Math.cos(a) * 2.2, zd.x0 + 0.6, zd.x1 - 0.6); c.ey = borne(e.y + Math.sin(a) * 2.2, 0.6, P.N.largeur - 0.6);
+              c.d0 = hyp(c.ex - c.x, c.ey - c.y) || 1;
+            }
+            e.etat = 'frappe'; e.t = 0;
+            evt(P, 'lancer');
+          }
+          break;
+        }
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.3) { if (e.apres === 'cache') { e.apres = null; disparaitre(P, e); } else { e.etat = 'recup'; e.t = 0; } }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= (e.epuise ? d.recup : 0.45)) { e.epuise = false; e.etat = 'approche'; e.cd = 0.5 + R() * 0.6; e.nAtt++; }
+          break;
+        case 'cache':
+          e.t += dt;
+          if (e.t >= 0.75) reparaitre(P, e);
+          break;
+      }
+    },
   };
+
+  // Le druide s'évanouit dans une brume verte...
+  function brume(P, x, y) {
+    for (let i = 0; i < 16; i++) {
+      const a = R() * 6.283, v = 0.4 + R() * 1.6;
+      P.effets.push({ type: 'part', x, y, z: 0.2 + R() * 1.4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.4 + R() * 0.8, t: 0, vie: 0.7 + R() * 0.5, c: '#9fd6a8', taille: 4 + R() * 4, doux: true });
+    }
+  }
+  function disparaitre(P, e) {
+    brume(P, e.x, e.y);
+    e.etat = 'cache'; e.t = 0; e.encaisse = 0; e.jeton = false; e.forme = null;
+    evt(P, 'saut');
+  }
+  // ... et reparaît là où le héros est le plus loin, hors des pierres.
+  function reparaitre(P, e) {
+    const j = P.joueur, zd = e.zone.def, W = P.N.largeur;
+    let mieux = null, bd = -1;
+    for (let i = 0; i < 24; i++) {
+      const x = zd.x0 + 2 + R() * (zd.x1 - zd.x0 - 4), y = 1.5 + R() * (W - 3);
+      if (OA.dansMassif(P.N, x, y, e.rayon + 0.4) || y < OA.yMin(P.N, x, e.rayon)) continue;
+      const d = hyp(x - j.x, y - j.y);
+      if (d > bd && d < 9.5) { bd = d; mieux = [x, y]; }
+    }
+    if (mieux) { e.x = mieux[0]; e.y = mieux[1]; e._px = e.x; e._py = e.y; }
+    brume(P, e.x, e.y);
+    e.etat = 'approche'; e.cd = 0.7; e.nAtt++;
+  }
 
   function majEnnemi(P, e, dt) {
     const j = P.joueur, d = e.d, W = P.N.largeur;
@@ -912,10 +1039,10 @@
     const j = P.joueur, es = P.ennemis;
     for (let a = 0; a < es.length; a++) {
       const e = es[a];
-      if (e.etat === 'mort' || e.etat === 'entre') continue;
+      if (e.etat === 'mort' || e.etat === 'entre' || e.etat === 'cache') continue;
       for (let b = a + 1; b < es.length; b++) {
         const o = es[b];
-        if (o.etat === 'mort' || o.etat === 'entre') continue;
+        if (o.etat === 'mort' || o.etat === 'entre' || o.etat === 'cache') continue;
         const dx = o.x - e.x, dy = o.y - e.y, d = hyp(dx, dy) || 0.001, min = e.rayon + o.rayon;
         if (d < min) {
           const p = (min - d) / 2, pe = o.boss ? 2 : e.boss ? 0 : 1, po = 2 - pe;
@@ -947,7 +1074,7 @@
         else if (r !== 'rien') fini = true;
       } else if (!fini && p.ami) {
         for (const e of P.ennemis) {
-          if (e.etat === 'mort') continue;
+          if (e.etat === 'mort' || e.etat === 'cache') continue;
           if (hyp(p.x - e.x, p.y - e.y) < e.rayon + 0.35) {
             const m = hyp(p.vx, p.vy) || 1;
             blesserEnnemi(P, e, 22, 5, p.vx / m, p.vy / m, true);

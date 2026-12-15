@@ -50,6 +50,8 @@
       detail: 'glace' },
     // La forêt des Boïens : sous-bois d'automne, feuilles mortes, une rivière sombre en contrebas.
     foret: { fond: '#1f2a1c', rocHaut: '#a9a48e', rocCorps: '#6b6657', flocons: 22, flocon: 'rgba(214,138,52,.75)', voile: null },
+    // Le bois sacré : chênes serrés, mousse, brume verte au ras du sol, des lucioles qui flottent.
+    nemeton: { fond: '#141c17', rocHaut: '#9aa497', rocCorps: '#5d665c', flocons: 34, flocon: 'rgba(200,245,170,.7)', voile: 'rgba(70,130,100,.09)' },
   };
   // Le pixel art : chaque surface a une rampe de couleurs, du plus sombre au plus clair ; le tramage passe de l'une à l'autre.
   // sol : la matière du chemin ; haut : le plateau ; eau : ce qu'il y a en contrebas ; grade : la couleur de la lumière (multiplier, ajouter) ;
@@ -76,6 +78,10 @@
       herbe: ['#22331b', '#33492a', '#486232', '#628041', '#86a05a'], neige: ['#553518', '#774b1f', '#9a6727', '#b98837', '#d4aa58'],
       terre: ['#33271b', '#4a3927', '#624c35', '#7b6347', '#957c5d'], falaise: ['#26251f', '#38362d', '#4d4a3d', '#646050', '#7e7966'],
       berge: ['#2a2419', '#3d3424', '#524732', '#685b41'], eau: ['#0d1a17', '#142823', '#1c3830', '#2e5245', '#5b8572'] },
+    nemeton: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.45, 4], amb: 0.82, vig: 0.68, grade: [0.94, 1.02, 0.98, 0, 4, 3],
+      herbe: ['#16251a', '#213624', '#2f4a2f', '#41613b', '#5f7f4e'], neige: ['#2c3a26', '#3c4f31', '#51683f', '#6a8450', '#8aa068'],
+      terre: ['#2a241b', '#3b3226', '#4e4333', '#635643', '#7b6d57'], falaise: ['#1f2420', '#2d332d', '#3f4740', '#555e55', '#6f786d'],
+      berge: ['#221f17', '#332e22', '#463f2f', '#5a513d'], eau: ['#0a1412', '#10201c', '#183028', '#284a3d', '#4f7a66'] },
   };
   const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   for (const [k, r] of Object.entries(RAMPES)) {
@@ -90,7 +96,7 @@
 
   const PAL_BRISEUR = { torseNu: true, botte: '#6a4527', cuir: '#5a3a22', peau: '#bf7a4a', jambe: '#bf7a4a', fourrure: '#4a2e1c', bord: '#e2c99a', col: '#3a2416', cheveux: '#1e1612', arme: '#e9dcc0', pointe: '#e9dcc0', peinture: '#b8261c', collier: '#efe6d0', boucle: '#efe6d0', masque: '#ece0c6', cornes: '#e2d3b0' };
   const PAL_MAMMOUTH = { corps: '#7f3c22', clair: '#a8582f', sombre: '#4f2214', patte: '#652e19', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
-  const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -103,6 +109,12 @@
   const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, rayures: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d9a680', jambe: '#d9a680', braies: '#7a3a2a',
     fourrure: '#7a3a2a', bord: '#d9c27a', cheveux: '#c8622a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a' };
   const PAL_MOLOSSE = { corps: '#6a4a32', clair: '#a8825a', patte: '#4a3424' };
+  // Le druide : longue robe blanche, barbe et cheveux blancs, couronne de feuilles de chêne, bâton orné de gui.
+  const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#e6e0cf', botte: '#5a4630', cuir: '#6b5a3a', peau: '#d2a07c', jambe: '#e6e0cf', braies: '#e6e0cf',
+    fourrure: '#e6e0cf', bord: '#c9a24a', cheveux: '#e9e6de', barbe: '#e9e6de', couronne: '#4f7a3a', arme: '#6b4a2c', pointe: '#cfe8c0', torque: '#e0b040', boucle: '#c9a24a' };
+  // L'Eubage : tunique écrue et manteau vert, crâne rasé sur le devant.
+  const PAL_EUBAGE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#6f7f52', braies: '#6f7f52',
+    fourrure: '#cfc7ad', bord: '#d9c27a', cheveux: '#9a6a3a', arme: '#4a3423', pointe: '#ece5d3', peinture: null, moustache: true, boucle: '#d9c27a', barbe: '#9a6a3a' };
   const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
   const PAL_CHASSEUR = { botte: '#4a3d33', cuir: '#2e2620', peau: '#a87955', jambe: '#3e3530', fourrure: '#4a423d', bord: '#8f8478', cheveux: '#17120f', arme: '#e6dfcf', pointe: '#e6dfcf', peinture: null, masque: '#ece5d3' };
   const PAL_LANCEUR = { botte: '#5a4a3c', cuir: '#3a2f27', peau: '#a87955', jambe: '#3e3530', fourrure: '#5d5148', bord: '#a39584', cheveux: '#17120f', arme: '#7b6248', pointe: '#ece5d3', peinture: null, masque: '#ece5d3' };
@@ -239,6 +251,21 @@
       // Les enseignes de la cohorte, plantées là où elle s'est battue.
       for (const z of N.zones.slice(1)) props.push({ k: 'enseigne', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'enseigne', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
     };
+    DECORS.nemeton = () => {
+      for (let ix = -18; ix < L; ix++) {
+        for (let iy = -12; iy < 0; iy++) {
+          const r = h2(ix + 57, iy);
+          if (r < (iy === -1 ? 0.09 : 0.3)) props.push({ k: 'chene', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.9 + h2(ix + 9, iy) * 0.55, v: h2(ix, iy + 3) < 0.75 ? 0 : 2 });
+          else if (r > 0.95) props.push({ k: 'menhir', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix, iy + 5) * 0.5 });
+          else if (r > 0.6 && r < 0.78) props.push({ k: 'fougere', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix, iy + 5) * 0.8 });
+        }
+        const rb = h2(ix, 77);
+        if (rb < 0.32) props.push({ k: 'fougere', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.9 + rb * 1.6 });
+        else if (rb > 0.9) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.6 });
+      }
+      // À l'entrée de chaque clairière, deux pierres levées.
+      for (const z of N.zones.slice(1)) props.push({ k: 'menhir', x: z.x0 - 0.6, y: 0.45, z: 0, s: 0.7 }, { k: 'menhir', x: z.x0 - 0.6, y: W - 0.45, z: 0, s: 0.7 });
+    };
     (DECORS[N.decor] || DECORS.vallee)();
     // La paroi au bout du chemin : percée d'une grotte, ou ouverte par un défilé.
     const prof = defile ? 14 : 9;
@@ -246,7 +273,7 @@
       if (defile && iy >= gap0 && iy < gap1) continue;
       props.push({ k: 'colonne', x: ix, y: iy, ix, iy, z: 0, h: 2.7 + Math.min(9, ix - L) * 0.6 + h2(ix, iy) * 0.9, b: iy - ix });
     }
-    if (N.decor !== 'grotte' && N.decor !== 'foret') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
+    if (N.decor !== 'grotte' && N.decor !== 'foret' && N.decor !== 'nemeton') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
     // Les recoins et les avancées de roche.
     const rel = (N.reliefs || []).slice().sort((u, v) => u.x0 - v.x0);
     REG = []; FLANCS = [];
@@ -271,7 +298,7 @@
       if (rc && p.y < 0 && p.y > rc.h - 0.6) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
-    const pousse = { vallee: 'pin', fleuve: 'pin', steppe: 'touffe', grotte: 'stalag', foret: 'chene' }[N.decor] || 'roc';
+    const pousse = { vallee: 'pin', fleuve: 'pin', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
     for (const r of rel) {
       if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.h + 0.45, z: 0, s: 0.55 }); continue; }
       for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = 0; iy < r.h - 0.3; iy++) {
@@ -282,8 +309,10 @@
       }
     }
     // Les massifs : des amas de gros rochers au milieu du chemin, avec un arbre ou des broussailles selon le lieu.
-    const coiffe = { grotte: 'stalag', steppe: 'touffe', foret: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
+    const coiffe = { grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
     for (const s of N.massifs || []) {
+      // Une pierre levée : un menhir seul, sur sa case.
+      if (s.menhir) { props.push({ k: 'menhir', x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: 0, s: 1.15 }); continue; }
       for (let ix = s.x0; ix < s.x1; ix++) for (let iy = s.y0; iy < s.y1; iy++) {
         const q = h2(ix + 15, iy + 2), bord = ix === s.x0 || ix === s.x1 - 1 || iy === s.y0 || iy === s.y1 - 1;
         props.push({ k: 'roc', x: ix + 0.5 + (h2(ix, iy + 31) - 0.5) * 0.3, y: iy + 0.5 + (h2(ix + 31, iy) - 0.5) * 0.3, z: 0, s: (bord ? 1.9 : 2.5) + q * 0.7 });
@@ -700,6 +729,45 @@
     ctx.fillStyle = F[2]; for (const [bx, by, r] of B) disque(x + (bx + 5) * s, y + (by - 5.5) * s, r * 0.4 * s);
     ctx.fillStyle = F[0]; for (const [bx, by, r] of B) { ctx.fillRect(x + (bx - r * 0.3) * s, y + (by + r * 0.35) * s, 3 * s, 1.5 * s); ctx.fillRect(x + (bx + r * 0.2) * s, y + (by + r * 0.1) * s, 2 * s, 1.5 * s); }
   }
+  // Un menhir : une pierre levée, plus haute que large, gravée de spirales, mousse au pied.
+  function dMenhir(x, y, s) {
+    ctx.fillStyle = '#4c524b'; poly([x - 9 * s, y + 2, x - 8 * s, y - 34 * s, x - 3 * s, y - 46 * s, x + 4 * s, y - 44 * s, x + 9 * s, y - 30 * s, x + 9 * s, y + 3]);
+    ctx.fillStyle = '#6f776d'; poly([x - 1 * s, y + 3, x - 2 * s, y - 45 * s, x + 4 * s, y - 44 * s, x + 9 * s, y - 30 * s, x + 9 * s, y + 3]);
+    ctx.fillStyle = '#8b9387'; poly([x + 3 * s, y - 43 * s, x + 7 * s, y - 33 * s, x + 6 * s, y - 20 * s, x + 3 * s, y - 30 * s]);
+    ctx.strokeStyle = 'rgba(30,36,30,.7)'; ctx.lineWidth = 1.2;
+    for (const [cx, cy] of [[3, -24], [2, -12]]) { ctx.beginPath(); for (let k = 0; k < 18; k++) { const a = k * 0.6, r = 0.4 + k * 0.22; const px = x + (cx + Math.cos(a) * r) * s, py = y + (cy + Math.sin(a) * r * 0.9) * s; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); }
+    ctx.fillStyle = '#3e6a34'; ovale(x - 4 * s, y + 1, 7 * s, 2.6 * s); ctx.fillStyle = '#5c8a44'; ovale(x + 3 * s, y, 5 * s, 2 * s);
+    ctx.fillStyle = 'rgba(95,140,70,.8)'; ctx.fillRect(x - 8 * s, y - 14 * s, 4 * s, 3 * s); ctx.fillRect(x - 7 * s, y - 30 * s, 3 * s, 2 * s);
+  }
+  // Un corbeau : corps noir, ailes qui battent, bec gris. o : { miroir, marche, pose, p, flash, alpha, tps }.
+  function dCorbeau(sx, sy, o) {
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(o.miroir ? -1.45 : 1.45, 1.45);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    const mort = o.pose === 'mort', bat = mort ? 0.2 : Math.sin(o.tps * (o.pose === 'frappe' ? 30 : 16) + o.marche);
+    const plonge = o.pose === 'frappe' ? 10 : o.pose === 'prep' ? -4 : 0;
+    const vol = mort ? Math.min(30, o.p * 40) : 0;
+    ctx.translate(0, -30 + vol + (mort ? 0 : Math.sin(o.tps * 3 + o.marche) * 2));
+    ctx.rotate(o.pose === 'frappe' ? 0.5 : o.pose === 'prep' ? -0.3 : mort ? 1.2 : 0);
+    const n = o.flash ? '#ffffff' : '#17161b', n2 = o.flash ? '#ffffff' : '#2c2a35';
+    ctx.fillStyle = n2; poly([-2, -2, -14, -6 - bat * 12, -20, -2 - bat * 14, -6, 3]);
+    ctx.fillStyle = n; ovale(0, 0, 9, 4.6); poly([-8, -1, -16, -4, -17, 3, -8, 2]);
+    ctx.fillStyle = n; disque(8, -3, 3.8);
+    ctx.fillStyle = o.flash ? '#ffffff' : '#7d7a72'; poly([11, -4, 17, -2.4 + plonge * 0.05, 11, -1.5]);
+    ctx.fillStyle = '#e8d27a'; ctx.fillRect(8.6, -4.6, 1.4, 1.4);
+    ctx.fillStyle = n; poly([0, -1, 8 + bat * 4, -10 - bat * 13, 14, -4 - bat * 10, 4, 3]);
+    ctx.fillStyle = n2; poly([3, 0, 9 + bat * 4, -7 - bat * 11, 11, -3 - bat * 8]);
+    ctx.restore();
+  }
+  // L'aigle de la légion : une hampe, l'aigle d'or aux ailes levées sur sa couronne.
+  function dAigle(x, y, tps) {
+    ctx.strokeStyle = '#5a3d26'; ctx.lineWidth = 3.4; ligne(x, y + 2, x, y - 58);
+    ctx.fillStyle = '#c9a24a'; ctx.fillRect(x - 6, y - 60, 12, 3); disque(x, y - 30, 3);
+    ctx.fillStyle = '#e0b84f'; poly([x - 2, y - 62, x - 16, y - 82, x - 12, y - 70, x - 18, y - 74, x - 7, y - 61]);
+    poly([x + 2, y - 62, x + 16, y - 82, x + 12, y - 70, x + 18, y - 74, x + 7, y - 61]);
+    ctx.fillStyle = '#f2d276'; ovale(x, y - 66, 4, 6); disque(x + 1, y - 73, 3);
+    ctx.fillStyle = '#b08a32'; poly([x + 3, y - 74, x + 7, y - 72, x + 3, y - 71]);
+    const g = 0.5 + Math.sin(tps * 4) * 0.25; ctx.fillStyle = 'rgba(255,240,180,' + g.toFixed(2) + ')'; ctx.fillRect(x - 13, y - 79, 2, 2); ctx.fillRect(x + 10, y - 77, 2, 2);
+  }
   // Une enseigne de cohorte : hampe, traverse, étoffe rouge, main de bronze.
   function dEnseigne(x, y) {
     ctx.strokeStyle = '#5a3d26'; ctx.lineWidth = 3; ligne(x, y, x + 1, y - 62);
@@ -906,6 +974,12 @@
       ctx.strokeStyle = '#efe6cf'; ctx.lineWidth = 3.4; ligne(hx - dx * 14, hy - dy * 14, hx + dx * 33, hy + dy * 33);
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 4; ligne(hx - dx * 3, hy - dy * 3, hx + dx * 5, hy + dy * 5);
       ctx.fillStyle = c('pointe'); poly([hx + dx * 46, hy + dy * 46, hx + dx * 33 - dy * 4.2, hy + dy * 33 + dx * 4.2, hx + dx * 33 + dy * 4.2, hy + dy * 33 - dx * 4.2]);
+    } else if (type === 'baton') {
+      // Le bâton du druide : long, noueux, une boule de gui qui luit au bout.
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.2; ligne(hx - dx * 22, hy - dy * 22, hx + dx * 26, hy + dy * 26);
+      ctx.fillStyle = c('arme', -0.2); disque(hx + dx * 8, hy + dy * 8, 2.3); disque(hx - dx * 10, hy - dy * 10, 2.1);
+      ctx.fillStyle = '#4f7a3a'; disque(hx + dx * 29, hy + dy * 29, 4.6);
+      ctx.fillStyle = c('pointe'); for (const [a, b] of [[-2, -1], [1.6, 0.8], [0, 2.2], [-0.6, -3]]) disque(hx + dx * 29 + a, hy + dy * 29 + b, 1.3);
     } else if (type === 'tison') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 17, hy + dy * 17);
       ctx.fillStyle = '#e2561e'; disque(hx + dx * 20, hy + dy * 20, 5.5);
@@ -1064,6 +1138,11 @@
     const H1 = 46 - bas;
     morceaux.push({ d: 0, f: () => {
       const bas0 = style === 'rome' ? 'tunique' : style === 'celte' ? 'braies' : 'fourrure';
+      // Une longue robe qui tombe jusqu'aux chevilles, évasée, et ondule au pas.
+      if (pal.robe) for (const fc of tube(8 + (marche ? Math.sin(ph) * 0.8 : 0), 10.6, 1.5, 5.4, 7.6, 25 - bas, pench * 0.25, 18)) {
+        const f = teinte(fc.n[0], fc.n[1]); facette(fc.q, c('robe', f));
+        ctx.strokeStyle = c('robe', f - 0.18); ctx.lineWidth = 0.8; const m0 = surFace(fc.q, 0.5, 0.15), m1 = surFace(fc.q, 0.5, 0.95); ligne(m0[0], m0[1], m1[0], m1[1]);
+      }
       for (const fc of tube(6, 8.6, 16.5 - bas, 5.2, 7.4, 26 - bas, pench * 0.25)) {
         const f = teinte(fc.n[0], fc.n[1]), q = fc.q;
         facette(q, c(bas0, f));
@@ -1250,6 +1329,13 @@
           ctx.fillStyle = c('peau', -0.32); ctx.fillRect(nz[0] + (gx > 0 ? 0 : -1), nz[1], 1.3, 2.2);
           ctx.fillStyle = c('peau', -0.48); ctx.fillRect(bo[0] - 1.5, bo[1], 3, 0.9);
           if (pal.moustache) { ctx.fillStyle = c('cheveux', -0.1); ctx.fillRect(bo[0] - 3, bo[1] - 1.3, 6, 1.4); ctx.fillRect(bo[0] - 3.6, bo[1] - 0.4, 1.4, 2.6); ctx.fillRect(bo[0] + 2.2, bo[1] - 0.4, 1.4, 2.6); }
+          if (pal.barbe) {
+            // Une longue barbe qui descend en pointe sur la poitrine.
+            const b0 = surTete(6, -4.4, -3.6), b1 = surTete(6, 4.4, -3.6), b2 = surTete(5.5, 0, -15);
+            ctx.fillStyle = c('barbe', -0.12); poly([b0[0], b0[1], b1[0], b1[1], b2[0], b2[1]]);
+            ctx.fillStyle = c('barbe', 0.05); poly([b0[0] + 1, b0[1] - 1.2, b1[0] - 1, b1[1] - 1.2, b2[0], b2[1] - 2.5]);
+            ctx.fillRect(bo[0] - 3.2, bo[1] - 1.4, 6.4, 1.5);
+          }
         }
       }
       if (pal.casque) {
@@ -1273,6 +1359,15 @@
       // Les mèches qui encadrent le visage.
       ctx.fillStyle = c('cheveux');
       if (!pal.casque) for (const sd of [-1, 1]) { if (vu(0, sd) < -0.45) continue; const q0 = surTete(-0.5, sd * 7, 4), q1 = surTete(2, sd * 7.2, -7); poly([q0[0] - 2, q0[1], q0[0] + 2, q0[1], q1[0] + 1, q1[1], q1[0] - 1, q1[1]]); }
+      if (pal.couronne) {
+        // La couronne de feuilles de chêne.
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * 6.283;
+          if (vu(Math.cos(a), Math.sin(a)) < -0.1) continue;
+          const q = surTete(Math.cos(a) * 7.6, Math.sin(a) * 7.6, 4);
+          ctx.fillStyle = c('couronne', k % 2 ? 0.15 : -0.1); ovale(q[0], q[1], 2.6, 1.7);
+        }
+      }
       if (pal.bandeau) {
         ctx.strokeStyle = c('bandeau'); ctx.lineWidth = 2.6;
         for (let k = 0; k < 16; k++) {
@@ -1523,7 +1618,10 @@
       : Object.assign({}, PAL_HEROS, { peinture: coul });
     if (j.effets.force > 0) pal.pointe = '#ffd27a';
     // La peau d'ours ramassée se voit : jetée sur les épaules tant qu'elle protège.
-    if (j.effets.peau > 0) { pal.col = '#4a3628'; pal.sansCol = false; }
+    if (j.effets.peau > 0) {
+      if (pal.bouclier) pal.bouclier = Object.assign({}, pal.bouclier, { bord: '#e8e2d4', w: pal.bouclier.w * 1.12, h: pal.bouclier.h * 1.08 }); // le bouclier renforcé : plus grand, bordé de fer
+      else { pal.col = '#4a3628'; pal.sansCol = false; }
+    }
     const clignote = j.invul > 0 && j.etat !== 'mort' && j.etat !== 'special' && Math.floor(tps * 16) % 2 === 0;
     dHumain(p[0], p[1], { pal, ...regard(j, j.fx, j.fy), marche: j.marche, pose, p: pp, arme, flash: false, s: 1.0, alpha: clignote ? 0.45 : 1, tps, blesse: j.pv > 0 && j.pv < j.pvMax * 0.3 });
     if (j.etat === 'garde') {
@@ -1558,11 +1656,22 @@
       if (e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
       const g = e.type === 'gesate';
       dHumain(p[0], p[1], { pal: g ? PAL_GESATE : PAL_BRISEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: g ? 'grandeEpee' : 'femur', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 1.22, alpha, tps });
-    } else if (e.type === 'braise') {
+    } else if (e.type === 'druide') {
+      if (e.etat === 'cache') return;
+      // Il lève le bâton pour la foudre, le pointe pour les corbeaux, le brandit pour le souffle.
+      let po = pose;
+      if (e.etat === 'rugit') { po = 'prep'; pp = 1; }
+      else if (e.etat === 'recup' && e.epuise) { po = 'touche'; pp = 0.25; }
+      const lueurBaton = e.etat === 'prep' && e.att === 'foudre';
+      if (lueurBaton) { ctx.fillStyle = 'rgba(190,230,255,' + (0.25 + Math.sin(tps * 25) * 0.15).toFixed(2) + ')'; disque(p[0], p[1] - 118, 18); }
+      dHumain(p[0], p[1], { pal: PAL_DRUIDE, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'baton', blesse: false, bouge: e._bouge, flash, s: 1.18, alpha, tps });
+    } else if (e.type === 'corbeau') {
+      dCorbeau(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose, p: pp, flash, alpha, tps });
+    } else if (ia === 'braise') {
       // Il lève son tison, puis le lance : ensuite il a les mains vides jusqu'à ce qu'il en rallume un.
       const lance = (e.etat === 'prep' && pp > 0.35) || e.etat === 'frappe' || e.etat === 'recup';
       if (e.etat === 'prep') { pose = pp > 0.35 ? 'frappe' : 'prep'; pp = pp > 0.35 ? 1 : pp / 0.35; }
-      dHumain(p[0], p[1], { pal: PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
+      dHumain(p[0], p[1], { pal: e.type === 'eubage' ? PAL_EUBAGE : PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
     } else if (ia === 'loup') dLoup(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : PAL_LOUP, miroir: o.miroir, marche: e.marche, pose, p: pp, blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: e.type === 'molosse' ? 1.05 : 1, alpha, tps });
     else if (e.type === 'ours') {
       let po = pose, debout = false, gueule = e.etat === 'rugit';
@@ -1651,10 +1760,33 @@
       ctx.fillStyle = 'rgba(255,220,130,.28)'; disque(x, y - 6, 15);
       if (b.id === 'viande') { ctx.fillStyle = '#9b3b2a'; ovale(x - 1, y - 7, 9, 6.5); ctx.strokeStyle = '#ece5d3'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ligne(x + 5, y - 5, x + 12, y - 1); ctx.lineCap = 'butt'; }
       else if (b.id === 'peau') { ctx.fillStyle = '#5a4334'; poly([x - 11, y - 13, x - 3, y - 10, x + 5, y - 14, x + 11, y - 7, x + 7, y, x - 7, y + 1, x - 12, y - 6]); ctx.fillStyle = '#8a6c55'; ovale(x, y - 6, 5, 3.5); }
-      else { ctx.strokeStyle = '#6fbf5a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ligne(x, y, x - 6, y - 14); ligne(x, y, x, y - 17); ligne(x, y, x + 6, y - 13); ctx.lineCap = 'butt'; }
+      else if (b.id === 'herbe') { ctx.strokeStyle = '#6fbf5a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ligne(x, y, x - 6, y - 14); ligne(x, y, x, y - 17); ligne(x, y, x + 6, y - 13); ctx.lineCap = 'butt'; }
+      else if (b.id === 'bouclier') {
+        // Un scutum posé debout : rouge, bombé, bordé de fer, l'umbo de bronze au centre.
+        ctx.fillStyle = '#5a3d26'; poly([x - 7, y - 21, x + 9, y - 19, x + 9, y + 1, x - 7, y - 1]);
+        ctx.fillStyle = '#e8e2d4'; poly([x - 8, y - 22, x + 7, y - 20, x + 7, y + 1, x - 8, y - 1]);
+        ctx.fillStyle = '#a52a1f'; poly([x - 6.5, y - 20.5, x + 5.5, y - 18.8, x + 5.5, y - 0.4, x - 6.5, y - 2]);
+        ctx.fillStyle = '#c9493a'; poly([x - 6.5, y - 20.5, x - 2.5, y - 20, x - 2.5, y - 1.5, x - 6.5, y - 2]);
+        ctx.fillStyle = '#c9a24a'; ctx.fillRect(x - 6.5, y - 11.5, 12, 1.6); disque(x - 0.5, y - 10.2, 3.2);
+        ctx.fillStyle = '#f0d68a'; disque(x - 1.3, y - 11, 1.2);
+      } else if (b.id === 'ration') {
+        // Une miche de pain de blé et un morceau de lard, sur un linge.
+        ctx.fillStyle = '#d8ccb0'; poly([x - 11, y - 2, x + 2, y - 7, x + 12, y - 2, x - 1, y + 3]);
+        ctx.fillStyle = '#8a5a26'; ovale(x - 2, y - 6, 7.5, 5.5); ctx.fillStyle = '#c0843c'; ovale(x - 3, y - 7.5, 5.5, 3.5);
+        ctx.strokeStyle = '#6e4519'; ctx.lineWidth = 1; ligne(x - 6, y - 7, x + 2, y - 5); ligne(x - 6, y - 4, x + 2, y - 8);
+        ctx.fillStyle = '#e9d6c4'; poly([x + 4, y - 6, x + 10, y - 5, x + 9, y - 1, x + 4, y - 2]); ctx.fillStyle = '#b7614a'; ctx.fillRect(x + 4, y - 4, 6, 1.4);
+      } else if (b.id === 'posca') {
+        // Une gourde de cuir à bouchon, avec sa lanière.
+        ctx.strokeStyle = '#5a3a22'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y - 13, 7, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        ctx.fillStyle = '#6e4628'; ovale(x, y - 5, 7.5, 7); ctx.fillStyle = '#8f5f36'; ovale(x - 2, y - 7, 4, 3.5);
+        ctx.fillStyle = '#5a3a22'; ctx.fillRect(x - 2, y - 15, 4, 4); ctx.fillStyle = '#c9a24a'; ctx.fillRect(x - 2.5, y - 12, 5, 1.5);
+      }
     } else if (b.k === 'arme') {
       ctx.fillStyle = 'rgba(255,225,140,.35)'; disque(x, y - 14, 22);
       dArme(b.id, x - 8, y - 2, -0.95, (k) => PAL_HEROS[k]);
+    } else if (b.k === 'fin' && b.id === 'aigle') {
+      lueur(x, p[1], 120, 0.42 + Math.sin(tps * 4) * 0.08);
+      dAigle(x, p[1], tps);
     } else if (b.k === 'fin' && b.id === 'feu') {
       lueur(x, p[1], 120, 0.5);
       dFeu(x, p[1], true, tps, true);
@@ -1775,10 +1907,10 @@
     if (T.amb < 1) {
       const p = proj(j.x, j.y, 1); lumiere(p[0], p[1], 330, 0.8, 0.35);
       // Les ennemis restent visibles dans le noir : un peu de lumière sur chacun, davantage sur le boss.
-      for (const e of P.ennemis) { if (e.etat === 'mort') continue; const q = proj(e.x, e.y, 1); lumiere(q[0], q[1], e.boss ? 240 : 110, e.boss ? 0.55 : 0.35, 0.2); }
+      for (const e of P.ennemis) { if (e.etat === 'mort' || e.etat === 'cache') continue; const q = proj(e.x, e.y, 1); lumiere(q[0], q[1], e.boss ? 240 : 110, e.boss ? 0.55 : 0.35, 0.2); }
     }
     annonces(P);
-    // Un bonus en cours se voit : un cercle de couleur tourne aux pieds du héros (brun : peau d'ours, rouge : viande, vert : herbe).
+    // Un bonus en cours se voit : un cercle de couleur tourne aux pieds du héros (brun : protection, rouge : force, vert : vitesse).
     {
       const AUR = { peau: '205,160,110', force: '255,110,80', vif: '140,225,120' };
       let na = 0;
@@ -1794,7 +1926,7 @@
     ctx.fillStyle = 'rgba(14,12,14,.34)';
     const ombre = (x, y, r) => { const p = proj(x, y, 0); ovale(p[0], p[1], r * 30, r * 15); };
     if (j.etat !== 'mort' || j.t < 1) ombre(j.x, j.y, 0.44);
-    for (const e of P.ennemis) if (e.etat !== 'mort' && e.z > -0.3 && e.x < N.longueur) { const p = proj(e.x, e.y, e.z > 0.9 ? 1 : 0); ovale(p[0], p[1], e.rayon * (e.boss ? 38 : 33), e.rayon * (e.boss ? 19 : 16.5)); }
+    for (const e of P.ennemis) if (e.etat !== 'mort' && e.etat !== 'cache' && e.z > -0.3 && e.x < N.longueur) { const p = proj(e.x, e.y, e.type === 'corbeau' ? 0 : e.z > 0.9 ? 1 : 0); ovale(p[0], p[1], e.rayon * (e.boss ? 38 : 33), e.rayon * (e.boss ? 19 : 16.5)); }
     for (const b of P.butin) if (b.k !== 'fin') ombre(b.x, b.y, 0.22);
     for (const pr of P.projectiles) ombre(pr.x, pr.y, 0.16);
 
@@ -1847,6 +1979,7 @@
         case 'chene': { const s0 = it.s, v0 = it.v || 0; poserDecor('chene' + v0 + Math.round(s0 * 12), it.x, it.y, it.z, () => dChene(0, 0, s0 * 1.5, v0), true); break; }
         case 'fougere': { const s0 = it.s; poserDecor('fougere' + Math.round(s0 * 12), it.x, it.y, it.z, () => dTouffe(0, 0, s0 * 1.2, '#5f8a45', '#2f5228'), false); break; }
         case 'enseigne': poserDecor('enseigne', it.x, it.y, it.z, () => dEnseigne(0, 0), true); break;
+        case 'menhir': { const s0 = it.s; poserDecor('menhir' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMenhir(0, 0, s0 * 1.3), true); break; }
         case 'colonne': dColonne(it, tps); break;
         case 'coffre': { const p = proj(it.ref.x, it.ref.y, 0); dCoffre(p[0], p[1], it.ref.ouvert, tps, styleCoffre); break; }
         case 'feu': { const p = proj(it.ref.x, it.ref.y, 0); dFeu(p[0], p[1], it.ref.allume, tps, false); break; }
@@ -1914,6 +2047,16 @@
         ctx.beginPath();
         for (let i = 0; i <= 12; i++) { const a = f.ang - f.demi + (i / 12) * f.demi * 2, p = proj(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r, 0.7); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
         ctx.stroke();
+      } else if (f.type === 'eclair') {
+        // La foudre du druide : un trait brisé qui tombe du ciel, une lueur au sol.
+        const k = 1 - r, b0 = proj(f.x, f.y, 0);
+        ctx.fillStyle = 'rgba(200,235,255,' + (0.35 * k).toFixed(2) + ')'; cercleSol(f.x, f.y, 1.2 * (0.6 + r)); ctx.fill();
+        for (const [w, c] of [[7, 'rgba(150,210,255,' + (0.5 * k).toFixed(2) + ')'], [2.6, 'rgba(255,255,255,' + k.toFixed(2) + ')']]) {
+          ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+          let px = b0[0], py = b0[1]; ctx.moveTo(px, py);
+          for (let i = 1; i <= 7; i++) { py -= 34; px = b0[0] + Math.sin(f.x * 7 + i * 2.3) * (i < 7 ? 12 : 0); ctx.lineTo(px, py); }
+          ctx.stroke();
+        }
       } else if (f.type === 'onde') {
         ctx.strokeStyle = 'rgba(' + f.c + ',' + (0.9 * (1 - r)).toFixed(2) + ')'; ctx.lineWidth = 5 * (1 - r) + 1;
         cercleSol(f.x, f.y, f.r0 + (f.r1 - f.r0) * r); ctx.stroke();

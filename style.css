@@ -30,7 +30,9 @@ button.mini { padding: 4px 10px; font-size: 13px; }
 .fiche { position: absolute; left: 16px; top: 14px; width: 250px; padding: 10px 12px 9px; background: rgba(20, 17, 15, .72);
   border: 1px solid var(--trait); border-radius: 8px; }
 .fiche-nom { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-.fiche-nom b { font: 700 19px var(--titre); letter-spacing: .04em; }
+.fiche-nom { gap: 8px; }
+.fiche-nom b { font: 700 19px var(--titre); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fiche-nom span { white-space: nowrap; }
 .fiche-nom span { font-size: 13px; color: var(--ocre-vif); font-weight: 600; }
 .barre { position: relative; height: 15px; background: rgba(0, 0, 0, .55); border-radius: 3px; overflow: hidden; margin-bottom: 5px; }
 .barre i { position: absolute; inset: 0 auto 0 0; width: 100%; transition: width .15s; }
@@ -188,7 +190,7 @@ body.tactile #h-conseil { bottom: max(10px, env(safe-area-inset-bottom)); width:
 
 /* Petit écran couché : la fiche du héros et les textes se font plus petits. */
 @media (max-height: 520px) {
-  .fiche { width: 200px; padding: 7px 9px 6px; left: max(10px, env(safe-area-inset-left)); top: 8px; }
+  .fiche { width: 214px; padding: 7px 9px 6px; left: max(10px, env(safe-area-inset-left)); top: 8px; }
   .fiche-nom b { font-size: 16px; }
   #h-boss { top: 8px; width: min(40vw, 360px); }
   .boss-nom { font-size: 14px; }

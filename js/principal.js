@@ -212,7 +212,7 @@
     txt('h-vies', '♥'.repeat(Math.max(0, P.vies)) + '♡'.repeat(Math.max(0, P.diff.vies - P.vies)));
     txt('h-or', save.or + ' or');
     let ef = '';
-    for (const k in j.effets) if (j.effets[k] > 0) ef += '<span>' + OA.NOMS_EFFETS[k] + ' ' + Math.ceil(j.effets[k]) + ' s</span>';
+    for (const k in j.effets) if (j.effets[k] > 0) ef += '<span>' + OA.nomEffet(save.heros, k) + ' ' + Math.ceil(j.effets[k]) + ' s</span>';
     if (cache.ef !== ef) { cache.ef = ef; $('h-effets').innerHTML = ef; }
     const boss = P.ennemis.find((e) => e.boss && e.etat !== 'mort');
     $('h-boss').hidden = !boss;
@@ -347,7 +347,7 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
-      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II commencé : Rome, premier niveau.</p>', 'nu');
+      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II commencé : Rome, deux niveaux.</p>', 'nu');
   }
 
   function ecranDifficulte() {
@@ -415,7 +415,7 @@
     h += '<div class="carte"><h2>Trouvé en chemin</h2><p class="note">Ce que laissent les ennemis et les ' + (OA.HEROS.coffre === 'amphore' ? 'amphores' : 'ballots de peaux') + '.</p>'
       + '<div class="ligne"><div><b>Potion</b><small>Se garde (' + OA.POTIONS_MAX + ' au plus). Bue, elle rend ' + OA.SOIN_POTION + ' points de vie.</small></div></div>'
       + '<div class="ligne"><div><b>Gigot</b><small>Laissé par les colosses. Rend ' + OA.SOIN_GIGOT + ' points de vie tout de suite.</small></div></div>';
-    for (const id in OA.OBJETS) { const o = OA.OBJETS[id]; h += '<div class="ligne"><div><b>' + o.nom + '</b><small>' + o.texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + '</small></div></div>'; }
+    for (const id of OA.objetsDu(save.heros)) { const o = OA.OBJETS[id]; h += '<div class="ligne"><div><b>' + o.nom + '</b><small>' + o.texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + '</small></div></div>'; }
     h += '</div>';
 
     h += '<div class="carte tout"><h2>' + OA.HEROS.acte + '</h2><div class="niveaux">';
@@ -429,7 +429,7 @@
         + (ok ? '<button' + (i === save.niveau ? ' class="principal"' : '') + ' data-a="partir" data-v="' + i + '">Partir au combat</button>' : '') + '</div>';
     });
     h += '</div>';
-    if (save.heros === 'rome') h += '<p class="note">La suite de l’acte II (le Magicien celte, puis Hannibal) n’est pas encore faite.</p>';
+    if (save.heros === 'rome') h += '<p class="note">La suite de l’acte II (Hannibal) n’est pas encore faite.</p>';
     h += '</div>';
 
     h += '<div class="carte tout"><h2>La frise des combattants</h2><div class="frise">';

@@ -12,7 +12,7 @@ globalThis.OA = globalThis.OA || {};
   OA.PERSOS = {
     cro: { id: 'cro', nom: 'Dominique', titre: 'chasseur du clan de la Rivière', pv: 100, vitesse: 4.6, arme: 'massue',
       acte: 'Acte I — Préhistoire', special: 'Le Coup de tonnerre', parure: 'Peintures de guerre', coffre: 'ballot' },
-    rome: { id: 'rome', nom: 'Lucius', titre: 'légionnaire de Rome', pv: 100, vitesse: 4.6, arme: 'glaive',
+    rome: { id: 'rome', nom: 'Jean-Christophe', titre: 'légionnaire de Rome', pv: 100, vitesse: 4.6, arme: 'glaive',
       acte: 'Acte II — Antiquité', special: 'Le Choc du bouclier', parure: 'Couleurs de la tunique', coffre: 'amphore' },
   };
   OA.HEROS = OA.PERSOS.cro;
@@ -78,7 +78,15 @@ globalThis.OA = globalThis.OA || {};
     viande: { nom: 'Viande séchée', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Viande séchée : tes coups frappent moitié plus fort pendant 20 secondes.' },
     peau: { nom: 'Peau d’ours', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Peau d’ours : jetée sur tes épaules, elle divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     herbe: { nom: 'Herbe vive', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Herbe vive : tu cours un tiers plus vite pendant 20 secondes.' },
+    // Les mêmes effets à Rome, avec des objets de l'époque.
+    ration: { heros: 'rome', nom: 'Ration de légionnaire', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Ration de légionnaire : pain de blé et lard ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    bouclier: { heros: 'rome', nom: 'Bouclier renforcé', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Bouclier renforcé : bordé de fer, il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    posca: { heros: 'rome', nom: 'Gourde de posca', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gourde de posca : le vinaigre coupé d’eau des soldats ; tu cours un tiers plus vite pendant 20 secondes.' },
   };
+  // Les objets que peut trouver un héros : ceux de son époque.
+  OA.objetsDu = (heros) => Object.keys(OA.OBJETS).filter((k) => (OA.OBJETS[k].heros || 'cro') === (heros || 'cro'));
+  // Le nom affiché sous la fiche pour un effet en cours, selon l'objet qui l'a donné.
+  OA.nomEffet = (heros, effet) => { const k = OA.objetsDu(heros).find((id) => OA.OBJETS[id].effet === effet); return k ? OA.OBJETS[k].nom.split(' ')[0] + ' : ' + OA.OBJETS[k].court.toLowerCase() : OA.NOMS_EFFETS[effet]; };
   OA.NOMS_EFFETS = { force: 'Viande : force', peau: 'Peau d’ours : protection', vif: 'Herbe : vitesse' };
   OA.SOIN_POTION = 45;
   OA.SOIN_GIGOT = 30;
@@ -177,6 +185,16 @@ globalThis.OA = globalThis.OA || {};
       prep: 0.85, recup: 0.6, pause: 2.1, tireur: true, pierre: true },
     gesate: { nom: 'Gésate', ia: 'briseur', pv: 125, vitesse: 1.8, degats: 20, xp: 3, or: [3, 7], rayon: 0.5,
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.45, lourd: true },
+    // L'Eubage, devin du bois sacré : il jette une braise bénite là où tu te tiens, comme le Porte-braise.
+    eubage: { nom: 'Eubage', ia: 'braise', pv: 34, vitesse: 2.0, degats: 13, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.1, recup: 0.8, pause: 2.5, rayonCoup: 1.25, tireur: true },
+    // Les corbeaux du druide : rapides, fragiles, ils fondent sur toi comme des chiens. invoque : ils ne rapportent rien.
+    corbeau: { nom: 'Corbeau', ia: 'loup', pv: 14, vitesse: 4.4, degats: 6, xp: 0, or: [0, 0], rayon: 0.3,
+      prep: 0.5, recup: 0.6, pause: 1.0, invoque: true },
+    // Le premier chef de l'acte II. Il garde ses distances, appelle la foudre en salves, lâche ses corbeaux,
+    // et s'évanouit dans la brume quand on le serre de trop près. Après une salve, il reste un moment épuisé : c'est là qu'il faut frapper.
+    druide: { nom: 'Le Druide aux corbeaux', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
+      recup: 2.0 },
   };
 
   // La frise des personnages, dans l'ordre où on les débloque.
@@ -469,7 +487,7 @@ globalThis.OA = globalThis.OA || {};
     musique: { ton: 5 },
     textes: {
       libre: ['La lisière est dégagée', 'Passe entre les rochers : la voie est derrière.'],
-      victoire: ['La forêt est franchie', 'Devant Lucius, la voie file vers Placentia. Derrière lui, les trompes de guerre sonnent encore : quelqu’un mène ces hommes.'],
+      victoire: ['La forêt est franchie', 'Devant Jean-Christophe, la voie file vers Placentia. Derrière lui, les trompes de guerre sonnent encore : quelqu’un mène ces hommes.'],
       defaite: 'La forêt te garde',
     },
     longueur: 106,
@@ -478,7 +496,7 @@ globalThis.OA = globalThis.OA || {};
     intro: [
       '218 avant notre ère. Hannibal a franchi les Alpes.',
       'Les Boïens se sont soulevés pour lui. Ta cohorte est tombée dans leur embuscade, au cœur de la forêt.',
-      'Tu es Lucius, légionnaire. Tu es le dernier debout : rejoins la voie, au bout de la forêt.',
+      'Tu es Jean-Christophe, légionnaire. Tu es le dernier debout : rejoins la voie, au bout de la forêt.',
     ],
     zones: [
       { x: 9, x0: 4, x1: 19, vagues: [
@@ -504,7 +522,7 @@ globalThis.OA = globalThis.OA || {};
       { x: 20.8, y: -1.4, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
       { x: 33.1, y: 5.5, contenu: [{ k: 'or', n: 14 }, { k: 'soin' }] },
       { x: 59, y: -1.4, contenu: [{ k: 'arme', id: 'pilum' }, { k: 'or', n: 12 }] },
-      { x: 79, y: -1.4, contenu: [{ k: 'potion' }, { k: 'objet', id: 'viande' }, { k: 'or', n: 16 }] },
+      { x: 79, y: -1.4, contenu: [{ k: 'potion' }, { k: 'objet', id: 'ration' }, { k: 'or', n: 16 }] },
     ],
     // Deux massifs écartés ouvrent trois passages ; une amphore attend derrière le gros rocher de la deuxième clairière.
     massifs: [{ x0: 9, x1: 13, y0: 2, y1: 4 }, { x0: 11, x1: 15, y0: 7, y1: 9 },
@@ -523,5 +541,94 @@ globalThis.OA = globalThis.OA || {};
     ],
   };
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS];
+  // Niveau 2 : le bois sacré. Plus large que la forêt, et coupé de longs murs de roche et de ronces : deux ou trois voies
+  // qui se séparent et se rejoignent, des passages pour changer de voie, des culs-de-sac où attend une amphore,
+  // une clairière au cercle de pierres. Au bout, le Druide aux corbeaux garde l'aigle de la légion.
+  // 10 molosses, 13 guerriers, 6 frondeurs, 7 eubages, 3 gésates = 53 XP avant le druide.
+  const NEMETON = {
+    id: 'nemeton',
+    heros: 'rome',
+    titre: 'Le bois sacré',
+    epoque: 'Antiquité',
+    decor: 'nemeton',
+    fin: { type: 'defile', objet: 'aigle' },
+    bout: 'le Druide aux corbeaux',
+    musique: { ton: 1 },
+    textes: {
+      boss: 'Il appelle la foudre. Ses guerriers le croient immortel.',
+      bossTombe: ['Le druide est tombé', 'Reprends l’aigle de la légion.'],
+      victoire: ['L’aigle est repris', 'Jean-Christophe sort du bois sacré, l’aigle levé. Au loin, sur la Trébie, le camp d’Hannibal allume ses feux.'],
+      defaite: 'Le bois sacré te garde',
+    },
+    longueur: 112,
+    largeur: 15,
+    depart: { x: 2.5, y: 7.5 },
+    intro: [
+      'Les Boïens ont emporté l’aigle de ta légion dans leur bois sacré.',
+      'Leur druide y appelle la foudre et les corbeaux. Ses guerriers le croient immortel.',
+      'Entre dans le bois. Choisis ta voie entre les rochers. Reprends l’aigle.',
+    ],
+    zones: [
+      // L'entrée : un mur de roche coupe le bois en deux voies. Les molosses arrivent par les deux.
+      { x: 9, x0: 4, x1: 26, vagues: [
+        [{ t: 'molosse', de: 'avant', y: 3 }, { t: 'molosse', de: 'avant', y: 12 }, { t: 'gaulois', de: 'avant', y: 2 }],
+        [{ t: 'gaulois', de: 'avant', y: 12.5 }, { t: 'molosse', de: 'haut', x: 15 }, { t: 'molosse', de: 'bas', x: 18 }, { t: 'gaulois', de: 'arriere', y: 7.5 }]] },
+      // Les voies se rejoignent : des eubages tirent par-dessus les ronces.
+      { x: 29, x0: 26, x1: 37, vagues: [
+        [{ t: 'eubage', de: 'avant', y: 3 }, { t: 'eubage', de: 'avant', y: 12 }, { t: 'gaulois', de: 'avant', y: 7.5 }],
+        [{ t: 'gaulois', de: 'haut', x: 30 }, { t: 'gaulois', de: 'bas', x: 25 }, { t: 'molosse', de: 'arriere', y: 4 }, { t: 'eubage', de: 'avant', y: 7.5 }]] },
+      // La clairière au cercle de pierres : les frondeurs s'abritent derrière les menhirs.
+      { x: 42, x0: 37, x1: 54, vagues: [
+        [{ t: 'frondeur', de: 'avant', y: 2 }, { t: 'frondeur', de: 'avant', y: 13 }, { t: 'gaulois', de: 'haut', x: 44 }, { t: 'gaulois', de: 'bas', x: 40 }],
+        [{ t: 'gesate', de: 'avant', y: 7.5 }, { t: 'frondeur', de: 'haut', x: 50 }, { t: 'molosse', de: 'arriere', y: 3 }, { t: 'molosse', de: 'arriere', y: 12 }]] },
+      // Le dédale : trois voies séparées par des murs percés. On se bat de voie en voie.
+      { x: 63, x0: 57, x1: 85, vagues: [
+        [{ t: 'gaulois', de: 'avant', y: 2 }, { t: 'eubage', de: 'avant', y: 7.5 }, { t: 'gaulois', de: 'avant', y: 13 }, { t: 'molosse', de: 'haut', x: 70 }],
+        [{ t: 'gesate', de: 'avant', y: 7.5 }, { t: 'frondeur', de: 'avant', y: 2 }, { t: 'frondeur', de: 'avant', y: 13 }, { t: 'eubage', de: 'bas', x: 74 }],
+        [{ t: 'gaulois', de: 'arriere', y: 2.5 }, { t: 'gaulois', de: 'arriere', y: 12.5 }, { t: 'eubage', de: 'haut', x: 66 }, { t: 'gesate', de: 'avant', y: 7.5 }]] },
+      { x: 99, x0: 93, x1: 110.4, boss: true, vagues: [[{ t: 'druide', de: 'fond' }]] },
+    ],
+    // Ce que le druide appelle à 66 % et 33 % de sa vie.
+    appels: [
+      { texte: 'Le druide frappe le sol de son bâton : des guerriers sortent du bois.', qui: [{ t: 'gaulois', de: 'haut', dx: -4 }, { t: 'eubage', de: 'bas', dx: 3 }] },
+      { texte: 'Le druide hurle : un Gésate se jette dans le cercle.', qui: [{ t: 'gesate', de: 'arriere', y: 7.5 }, { t: 'frondeur', de: 'bas', dx: 0 }] },
+    ],
+    coffres: [
+      { x: 20.6, y: -2.8, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
+      // Au fond d'un cul-de-sac de la voie basse.
+      { x: 26.5, y: 13.6, contenu: [{ k: 'or', n: 20 }, { k: 'objet', id: 'posca' }] },
+      // Au centre du cercle de pierres.
+      { x: 45.5, y: 7.5, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+      // Au bout de la voie haute du dédale.
+      { x: 76.5, y: 1.3, contenu: [{ k: 'potion' }, { k: 'objet', id: 'bouclier' }, { k: 'or', n: 18 }] },
+      { x: 89.5, y: -2.8, contenu: [{ k: 'potion' }, { k: 'or', n: 16 }] },
+    ],
+    massifs: [
+      // L'entrée : un long mur coupe le bois en deux voies, chacune barrée d'un rocher à contourner.
+      { x0: 10, x1: 23, y0: 6, y1: 9 },
+      { x0: 14, x1: 16, y0: 2, y1: 4 }, { x0: 18, x1: 20, y0: 11, y1: 13 },
+      // Le cul-de-sac de la voie basse, fermé par des ronces, qu'on ouvre en revenant par la gauche.
+      { x0: 25, x1: 29, y0: 11, y1: 12 }, { x0: 28, x1: 29, y0: 12, y1: 14 },
+      { x0: 31, x1: 34, y0: 3, y1: 5 },
+      // Le cercle de pierres : six menhirs autour du centre de la clairière.
+      { x0: 45, x1: 46, y0: 3, y1: 4, menhir: true }, { x0: 48, x1: 49, y0: 5, y1: 6, menhir: true }, { x0: 48, x1: 49, y0: 9, y1: 10, menhir: true },
+      { x0: 45, x1: 46, y0: 11, y1: 12, menhir: true }, { x0: 42, x1: 43, y0: 9, y1: 10, menhir: true }, { x0: 42, x1: 43, y0: 5, y1: 6, menhir: true },
+      // Le dédale : deux murs percés en quinconce font trois voies ; on passe de l'une à l'autre par les brèches.
+      { x0: 57, x1: 65, y0: 4, y1: 5 }, { x0: 67, x1: 78, y0: 4, y1: 5 },
+      { x0: 59, x1: 70, y0: 10, y1: 11 }, { x0: 72, x1: 81, y0: 10, y1: 11 },
+      // Le seuil du cercle sacré : deux pierres levées dans l'arène, où se cacher des corbeaux.
+      { x0: 99, x1: 100, y0: 4, y1: 5, menhir: true }, { x0: 104, x1: 105, y0: 10, y1: 11, menhir: true },
+    ],
+    reliefs: [{ x0: 19.3, x1: 22.3, h: -3 }, { x0: 36.5, x1: 40, h: 2.5 }, { x0: 54.5, x1: 57, h: 3 }, { x0: 88.3, x1: 91.3, h: -3 }],
+    feux: [{ x: 36, y: 13.9 }, { x: 56, y: 13.9 }, { x: 91, y: 13.9 }],
+    conseils: [
+      { x: 0, id: 'voies', texte: 'Le bois se divise : passe au-dessus ou au-dessous du grand rocher. Chaque voie a ses ennemis, et parfois son trésor.' },
+      { x: 21, id: 'impasse', texte: 'Une amphore brille au fond d’un cul-de-sac, en bas. On y entre par la gauche.' },
+      { x: 26, id: 'eubage', texte: 'L’Eubage jette une braise là où tu te tiens : sors du cercle rouge avant qu’il se referme.' },
+      { x: 56.5, id: 'dedale', texte: 'Le dédale : trois voies, des brèches dans les murs. Change de voie pour prendre les frondeurs à revers.' },
+      { x: 92.5, id: 'druide', texte: 'Le druide fuit le corps à corps et frappe de loin. Quand il s’affaisse après sa foudre, il est sans défense : cours-lui dessus.' },
+    ],
+  };
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON];
 })(globalThis.OA);
