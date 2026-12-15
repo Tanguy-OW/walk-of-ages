@@ -1,0 +1,1951 @@
+'use strict';
+// L'affichage : décor isométrique, personnages, effets. Formes provisoires, à remplacer par de vraies images.
+(function (OA) {
+  const TW = 32, TH = 16, TZ = 30; // une case = losange de 64 x 32 ; une hauteur de 1 = 30 px
+  const HAUT_VUE = 470;            // hauteur visible, en pixels du monde
+  let cv, ctx, lw = 1, lh = 1, dpr = 1, zoom = 1;
+  // Le pixel art : tout le monde du jeu est dessiné dans une petite image (bas), puis agrandi d'un nombre entier de fois,
+  // sans lissage, sur l'écran (ctx0). PIX : la taille d'un pixel du jeu, en pixels de l'écran.
+  let ctx0 = null, bas = null, ctxBas = null, PIX = 3;
+  // Les personnages passent par une petite image à part (spr) : bords nets, puis contour sombre (sil).
+  let spr = null, ctxSpr = null, sil = null, ctxSil = null;
+  const SPR = 300, CONTOUR = '#140f0d';
+  let N = null, props = [], flocons = [];
+  const cam = { x: 0, y: 0 };
+
+  const proj = (x, y, z) => [(x + y) * TW, (y - x) * TH - (z || 0) * TZ];
+  function h2(a, b) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+
+  const HERBE = ['#75845f', '#6e7d59', '#7b8a66', '#697853'];
+  const NEIGE = ['#dfe6ea', '#d3dce2', '#e8eef1'];
+  const TERRE = ['#8c7859', '#857150', '#93805f'];
+  const FORET = ['#c9d3d8', '#bcc8ce', '#5c6b55', '#d6dee2'];
+  const GLACE = ['#9fb8c6', '#a9c1cd', '#93adbc', '#b4cad5'];
+  const BERGE = ['#77694f', '#6f6249'];
+  const ROC = ['#5b6068', '#555a62', '#61666e'];
+
+  // Un décor par niveau : couleurs du sol, de la roche, du ciel.
+  const THEMES = {
+    vallee: { fond: '#3a4048', herbe: HERBE, neige: NEIGE, terre: TERRE, haut: FORET, bas: GLACE, berge: BERGE, roc: ROC,
+      givre: 'rgba(232,238,242,.9)', bergeFace: ['#5a4f3c', '#524836'], rocHaut: '#e2e9ed', rocCorps: '#6a7078',
+      colonne: ['#4b5059', '#454a53', '#5d626b', '#575c65', '#dfe6ea', '#cfd8de'], flocons: 80, flocon: 'rgba(245,249,252,.8)', voile: null },
+    steppe: { fond: '#4b4338',
+      herbe: ['#8f8656', '#877e50', '#978d5d', '#7f774a'], neige: ['#cfcdb8', '#c5c3ad', '#d8d6c2'], terre: ['#7a6748', '#735f42', '#82704f'],
+      haut: ['#9d9462', '#a69c6a', '#8d8557', '#b3aa7a'], bas: ['#48564f', '#505e57', '#414f49', '#586660'], berge: ['#665a3f', '#5e5239'],
+      roc: ['#6b6252', '#645b4c', '#72695a'], givre: 'rgba(196,188,146,.92)', bergeFace: ['#4d4430', '#463e2c'], rocHaut: '#b0a88c', rocCorps: '#766d5e',
+      colonne: ['#5a5045', '#544a40', '#6e6356', '#685d51', '#b9b08a', '#aaa17c'], flocons: 26, flocon: 'rgba(240,234,205,.55)', voile: 'rgba(255,170,90,.075)' },
+    // La grotte : de la pierre, un lac noir en contrebas, et l'obscurité autour du héros.
+    grotte: { fond: '#0d0b0f',
+      herbe: ['#57514a', '#514b45', '#5d5750', '#4c4741'], neige: ['#716a60', '#6a6359', '#787166'], terre: ['#66594a', '#5f5244', '#6d6050'],
+      haut: ['#3f3a36', '#3a3532', '#45403b', '#35312e'], bas: ['#15212b', '#192631', '#121c25', '#1c2b37'], berge: ['#3d3833', '#37322e'],
+      roc: ['#34302e', '#2f2b2a', '#393533'], givre: 'rgba(132,122,108,.55)', bergeFace: ['#27231f', '#221e1b'], rocHaut: '#7a7267', rocCorps: '#443f3b',
+      colonne: ['#2b2826', '#262322', '#383432', '#33302d', '#4a443d', '#423d37'], flocons: 16, flocon: 'rgba(255,186,110,.5)', voile: 'rgba(8,6,16,.2)',
+      detail: 'pierre', nuit: 0.74, plafond: true },
+    // Le fleuve gelé : on marche sur la glace, entre la berge enneigée et l'eau libre.
+    fleuve: { fond: '#2c3944',
+      herbe: ['#a9c4d2', '#a2bdcb', '#b1cbd8', '#9bb6c5'], neige: NEIGE, terre: ['#8fb0c2', '#88a9bb', '#96b6c7'],
+      haut: ['#d6dee2', '#c9d3d8', '#bcc8ce', '#e0e7ea'], bas: ['#27404f', '#2c4655', '#233a48', '#315060'], berge: ['#c7d8e0', '#bccfd9'],
+      roc: ROC, givre: 'rgba(240,245,248,.95)', bergeFace: ['#7d9aa9', '#7391a1'], rocHaut: '#e2e9ed', rocCorps: '#6a7078',
+      colonne: ['#4b5059', '#454a53', '#5d626b', '#575c65', '#dfe6ea', '#cfd8de'], flocons: 80, flocon: 'rgba(245,249,252,.8)', voile: 'rgba(120,165,205,.07)',
+      detail: 'glace' },
+    // La forêt des Boïens : sous-bois d'automne, feuilles mortes, une rivière sombre en contrebas.
+    foret: { fond: '#1f2a1c', rocHaut: '#a9a48e', rocCorps: '#6b6657', flocons: 22, flocon: 'rgba(214,138,52,.75)', voile: null },
+  };
+  // Le pixel art : chaque surface a une rampe de couleurs, du plus sombre au plus clair ; le tramage passe de l'une à l'autre.
+  // sol : la matière du chemin ; haut : le plateau ; eau : ce qu'il y a en contrebas ; grade : la couleur de la lumière (multiplier, ajouter) ;
+  // amb : la lumière ambiante (1 en plein jour) ; vig : l'assombrissement des bords.
+  const RAMPES = {
+    vallee: { sol: 'herbe', haut: 'neige', eau: 'glace', brins: [0.34, 3], amb: 1, vig: 0.55, grade: [0.97, 1.0, 1.05, 0, 2, 8],
+      herbe: ['#33402c', '#47553a', '#5e6e49', '#77875a', '#94a273'], neige: ['#8d9fab', '#aebfc9', '#cbd8df', '#e2eaee', '#f5f8fa'],
+      terre: ['#3f3224', '#56442f', '#6d5840', '#857053', '#9e8868'], falaise: ['#262a31', '#363b44', '#4a5059', '#5f666f', '#787f89'],
+      berge: ['#2f261c', '#43372a', '#594a38', '#6e5d48'], glace: ['#56768a', '#6f8fa3', '#8aa9bb', '#a9c3d1', '#cfe0e8'] },
+    steppe: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.62, 6], amb: 1, vig: 0.5, grade: [1.08, 1.0, 0.84, 12, 5, 0],
+      herbe: ['#4f3f1c', '#735f2a', '#987f38', '#bea24c', '#dcc26a', '#efdc96'], neige: ['#7f6f3e', '#9e8b53', '#bfa96a', '#d6c486', '#e9dca6'],
+      terre: ['#4c3e2f', '#655341', '#7f6c56', '#99866d', '#b3a186'], falaise: ['#3d3226', '#524433', '#695842', '#816e54', '#9b8869'],
+      berge: ['#3b3022', '#504130', '#66543f', '#7c684f'], eau: ['#1b2724', '#25352f', '#30443c', '#46605a', '#7a958a'] },
+    grotte: { sol: 'pierre', haut: 'pierre', eau: 'eau', brins: [0, 0], amb: 0.34, vig: 0.6, grade: [1.06, 0.93, 0.84, 0, 0, 2],
+      herbe: ['#161312', '#241f1c', '#342d28', '#463d35', '#5a4e43', '#6e6052'], neige: ['#2a2420', '#3a322c', '#4b4139', '#5d5146'],
+      terre: ['#251d18', '#352a22', '#463830', '#58473b', '#6b5848'], falaise: ['#120f0e', '#1c1715', '#28211d', '#352c26', '#443930'],
+      haut: ['#141110', '#1f1a17', '#2b2420', '#38302a', '#463c34'], berge: ['#1a1513', '#26201c', '#332a25', '#40362f'],
+      eau: ['#04070a', '#091017', '#0f1922', '#192837', '#2c4255'] },
+    fleuve: { sol: 'glace', haut: 'neige', eau: 'eau', brins: [0, 0], amb: 1, vig: 0.55, grade: [0.93, 1.0, 1.08, 0, 3, 10],
+      herbe: ['#55788e', '#6d90a6', '#89abbf', '#a8c5d5', '#cde0ea'], neige: ['#8d9fab', '#aebfc9', '#cbd8df', '#e2eaee', '#f5f8fa'],
+      terre: ['#6a889c', '#83a1b4', '#9fbacb', '#bed4e0', '#dde9ef'], falaise: ['#262a31', '#363b44', '#4a5059', '#5f666f', '#787f89'],
+      berge: ['#6c8797', '#86a1b0', '#a3bcc8', '#c3d6df'], eau: ['#0c1d29', '#13293a', '#1c384c', '#2a5068', '#5a87a1'] },
+    foret: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.5, 4], amb: 1, vig: 0.6, grade: [1.04, 1.0, 0.9, 5, 3, 0],
+      herbe: ['#22331b', '#33492a', '#486232', '#628041', '#86a05a'], neige: ['#553518', '#774b1f', '#9a6727', '#b98837', '#d4aa58'],
+      terre: ['#33271b', '#4a3927', '#624c35', '#7b6347', '#957c5d'], falaise: ['#26251f', '#38362d', '#4d4a3d', '#646050', '#7e7966'],
+      berge: ['#2a2419', '#3d3424', '#524732', '#685b41'], eau: ['#0d1a17', '#142823', '#1c3830', '#2e5245', '#5b8572'] },
+  };
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  for (const [k, r] of Object.entries(RAMPES)) {
+    const R = {};
+    for (const n of ['herbe', 'neige', 'terre', 'falaise', 'berge', 'glace', 'eau', 'haut']) if (Array.isArray(r[n])) R[n] = r[n].map(rgb);
+    if (!R.haut) R.haut = R[r.haut === 'herbe' ? 'herbe' : 'neige'];
+    if (!R.glace) R.glace = R.herbe;
+    Object.assign(THEMES[k], { R, sol: r.sol, solHaut: Array.isArray(r.haut) ? 'pierre' : r.haut, eau: r.eau, brins: r.brins, amb: r.amb, vig: r.vig, grade: r.grade });
+  }
+  let REG = [], FLANCS = []; // les tronçons du bord haut du chemin, et les flancs de roche tournés vers nous
+  let T = THEMES.vallee, gap0 = 0, gap1 = 0; // gap : l'ouverture du défilé au bout du niveau
+
+  const PAL_BRISEUR = { torseNu: true, botte: '#6a4527', cuir: '#5a3a22', peau: '#bf7a4a', jambe: '#bf7a4a', fourrure: '#4a2e1c', bord: '#e2c99a', col: '#3a2416', cheveux: '#1e1612', arme: '#e9dcc0', pointe: '#e9dcc0', peinture: '#b8261c', collier: '#efe6d0', boucle: '#efe6d0', masque: '#ece0c6', cornes: '#e2d3b0' };
+  const PAL_MAMMOUTH = { corps: '#7f3c22', clair: '#a8582f', sombre: '#4f2214', patte: '#652e19', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
+  const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150 }; // où poser la barre de vie et le « ! »
+  // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
+  const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
+    fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
+    bouclier: { w: 8.5, h: 15, c: '#a52a1f', bord: '#c9a24a', dos: '#5a3d26' } };
+  const PAL_GAULOIS = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#3f5f8a', braies: '#3f5f8a',
+    fourrure: '#3f5f8a', bord: '#d9c27a', cheveux: '#d8b45a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a',
+    bouclier: { w: 7, h: 12.5, c: '#3f7a4a', bord: '#d9c27a', dos: '#4a3626' } };
+  const PAL_FRONDEUR = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#7a5a3a', braies: '#7a5a3a',
+    fourrure: '#a8874e', bord: '#d9c27a', cheveux: '#8a4a22', arme: '#6b4a2c', pointe: '#b9b2a4', peinture: null, moustache: true, boucle: '#d9c27a' };
+  const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, rayures: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d9a680', jambe: '#d9a680', braies: '#7a3a2a',
+    fourrure: '#7a3a2a', bord: '#d9c27a', cheveux: '#c8622a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a' };
+  const PAL_MOLOSSE = { corps: '#6a4a32', clair: '#a8825a', patte: '#4a3424' };
+  const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
+  const PAL_CHASSEUR = { botte: '#4a3d33', cuir: '#2e2620', peau: '#a87955', jambe: '#3e3530', fourrure: '#4a423d', bord: '#8f8478', cheveux: '#17120f', arme: '#e6dfcf', pointe: '#e6dfcf', peinture: null, masque: '#ece5d3' };
+  const PAL_LANCEUR = { botte: '#5a4a3c', cuir: '#3a2f27', peau: '#a87955', jambe: '#3e3530', fourrure: '#5d5148', bord: '#a39584', cheveux: '#17120f', arme: '#7b6248', pointe: '#ece5d3', peinture: null, masque: '#ece5d3' };
+  const PAL_BRAISE = { botte: '#4a3326', cuir: '#3a2418', peau: '#a87955', jambe: '#3a2a24', fourrure: '#6b3526', bord: '#c9783a', cheveux: '#17120f', arme: '#4a3423', pointe: '#ece5d3', peinture: '#e0832f', masque: '#ece5d3' };
+  const PAL_LOUP = { corps: '#7d858c', clair: '#b9c0c5', patte: '#5c6369' };
+  const PAL_OURS = { corps: '#5a4334', clair: '#8a6c55', patte: '#43322a', sombre: '#2a1f1a' };
+
+  function init(canvas) {
+    cv = canvas; ctx0 = cv.getContext('2d');
+    bas = document.createElement('canvas'); ctxBas = bas.getContext('2d');
+    spr = document.createElement('canvas'); spr.width = spr.height = SPR; ctxSpr = spr.getContext('2d', { willReadFrequently: true });
+    sil = document.createElement('canvas'); sil.width = sil.height = SPR; ctxSil = sil.getContext('2d');
+    ctx = ctxBas;
+    for (let i = 0; i < 80; i++) flocons.push({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.05, d: Math.random() * 6.28, r: 0.8 + Math.random() * 1.6 });
+    taille();
+    addEventListener('resize', taille);
+  }
+  function taille() {
+    dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    lw = cv.clientWidth || innerWidth; lh = cv.clientHeight || innerHeight;
+    cv.width = Math.round(lw * dpr); cv.height = Math.round(lh * dpr);
+    zoom = Math.max(0.8, lh / HAUT_VUE);
+    if (lw / zoom < 760) zoom = lw / 760;
+    // Un pixel du jeu vaut à peu près un pixel du monde : un personnage mesure une soixantaine de pixels, comme sur les consoles 16 bits.
+    PIX = Math.max(1, Math.round(dpr * zoom));
+    if (PIX > 1 && lw * dpr / PIX < 720) PIX--;
+    zoom = PIX / dpr; // ainsi, un pixel du monde tombe pile sur un pixel du jeu : les textures restent nettes
+    bas.width = Math.ceil(cv.width / PIX); bas.height = Math.ceil(cv.height / PIX);
+  }
+
+  // Le décor fixe du niveau, généré une fois.
+  function preparer(niv, depart) {
+    N = niv; props = [];
+    T = THEMES[N.decor] || THEMES.vallee;
+    morceaux.clear(); cacheDecor.clear(); motifs = null;
+    const L = N.longueur, W = N.largeur, defile = N.fin.type === 'defile';
+    gap0 = defile ? Math.floor(W / 2 - 2.5) : 0; gap1 = defile ? Math.ceil(W / 2 + 2.5) : 0;
+    const DECORS = {
+      steppe() {
+        for (let ix = -18; ix < L; ix++) {
+          for (let iy = -12; iy < 0; iy++) {
+            const r = h2(ix + 40, iy);
+            if (r < 0.045 && iy < -1) props.push({ k: 'arbre', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.6 });
+            else if (r < 0.2) props.push({ k: 'touffe', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+            else if (r > 0.95) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+          }
+          const rb = h2(ix, 77);
+          if (rb < 0.45) props.push({ k: 'roseaux', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.9 + rb * 1.6 });
+          else if (rb > 0.93) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.6 });
+          if (h2(ix, 91) < 0.3) props.push({ k: 'roseaux', x: ix + 0.5, y: W + 2.5 + h2(ix, 12) * 5, z: -0.6, s: 1 + h2(ix, 13) });
+        }
+        // Les troupeaux, au loin sur le plateau.
+        for (const [x, y, e] of [[13, -9.5, 0.55], [15.6, -8.3, 0.42], [46, -10, 0.5], [70, -9, 0.55], [72.4, -10.6, 0.4], [99, -9.4, 0.5]]) props.push({ k: 'troupeau', x, y, z: 1, s: e });
+        for (const [x, y] of [[24, -2.0], [50.5, -2.4], [68, -1.9]]) props.push({ k: 'squelette', x, y, z: 1, s: 1 });
+        // Le camp du clan de la Dent : des huttes en os de mammouth.
+        for (const [x, y] of [[78.5, -2.2], [83.6, -3.1], [88.2, -2.1]]) props.push({ k: 'hutte', x, y, z: 1, s: 1 });
+        for (const z of N.zones.slice(1)) {
+          props.push({ k: 'portique', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'portique', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
+        }
+      },
+      vallee() {
+        for (let ix = -18; ix < L; ix++) {
+          for (let iy = -12; iy < 0; iy++) {
+            const r = h2(ix, iy);
+            const lim = iy === -1 ? 0.06 : 0.2;
+            if (r < lim) props.push({ k: 'pin', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.7 });
+            else if (r > 0.93) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+          }
+          const rb = h2(ix, 77);
+          if (rb < 0.22) props.push({ k: 'roseaux', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.8 + rb * 2 });
+          else if (rb > 0.9) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.6 });
+        }
+        props.push({ k: 'squelette', x: 33, y: -2.2, z: 1, s: 1 });
+        for (const [x, y] of [[59, -1.6], [60.6, -2.4], [62, -1.5]]) props.push({ k: 'pierre', x, y, z: 1, s: 1 });
+        for (const z of N.zones.slice(1)) {
+          props.push({ k: 'totem', x: z.x0 - 0.6, y: 0.35, z: 0, s: 1 }, { k: 'totem', x: z.x0 - 0.6, y: W - 0.35, z: 0, s: 1 });
+        }
+      },
+      grotte() {
+        for (let ix = -18; ix < L; ix++) {
+          for (let iy = -12; iy < 0; iy++) {
+            // La paroi : de plus en plus haute en s'éloignant du chemin.
+            if (iy <= -3) { props.push({ k: 'colonne', x: ix, y: iy, ix, iy, z: 0, h: 2.1 + (-3 - iy) * 0.55 + h2(ix, iy) * 1.2, b: iy - ix }); continue; }
+            const r = h2(ix + 13, iy);
+            if (r < 0.2) props.push({ k: 'stalag', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix + 9, iy) * 0.9 });
+            else if (r > 0.9) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.6 + h2(ix, iy + 5) * 0.6 });
+          }
+          const rb = h2(ix, 77);
+          if (rb < 0.2) props.push({ k: 'stalag', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.5 + rb * 2 });
+          else if (rb > 0.9) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.6 });
+          if (h2(ix, 91) < 0.12) props.push({ k: 'roc', x: ix + 0.5, y: W + 2.5 + h2(ix, 12) * 6, z: -0.6, s: 0.8 + h2(ix, 13) * 0.8 });
+          if (ix > 0 && ix % 9 === 4) props.push({ k: 'torche', x: ix + 0.5, y: -0.45, z: 1, s: 1 });
+        }
+        for (const x of [14, 33.5, 48, 65, 83]) props.push({ k: 'fresque', x, y: 0, z: 0, s: 1 });
+        props.push({ k: 'squelette', x: 52, y: -1.9, z: 1, s: 1 });
+        for (const z of N.zones.slice(1)) {
+          props.push({ k: 'torche', x: z.x0 - 0.6, y: 0.35, z: 0, s: 1 }, { k: 'torche', x: z.x0 - 0.6, y: W - 0.35, z: 0, s: 1 });
+        }
+      },
+      fleuve() {
+        for (let ix = -18; ix < L; ix++) {
+          for (let iy = -12; iy < 0; iy++) {
+            const r = h2(ix + 71, iy);
+            const lim = iy === -1 ? 0.04 : 0.13;
+            if (r < lim) props.push({ k: 'pin', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.7 });
+            else if (r > 0.95) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+            else if (r > 0.91 && iy < -1) props.push({ k: 'arbre', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.5 });
+          }
+          if (h2(ix, 77) > 0.9) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.55 });
+          // Les glaçons qui dérivent sur l'eau libre.
+          if (h2(ix, 91) < 0.42) props.push({ k: 'glacon', x: ix + 0.5, y: W + 1.8 + h2(ix, 12) * 7, z: -0.6, s: 0.7 + h2(ix, 13) * 1.1 });
+        }
+        props.push({ k: 'squelette', x: 31, y: -2.2, z: 1, s: 1 });
+        // Le campement du barrage.
+        for (const [x, y] of [[79.5, -2.2], [84.6, -3.1], [90, -2.2]]) props.push({ k: 'hutte', x, y, z: 1, s: 1 });
+        for (const z of N.zones.slice(1)) {
+          props.push({ k: 'totem', x: z.x0 - 0.6, y: 0.35, z: 0, s: 1 }, { k: 'totem', x: z.x0 - 0.6, y: W - 0.35, z: 0, s: 1 });
+        }
+        props.push({ k: 'portique', x: L - 0.5, y: gap0 + 0.3, z: 0, s: 1 }, { k: 'portique', x: L - 0.5, y: gap1 - 0.3, z: 0, s: 1 });
+      },
+    };
+    DECORS.foret = () => {
+      for (let ix = -18; ix < L; ix++) {
+        for (let iy = -12; iy < 0; iy++) {
+          const r = h2(ix + 23, iy);
+          if (r < (iy === -1 ? 0.07 : 0.24)) props.push({ k: 'chene', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.85 + h2(ix + 9, iy) * 0.5, v: Math.floor(h2(ix, iy + 3) * 3) });
+          else if (r > 0.94) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+          else if (r > 0.62 && r < 0.76) props.push({ k: 'fougere', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix, iy + 5) * 0.8 });
+        }
+        const rb = h2(ix, 77);
+        if (rb < 0.3) props.push({ k: 'roseaux', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.9 + rb * 1.6 });
+        else if (rb > 0.92) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.6 });
+      }
+      // Les enseignes de la cohorte, plantées là où elle s'est battue.
+      for (const z of N.zones.slice(1)) props.push({ k: 'enseigne', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'enseigne', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
+    };
+    (DECORS[N.decor] || DECORS.vallee)();
+    // La paroi au bout du chemin : percée d'une grotte, ou ouverte par un défilé.
+    const prof = defile ? 14 : 9;
+    for (let ix = L; ix < L + prof; ix++) for (let iy = -12; iy < W + 10; iy++) {
+      if (defile && iy >= gap0 && iy < gap1) continue;
+      props.push({ k: 'colonne', x: ix, y: iy, ix, iy, z: 0, h: 2.7 + Math.min(9, ix - L) * 0.6 + h2(ix, iy) * 0.9, b: iy - ix });
+    }
+    if (N.decor !== 'grotte' && N.decor !== 'foret') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
+    // Les recoins et les avancées de roche.
+    const rel = (N.reliefs || []).slice().sort((u, v) => u.x0 - v.x0);
+    REG = []; FLANCS = [];
+    let xc = -1e6;
+    for (const r of rel) {
+      REG.push({ x0: xc, x1: r.x0, h: 0 }, { x0: r.x0, x1: r.x1, h: r.h });
+      xc = r.x1;
+      // Un flanc est visible là où le bord monte en allant vers la droite ; là où il descend, la roche cache ce qui est derrière.
+      if (r.h > 0) { FLANCS.push({ c: r.x0, bas: 0, haut: r.h }); props.push({ k: 'masque', c: r.x1, hg: r.h, hd: 0, x: r.x1, y: r.h, z: 0, b: r.h - r.x1 - 0.25 }); }
+      else { FLANCS.push({ c: r.x1, bas: r.h, haut: 0 }); props.push({ k: 'masque', c: r.x0, hg: 0, hd: r.h, x: r.x0, y: 0, z: 0, b: -r.x0 - 0.25 }); }
+    }
+    REG.push({ x0: xc, x1: 1e6, h: 0 });
+    const dansRelief = (x, y, r, marge) => x > r.x0 - marge && x < r.x1 + marge;
+    for (let i = props.length - 1; i >= 0; i--) {
+      const p = props[i];
+      if (p.k === 'masque' || p.k === 'colonne') continue;
+      const r = rel.find((r) => dansRelief(p.x, p.y, r, 0));
+      // Ce qui est accroché au bord du chemin (torches, fresques, totems) suit la roche.
+      if (r && Math.abs(p.y) <= 0.6) { p.y += r.h; continue; }
+      // Rien ne pousse au milieu d'un recoin.
+      const rc = rel.find((r) => r.h < 0 && dansRelief(p.x, p.y, r, 0.35));
+      if (rc && p.y < 0 && p.y > rc.h - 0.6) props.splice(i, 1);
+    }
+    // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
+    const pousse = { vallee: 'pin', fleuve: 'pin', steppe: 'touffe', grotte: 'stalag', foret: 'chene' }[N.decor] || 'roc';
+    for (const r of rel) {
+      if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.h + 0.45, z: 0, s: 0.55 }); continue; }
+      for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = 0; iy < r.h - 0.3; iy++) {
+        const q = h2(ix + 5, iy + 50), x = ix + 0.5 + (h2(ix, iy + 7) - 0.5) * 0.4, y = iy + 0.5;
+        if (x > r.x1 - 0.3) continue;
+        if (q < (iy + 1 > r.h - 0.8 ? 0.25 : 0.5)) props.push({ k: pousse, x, y, z: 1, s: 0.75 + h2(ix + 9, iy) * 0.6 });
+        else if (q > 0.85) props.push({ k: 'roc', x, y, z: 1, s: 0.6 + h2(ix, iy + 5) * 0.6 });
+      }
+    }
+    // Les massifs : des amas de gros rochers au milieu du chemin, avec un arbre ou des broussailles selon le lieu.
+    const coiffe = { grotte: 'stalag', steppe: 'touffe', foret: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
+    for (const s of N.massifs || []) {
+      for (let ix = s.x0; ix < s.x1; ix++) for (let iy = s.y0; iy < s.y1; iy++) {
+        const q = h2(ix + 15, iy + 2), bord = ix === s.x0 || ix === s.x1 - 1 || iy === s.y0 || iy === s.y1 - 1;
+        props.push({ k: 'roc', x: ix + 0.5 + (h2(ix, iy + 31) - 0.5) * 0.3, y: iy + 0.5 + (h2(ix + 31, iy) - 0.5) * 0.3, z: 0, s: (bord ? 1.9 : 2.5) + q * 0.7 });
+        if (q > 0.55) props.push({ k: 'roc', x: ix + 0.25, y: iy + 0.8, z: 0, s: 1.1 + q * 0.5 });
+      }
+      // Au cœur du massif, ce qui pousse dans le pays.
+      const cx = (s.x0 + s.x1) / 2, cy = (s.y0 + s.y1) / 2;
+      props.push({ k: coiffe, x: cx + 0.1, y: cy - 0.1, z: 0.9, s: coiffe === 'pin' ? 0.7 : 1.2, v: 1, b: cy - cx + 0.6 });
+      if (s.x1 - s.x0 > 2) props.push({ k: coiffe === 'pin' || coiffe === 'chene' ? 'roc' : coiffe, x: s.x0 + 0.8, y: s.y1 - 0.7, z: 0.8, s: 0.9, b: s.y1 - 0.7 - s.x0 - 0.8 + 0.5 });
+    }
+    for (const p of props) if (p.b === undefined) p.b = p.y - p.x;
+    cam.x = (depart ? depart.x : 2) + 1.6; cam.y = W / 2;
+  }
+
+  // ---------- Petits outils de tracé ----------
+  const ligne = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  const disque = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  const ovale = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); };
+  function poly(pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.fill(); }
+  function solPoly(pts, z) { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) { const p = proj(pts[i], pts[i + 1], z); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } ctx.closePath(); }
+  function cercleSol(x, y, r) { ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = (i / 28) * 6.2832, p = proj(x + Math.cos(a) * r, y + Math.sin(a) * r, 0); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } ctx.closePath(); }
+  function secteurSol(x, y, ang, demi, r, z) {
+    ctx.beginPath();
+    let p = proj(x, y, z); ctx.moveTo(p[0], p[1]);
+    for (let i = 0; i <= 12; i++) { const a = ang - demi + (i / 12) * demi * 2; p = proj(x + Math.cos(a) * r, y + Math.sin(a) * r, z); ctx.lineTo(p[0], p[1]); }
+    ctx.closePath();
+  }
+  function couloirSol(x, y, ax, ay, lon, larg) {
+    const nx = -ay * larg / 2, ny = ax * larg / 2;
+    solPoly([x + nx, y + ny, x + ax * lon + nx, y + ay * lon + ny, x + ax * lon - nx, y + ay * lon - ny, x - nx, y - ny], 0);
+  }
+
+  // ---------- Le pixel art : bruit, tramage ----------
+  function hs(i, j) { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function vn(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = hs(ix, iy), b = hs(ix + 1, iy), c = hs(ix, iy + 1), d = hs(ix + 1, iy + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  const fbm = (x, y) => vn(x, y) * 0.55 + vn(x * 2.1 + 17, y * 2.1 + 5) * 0.3 + vn(x * 4.3 + 3, y * 4.3 + 29) * 0.15;
+  // La trame de Bayer : un motif régulier qui mélange deux couleurs voisines sans flou.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+  function poser(o, rampe, v, by) {
+    let i = Math.floor(v * (rampe.length - 1) + by);
+    if (i < 0) i = 0; else if (i >= rampe.length) i = rampe.length - 1;
+    const c = rampe[i]; o[0] = c[0]; o[1] = c[1]; o[2] = c[2];
+  }
+  // Les cellules de Voronoï : des dalles de pierre, des plaques de glace.
+  const VO = { e: 0, id: 0, db: 0 };
+  function voro(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    let d1 = 9, d2 = 9;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const cx = ix + i, cy = iy + j, px = cx + 0.1 + hs(cx, cy) * 0.8, py = cy + 0.1 + hs(cy + 7, cx + 3) * 0.8;
+      const d = (px - x) * (px - x) + (py - y) * (py - y);
+      if (d < d1) { d2 = d1; d1 = d; VO.id = hs(cx + 11, cy - 5); VO.db = (py - y) - (px - x); } else if (d < d2) d2 = d;
+    }
+    VO.e = Math.sqrt(d2) - Math.sqrt(d1);
+  }
+  // Un brin d'herbe passe-t-il par ce pixel ? Renvoie sa hauteur relative (0 au pied, 1 à la pointe), ou -1.
+  function brin(px, py, dens, haut) {
+    if (dens <= 0) return -1;
+    for (let k = 0; k < 3; k++) {
+      const cy = Math.floor(py / 3) + k;
+      for (let kx = -1; kx <= 1; kx++) {
+        const cx = Math.floor(px / 4) + kx;
+        if (hs(cx * 3 + 1, cy * 7 + 2) > dens) continue;
+        const rx = cx * 4 + Math.floor(hs(cx, cy + 99) * 4), ry = cy * 3 + Math.floor(hs(cy, cx + 55) * 3);
+        const hg = 2 + Math.floor(hs(cx + 5, cy + 3) * haut);
+        if (py > ry || py <= ry - hg) continue;
+        const pente = hs(cx + 9, cy + 1) < 0.5 ? -1 : 1;
+        if (px === rx + pente * Math.floor((ry - py) / 3)) return (ry - py) / hg;
+      }
+    }
+    return -1;
+  }
+
+  // ---------- Le sol, texturé pixel par pixel ----------
+  // On retrouve, pour chaque pixel de l'écran, la surface qu'il montre : le plateau, la paroi, le chemin, la berge ou l'eau.
+  function texel(px, py, o) {
+    const L = N.longueur, W = N.largeur, R = T.R, a = px / TW, b = py / TH, by = BAYER[(py & 3) * 4 + (px & 3)];
+    const b1 = b + TZ / TH, x1 = (a - b1) / 2, y1 = (a + b1) / 2;
+    if (x1 < L) { const h1 = OA.bordHaut(N, x1); if (y1 < h1) return plateau(x1, y1, px, py, by, o, y1 - h1); }
+    const x = (a - b) / 2, y = (a + b) / 2;
+    if (x >= L) return chemin(x, W / 2, px, py, by, o);
+    if (y < W) {
+      // Les parois : celles de face (le long du chemin, au fond des recoins, devant les avancées) et les flancs tournés vers nous.
+      // Le rayon qui descend vers le sol rencontre d'abord la plus haute.
+      let zb = -1, ub = 0, flanc = false;
+      for (const r of REG) {
+        const xw = px / TW - r.h;
+        if (xw < r.x0 || xw >= r.x1) continue;
+        const z = ((r.h - xw) * TH - py) / TZ;
+        if (z >= 0 && z <= 1 && z > zb) { zb = z; ub = xw; flanc = false; }
+      }
+      for (const f of FLANCS) {
+        const yw = px / TW - f.c;
+        if (yw < f.bas || yw > f.haut) continue;
+        const z = ((yw - f.c) * TH - py) / TZ;
+        if (z >= 0 && z <= 1 && z > zb) { zb = z; ub = yw + f.c * 0.7 + 40; flanc = true; }
+      }
+      if (zb >= 0) { paroi(ub, zb, px, py, by, o); if (flanc) { o[0] *= 0.74; o[1] *= 0.74; o[2] *= 0.8; } return; }
+      if (y < OA.bordHaut(N, x)) return paroi(px / TW, (-(px / TW) * TH - py) / TZ, px, py, by, o);
+    }
+    if (y < W + 1) return chemin(x, y, px, py, by, o);
+    const bm = b - 0.6 * TZ / TH, ym = (a + bm) / 2, xm = (a - bm) / 2;
+    if (ym < W + 1) { const u = px / TW - W - 1; return berge(u, -((W + 1 - u) * TH - py) / TZ / 0.6, px, py, by, o); }
+    return eau(xm, ym, px, py, by, o);
+  }
+  function herbe(x, y, px, py, by, o, rampe, dens, haut) {
+    let v = 0.36 + (fbm(x * 0.9, y * 0.9) - 0.5) * 0.6;
+    const g = brin(px, py, dens * (0.55 + fbm(x * 0.4 + 9, y * 0.4) * 0.9), haut);
+    if (g >= 0) v = g < 0.2 ? v - 0.2 : 0.5 + g * 0.5;
+    poser(o, rampe, v, by);
+  }
+  function dalles(x, y, by, o, rampe, k) {
+    voro(x * k, y * k);
+    let v = 0.42 + (VO.id - 0.5) * 0.32 + (fbm(x * 3, y * 3) - 0.5) * 0.28;
+    if (VO.e < 0.06) v = 0.0;
+    else if (VO.e < 0.15) v += VO.db > 0 ? 0.2 : -0.14; // le rebord éclairé d'un côté, dans l'ombre de l'autre
+    poser(o, rampe, v, by);
+  }
+  function glace(x, y, by, o, rampe) {
+    let v = 0.5 + (fbm(x * 0.5, y * 0.5) - 0.5) * 0.55 + (vn(x * 0.35 + 3, y * 4) - 0.5) * 0.25;
+    voro(x * 0.55, y * 0.55);
+    if (VO.e < 0.025) v = 0.98;
+    else if (VO.e < 0.05) v -= 0.18;
+    poser(o, rampe, v, by);
+  }
+  function neige(x, y, by, o, rampe) {
+    const v = 0.62 + (fbm(x * 0.7, y * 0.7) - 0.5) * 0.45 + (vn(x * 2.5, y * 2.5) - 0.5) * 0.12;
+    poser(o, rampe, v, by);
+  }
+  function plateau(x, y, px, py, by, o, yb = y) {
+    const R = T.R, bord = yb > -0.13;
+    if (T.solHaut === 'pierre') { dalles(x, y, by, o, R.haut, 1.1); if (bord) { o[0] += 18; o[1] += 14; o[2] += 10; } return; }
+    if (T.solHaut === 'herbe') { herbe(x, y, px, py, by, o, R.haut, T.brins[0] * 1.15, T.brins[1] + 2); if (bord) poser(o, R.haut, 0.85, by); return; }
+    // La neige de la forêt, percée de touffes d'herbe.
+    const n = fbm(x * 0.45 + 20, y * 0.45);
+    if (n + (by - 0.5) * 0.12 > 0.62 && N.decor === 'vallee') herbe(x, y, px, py, by, o, R.herbe, 0.4, 2);
+    else neige(x, y, by, o, R.haut);
+    if (bord) poser(o, R.neige, 0.95, by);
+  }
+  function chemin(x, y, px, py, by, o) {
+    const R = T.R, W = N.largeur;
+    if (y >= W) { // le rebord, côté eau
+      poser(o, R.berge, 0.55 + (fbm(x * 2, y * 2) - 0.5) * 0.5 + (y > W + 0.8 ? -0.25 : 0), by); return;
+    }
+    // Le chemin de terre serpente : il s'écarte des avancées de roche.
+    let av = 0;
+    for (let k = -2; k <= 2; k++) av += Math.max(0, OA.bordHaut(N, x + k * 0.8));
+    const centre = (av / 5 + W) / 2 + Math.sin(x * 0.21) * 1.2;
+    const dc = Math.abs(y + 0.5 - centre) + (fbm(x * 1.4, y * 1.4) - 0.5) * 1.1;
+    if (dc < 1.35) {
+      let v = 0.46 + (fbm(x * 1.1, y * 1.1) - 0.5) * 0.45 + (vn(x * 0.8, y * 6) - 0.5) * 0.3;
+      if (dc > 1.05) v -= 0.18;
+      const cail = hs(Math.floor(x * 7), Math.floor(y * 9));
+      if (cail > 0.985) v = 0.95; else if (cail > 0.975) v = 0.1;
+      poser(o, R.terre, v, by); return;
+    }
+    if (T.sol === 'pierre') return dalles(x, y, by, o, R.herbe, 1.25);
+    if (T.sol === 'glace') {
+      const n = Math.sin(x * 0.35 + Math.sin(y * 0.5) * 1.3) + Math.sin(y * 0.6 + x * 0.15) + (fbm(x * 2, y * 2) - 0.5) * 0.6;
+      if (n + (by - 0.5) * 0.3 > 1.0) return neige(x, y, by, o, R.neige);
+      return glace(x, y, by, o, R.herbe);
+    }
+    const n = Math.sin(x * 0.35 + Math.sin(y * 0.5) * 1.3) + Math.sin(y * 0.6 + x * 0.15) + (fbm(x * 2, y * 2) - 0.5) * 0.7;
+    if (n + (by - 0.5) * 0.3 > 1.05) return N.decor === 'steppe' ? herbe(x, y, px, py, by, o, R.neige, 0.3, 3) : neige(x, y, by, o, R.neige);
+    herbe(x, y, px, py, by, o, R.herbe, T.brins[0], T.brins[1]);
+  }
+  // La paroi verticale sous le plateau : des strates, des fissures, l'ombre au pied, la neige ou l'herbe qui déborde en haut.
+  function paroi(u, v, px, py, by, o) {
+    const R = T.R;
+    const lev = 0.92 - hs(px >> 1, 77) * 0.08 - (hs(px >> 2, 78) > 0.85 ? 0.12 : 0);
+    if (v > lev) { poser(o, R.haut, v > 0.97 ? 0.75 : 0.42, by); return; }
+    let w = 0.5 + (vn(u * 1.6, v * 4) - 0.5) * 0.45 + (vn(u * 6, v * 14) - 0.5) * 0.2;
+    const st = (v * 3.3 + vn(u * 0.7, 3) * 0.9) % 1;
+    if (st < 0.1) w -= 0.3; else if (st < 0.18) w += 0.14;
+    if (hs(Math.floor(u * 6), 31) > 0.82 && Math.abs((u * 6) % 1 - 0.5) < 0.09) w -= 0.35;
+    w -= (1 - v) * 0.3 + (v > lev - 0.06 ? 0.25 : 0);
+    poser(o, R.falaise, w, by);
+  }
+  function berge(u, t, px, py, by, o) {
+    let w = 0.55 + (vn(u * 2, t * 3) - 0.5) * 0.4 - t * 0.35;
+    if ((t * 2.2 + vn(u, 9) * 0.6) % 1 < 0.12) w -= 0.25;
+    if (t > 0.86) w = 0.05;
+    poser(o, T.R.berge, w, by);
+  }
+  function eau(x, y, px, py, by, o) {
+    const R = T.R, W = N.largeur;
+    if (T.eau === 'glace') return glace(x, y, by, o, R.glace);
+    let v = 0.32 + (fbm(x * 0.35, y * 0.35) - 0.5) * 0.3;
+    v -= 0.3 * Math.max(0, 1 - (y - W - 1) / 0.9); // l'ombre de la berge sur l'eau
+    const w = vn(px * 0.07, py * 0.42);
+    if (w > 0.8) v += 0.45; else if (w > 0.74) v += 0.2;
+    poser(o, R.eau, v, by);
+  }
+
+  // Le sol est cuit par morceaux de 256 pixels, une fois pour toutes, puis simplement recopié.
+  const CH = 256, morceaux = new Map(), TX = [0, 0, 0];
+  function morceau(cx, cy) {
+    const k = (cx + 5000) * 10000 + cy + 5000;
+    let m = morceaux.get(k);
+    if (!m) {
+      const c = document.createElement('canvas'); c.width = c.height = CH;
+      const g = c.getContext('2d');
+      m = { c, g, im: g.createImageData(CH, CH), row: 0, x0: cx * CH, y0: cy * CH };
+      morceaux.set(k, m);
+    }
+    return m;
+  }
+  function cuire(m, rangs) {
+    if (!m.im) return;
+    const d = m.im.data, fin = Math.min(CH, m.row + rangs);
+    for (let j = m.row; j < fin; j++) for (let i = 0; i < CH; i++) {
+      texel(m.x0 + i, m.y0 + j, TX);
+      const q = (j * CH + i) * 4;
+      d[q] = TX[0]; d[q + 1] = TX[1]; d[q + 2] = TX[2]; d[q + 3] = 255;
+    }
+    m.row = fin;
+    if (fin === CH) { m.g.putImageData(m.im, 0, 0); m.im = null; }
+  }
+
+  function dessinerSol(vue, tps) {
+    const cx0 = Math.floor(vue.x0 / CH), cx1 = Math.floor(vue.x1 / CH), cy0 = Math.floor(vue.y0 / CH), cy1 = Math.floor(vue.y1 / CH);
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      const m = morceau(cx, cy);
+      cuire(m, CH);
+      ctx.drawImage(m.c, m.x0, m.y0);
+    }
+    // On prépare à l'avance, un peu à chaque image, les morceaux juste hors de l'écran.
+    let budget = 40;
+    for (let cy = cy0 - 1; cy <= cy1 + 1 && budget > 0; cy++) for (const cx of [cx1 + 1, cx0 - 1, cx1 + 2]) {
+      const m = morceau(cx, cy);
+      if (m.im) { cuire(m, budget); budget = 0; break; }
+    }
+    // Des reflets qui scintillent sur l'eau libre.
+    if (T.eau === 'eau') {
+      const W = N.largeur;
+      ctx.fillStyle = N.decor === 'grotte' ? '#3a5770' : '#a8c4d2';
+      const pas = 22;
+      for (let gx = Math.floor(vue.x0 / pas) * pas; gx < vue.x1; gx += pas) for (let gy = Math.floor(vue.y0 / pas) * pas; gy < vue.y1; gy += pas) {
+        const r = hs(gx, gy);
+        if (r < 0.7) continue;
+        const a = gx / TW, b = (gy - 0.6 * TZ) / TH;
+        if ((a + b) / 2 < W + 1.4) continue;
+        const f = Math.sin(tps * 2.2 + r * 40);
+        if (f < 0.55) continue;
+        ctx.fillRect(gx + Math.round(r * 12), gy, f > 0.85 ? 4 : 2, 1);
+      }
+    }
+    // Quelques os sur le chemin.
+    const L = N.longueur, W = N.largeur;
+    const xMin = Math.max(0, Math.floor((vue.aMin - vue.bMax) / 2) - 1), xMax = Math.min(L - 1, Math.ceil((vue.aMax - vue.bMin) / 2) + 1);
+    ctx.fillStyle = '#e4ddcc';
+    for (let ix = xMin; ix <= xMax; ix++) for (let iy = 0; iy < W; iy++) {
+      const r = h2(ix + 31, iy + 17);
+      if (r > 0.09 || r < 0.065 || iy < OA.bordHaut(N, ix + 0.5) + 0.3) continue;
+      const p = proj(ix + 0.3 + r * 4, iy + 0.5, 0), x = Math.round(p[0]), y = Math.round(p[1]);
+      ctx.fillRect(x - 4, y, 8, 1); ctx.fillRect(x - 5, y - 1, 2, 3); ctx.fillRect(x + 3, y - 1, 2, 3);
+      ctx.fillStyle = '#7d7466'; ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillStyle = '#e4ddcc';
+    }
+  }
+
+  // ---------- Les décors cuits : bords nets, relief, contour ----------
+  let masque = new Uint8Array(0);
+  const lum8 = (d, p) => d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11;
+  // Rend une petite image « pixel art » : chaque pixel est plein ou vide, les bords en haut à droite prennent la lumière,
+  // ceux d'en bas à gauche l'ombre, les détails sont cernés d'un trait sombre à l'intérieur, et le tout d'un contour.
+  function pixeliser(d, w, h, contour, relief) {
+    if (masque.length < w * h) masque = new Uint8Array(w * h);
+    const m = masque; m.fill(0, 0, w * h);
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let i = 0, p = 3; i < w * h; i++, p += 4) {
+      const a = d[p];
+      if (!a) continue;
+      if (a < 110) { d[p] = 0; continue; }
+      if (a < 255) { const k = 255 / a; d[p - 3] = Math.min(255, d[p - 3] * k); d[p - 2] = Math.min(255, d[p - 2] * k); d[p - 1] = Math.min(255, d[p - 1] * k); }
+      d[p] = 255; m[i] = 1;
+      const x = i % w, y = (i / w) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) return;
+    if (relief) {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = y * w + x;
+        if (!m[i]) continue;
+        const p = i * 4;
+        const haut = y > 0 && m[i - w], droite = x < w - 1 && m[i + 1], bas = y < h - 1 && m[i + w], gauche = x > 0 && m[i - 1];
+        let f = 1, add = 0;
+        if (!haut || !droite) { f = 1.18; add = 14; }
+        else if (!bas || !gauche) f = 0.7;
+        else if (relief > 1) {
+          // Un trait sombre là où deux matières de clarté très différente se touchent.
+          const l = lum8(d, p);
+          if ((m[i + 1] && lum8(d, p + 4) - l > 75) || (m[i + w] && lum8(d, p + w * 4) - l > 75)) f = 0.62;
+        }
+        if (f !== 1) { d[p] = Math.min(255, d[p] * f + add); d[p + 1] = Math.min(255, d[p + 1] * f + add); d[p + 2] = Math.min(255, d[p + 2] * f + add * 0.6); }
+      }
+    }
+    if (contour) {
+      for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(w - 1, x1 + 1); x++) {
+        const i = y * w + x;
+        if (m[i]) continue;
+        if ((x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (y > 0 && m[i - w]) || (y < h - 1 && m[i + w])) {
+          const p = i * 4; d[p] = 20; d[p + 1] = 15; d[p + 2] = 13; d[p + 3] = 255;
+        }
+      }
+    }
+  }
+  const cacheDecor = new Map(), DW = 320, DH = 340, DAX = 140, DAY = 300;
+  function decorCuit(cle, dessiner, contour) {
+    let c = cacheDecor.get(cle);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = DW; c.height = DH;
+    const g = c.getContext('2d', { willReadFrequently: true }), avant = ctx;
+    g.setTransform(1, 0, 0, 1, DAX, DAY);
+    ctx = g;
+    try { dessiner(); } finally { ctx = avant; }
+    const im = g.getImageData(0, 0, DW, DH);
+    pixeliser(im.data, DW, DH, contour, contour ? 2 : 0);
+    g.putImageData(im, 0, 0);
+    cacheDecor.set(cle, c);
+    return c;
+  }
+  function poserDecor(cle, x, y, z, dessiner, contour = true, dy = 0) {
+    const p = proj(x, y, z), c = decorCuit(cle, dessiner, contour);
+    ctx.drawImage(c, Math.round(p[0]) - DAX, Math.round(p[1] + dy) - DAY);
+  }
+
+  // Les motifs de roche des parois : faces sombre et claire, et le dessus.
+  let motifs = null;
+  function motifRoche(rampe, decal, dessus) {
+    const n = 128, c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data;
+    const vnP = (x, y, P) => { // un bruit qui se raccorde sur les bords du motif
+      const ix = Math.floor(x), iy = Math.floor(y);
+      let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      const H = (i, j) => hs(((i % P) + P) % P, ((j % P) + P) % P);
+      const a = H(ix, iy), b = H(ix + 1, iy), cc = H(ix, iy + 1), dd = H(ix + 1, iy + 1);
+      return a + (b - a) * fx + (cc - a) * fy + (a - b - cc + dd) * fx * fy;
+    };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const by = BAYER[(y & 3) * 4 + (x & 3)];
+      let v = 0.5 + decal + (vnP(x / 16, y / (dessus ? 16 : 8), 8) - 0.5) * 0.5 + (vnP(x / 4, y / 4, 32) - 0.5) * 0.18;
+      if (!dessus) { const st = (y + Math.floor(vnP(x / 32, 0.5, 4) * 10)) % 16; if (st === 0) v -= 0.3; else if (st === 1) v += 0.12; }
+      else { voro(x / 18, y / 18); if (VO.e < 0.05) v -= 0.3; }
+      poser(TX, rampe, v, by);
+      const q = (y * n + x) * 4; d[q] = TX[0]; d[q + 1] = TX[1]; d[q + 2] = TX[2]; d[q + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  // ---------- Le décor ----------
+  // Un sapin : quatre étages de branches dentelées, ombrés à gauche, la neige posée sur le dessus.
+  function dPin(x, y, s) {
+    ctx.fillStyle = '#3a2c20'; ctx.fillRect(x - 2 * s, y - 12 * s, 4 * s, 13 * s);
+    ctx.fillStyle = '#5a4532'; ctx.fillRect(x, y - 12 * s, 2 * s, 13 * s);
+    for (let i = 0; i < 4; i++) {
+      const w = (20 - i * 4.2) * s, yb = y - (7 + i * 13) * s, yt = yb - (24 - i * 2) * s;
+      const bord = [];
+      for (let k = 6; k >= 0; k--) { const u = k / 6; bord.push(x - w + u * 2 * w, yb + (k % 2 ? -3 * s : 1.5 * s)); }
+      ctx.fillStyle = '#1d3428'; poly([x, yt].concat(bord));
+      ctx.fillStyle = '#2c4a38'; poly([x, yt, x + w, yb, x + w * 0.1, yb - 1.5 * s]);
+      ctx.fillStyle = '#3b5d47'; poly([x + 1, yt + 4 * s, x + w * 0.7, yb - 1.5 * s, x + w * 0.25, yb - 2.5 * s]);
+      // La neige : une calotte sur la pointe, et des paquets sur les branches.
+      ctx.fillStyle = '#e8eff2'; poly([x, yt, x - w * 0.45, yt + (yb - yt) * 0.55, x - w * 0.1, yt + (yb - yt) * 0.42, x + w * 0.3, yt + (yb - yt) * 0.5]);
+      ctx.fillStyle = '#b9c9d2'; poly([x - w * 0.45, yt + (yb - yt) * 0.55, x - w * 0.1, yt + (yb - yt) * 0.42, x - w * 0.2, yt + (yb - yt) * 0.62]);
+      ctx.fillStyle = '#e8eff2'; ctx.fillRect(x - w * 0.85, yb - 3 * s, w * 0.4, 1.6 * s);
+    }
+  }
+  function dRoc(x, y, s) {
+    ctx.fillStyle = nuance(T.rocCorps, -0.35); poly([x - 14 * s, y + 1, x - 10 * s, y - 10 * s, x - 2 * s, y - 15 * s, x - 1 * s, y + 3 * s]);
+    ctx.fillStyle = T.rocCorps; poly([x - 2 * s, y - 15 * s, x + 11 * s, y - 9 * s, x + 15 * s, y, x - 1 * s, y + 3 * s]);
+    ctx.fillStyle = T.rocHaut; poly([x - 10 * s, y - 10 * s, x - 2 * s, y - 15 * s, x + 11 * s, y - 9 * s, x + 2 * s, y - 7 * s]);
+    ctx.fillStyle = nuance(T.rocCorps, -0.5); ctx.fillRect(x + 4 * s, y - 6 * s, 1, 5 * s); ctx.fillRect(x - 6 * s, y - 4 * s, 1, 4 * s);
+  }
+  function dRoseaux(x, y, s) {
+    ctx.strokeStyle = '#8b8257'; ctx.lineWidth = 1.5;
+    for (let i = -2; i <= 2; i++) ligne(x + i * 3, y, x + i * 4.5, y - (12 + (i & 1) * 5) * s);
+  }
+  function dTente(x, y, s) {
+    ctx.fillStyle = '#6d5740'; poly([x - 30 * s, y + 4, x, y - 50 * s, x + 8 * s, y + 10]);
+    ctx.fillStyle = '#8a7052'; poly([x + 8 * s, y + 10, x, y - 50 * s, x + 32 * s, y - 2]);
+    ctx.fillStyle = '#2a2019'; poly([x + 10 * s, y + 8, x + 14 * s, y - 20 * s, x + 22 * s, y + 3]);
+    ctx.strokeStyle = '#4a3b2c'; ctx.lineWidth = 2; ligne(x - 3, y - 46 * s, x + 4, y - 58 * s); ligne(x + 3, y - 46 * s, x - 4, y - 58 * s);
+    ctx.fillStyle = 'rgba(232,238,242,.9)'; poly([x - 16 * s, y - 22 * s, x, y - 50 * s, x + 2 * s, y - 30 * s]);
+  }
+  function dTotem(x, y) {
+    ctx.strokeStyle = '#4a3b2c'; ctx.lineWidth = 3; ligne(x, y, x, y - 46);
+    ctx.strokeStyle = '#e6dfcf'; ctx.lineWidth = 2.5; ligne(x - 8, y - 30, x + 8, y - 36); ligne(x - 8, y - 36, x + 8, y - 30);
+    ctx.fillStyle = '#ece5d3'; disque(x, y - 48, 6); ctx.fillRect(x - 3.5, y - 45, 7, 6);
+    ctx.fillStyle = '#2a2019'; disque(x - 2.2, y - 49, 1.5); disque(x + 2.2, y - 49, 1.5);
+    ctx.fillStyle = '#9c2f22'; ctx.fillRect(x - 1, y - 28, 2, 10);
+  }
+  function dArbre(x, y, s) {
+    ctx.strokeStyle = '#584a3b'; ctx.lineCap = 'round';
+    ctx.lineWidth = 4 * s; ligne(x, y, x + 2 * s, y - 34 * s);
+    ctx.lineWidth = 2.4 * s; ligne(x + 1 * s, y - 20 * s, x - 13 * s, y - 36 * s); ligne(x + 2 * s, y - 28 * s, x + 14 * s, y - 44 * s); ligne(x + 2 * s, y - 34 * s, x - 5 * s, y - 52 * s);
+    ctx.lineWidth = 1.4 * s; ligne(x - 13 * s, y - 36 * s, x - 17 * s, y - 46 * s); ligne(x + 14 * s, y - 44 * s, x + 21 * s, y - 49 * s); ligne(x + 14 * s, y - 44 * s, x + 12 * s, y - 55 * s);
+    ctx.lineCap = 'butt';
+  }
+  // Un chêne : gros tronc, houppier en boules, vert sombre ou roux d'automne (v : 0, 1 ou 2).
+  function dChene(x, y, s, v) {
+    const F = [['#1f3a22', '#2f5630', '#4a7a3e'], ['#5a3a16', '#8a5a1e', '#b9832c'], ['#3a3a1a', '#5f6424', '#8c8a36']][v || 0];
+    ctx.fillStyle = '#2e2218'; poly([x - 5 * s, y + 1, x - 3.4 * s, y - 40 * s, x + 3.6 * s, y - 40 * s, x + 5.5 * s, y + 2]);
+    ctx.fillStyle = '#4a3828'; poly([x + 0.5 * s, y + 2, x + 1 * s, y - 40 * s, x + 3.6 * s, y - 40 * s, x + 5.5 * s, y + 2]);
+    ctx.strokeStyle = '#2e2218'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round'; ligne(x - 2 * s, y - 34 * s, x - 15 * s, y - 50 * s); ligne(x + 2 * s, y - 36 * s, x + 16 * s, y - 54 * s); ctx.lineCap = 'butt';
+    const B = [[-17, -54, 15], [15, -58, 16], [-3, -72, 19], [-22, -70, 12], [21, -76, 12], [3, -90, 14]];
+    ctx.fillStyle = F[0]; for (const [bx, by, r] of B) disque(x + bx * s, y + by * s, r * s);
+    ctx.fillStyle = F[1]; for (const [bx, by, r] of B) disque(x + (bx + 2.5) * s, y + (by - 2.5) * s, r * 0.78 * s);
+    ctx.fillStyle = F[2]; for (const [bx, by, r] of B) disque(x + (bx + 5) * s, y + (by - 5.5) * s, r * 0.4 * s);
+    ctx.fillStyle = F[0]; for (const [bx, by, r] of B) { ctx.fillRect(x + (bx - r * 0.3) * s, y + (by + r * 0.35) * s, 3 * s, 1.5 * s); ctx.fillRect(x + (bx + r * 0.2) * s, y + (by + r * 0.1) * s, 2 * s, 1.5 * s); }
+  }
+  // Une enseigne de cohorte : hampe, traverse, étoffe rouge, main de bronze.
+  function dEnseigne(x, y) {
+    ctx.strokeStyle = '#5a3d26'; ctx.lineWidth = 3; ligne(x, y, x + 1, y - 62);
+    ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 2.4; ligne(x - 9, y - 54, x + 11, y - 55);
+    ctx.fillStyle = '#8f1f18'; poly([x - 8, y - 53, x + 10, y - 54, x + 9, y - 36, x + 5, y - 39, x + 1, y - 35, x - 3, y - 39, x - 7, y - 36]);
+    ctx.fillStyle = '#b5332a'; poly([x + 1, y - 53.5, x + 10, y - 54, x + 9, y - 36, x + 5, y - 39, x + 1, y - 35]);
+    ctx.fillStyle = '#c9a24a'; disque(x + 1, y - 44, 2.6); disque(x + 1, y - 64, 3.4); ctx.fillRect(x - 0.5, y - 71, 3, 5);
+  }
+  function dTouffe(x, y, s, c1 = '#c2b678', c2 = '#7f774a') {
+    ctx.lineWidth = 1.6;
+    for (let i = -3; i <= 3; i++) { ctx.strokeStyle = i & 1 ? c1 : c2; ligne(x + i * 2.4, y, x + i * 4.2 * s, y - (9 + ((i + 3) % 3) * 4) * s); }
+  }
+  function dHutte(x, y) {
+    ctx.fillStyle = '#5f4b37'; ctx.beginPath(); ctx.ellipse(x, y, 34, 15, 0, 0, Math.PI); ctx.ellipse(x, y, 34, 40, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7a6248'; ctx.beginPath(); ctx.ellipse(x + 6, y, 26, 12, 0, 0, Math.PI); ctx.ellipse(x + 6, y, 26, 36, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#e9e3d2'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    for (const d of [-22, -8, 6, 20, 30]) { ctx.beginPath(); ctx.moveTo(x + d, y + 8 - Math.abs(d) * 0.12); ctx.quadraticCurveTo(x + d * 0.7, y - 30, x + d * 0.15, y - 38); ctx.stroke(); }
+    ctx.fillStyle = '#1d1511'; ctx.beginPath(); ctx.ellipse(x + 10, y + 7, 8, 5, 0, 0, Math.PI); ctx.ellipse(x + 10, y + 7, 8, 17, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 1, y + 9); ctx.quadraticCurveTo(x + 1, y - 18, x + 10, y - 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 21, y + 8); ctx.quadraticCurveTo(x + 19, y - 18, x + 10, y - 14); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  function dPortique(x, y) {
+    ctx.strokeStyle = '#e9e3d2'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.quadraticCurveTo(x - 15, y - 36, x + 7, y - 56); ctx.stroke();
+    ctx.strokeStyle = '#cfc4a6';
+    ctx.beginPath(); ctx.moveTo(x + 9, y + 2); ctx.quadraticCurveTo(x + 15, y - 34, x - 7, y - 54); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#9c2f22'; ctx.fillRect(x - 1.5, y - 46, 3, 12);
+  }
+  function dSquelette(x, y) {
+    ctx.strokeStyle = '#e9e3d2'; ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 40 + i * 13, y - 4 + i * 3); ctx.quadraticCurveTo(x - 36 + i * 13, y - 52, x - 22 + i * 13, y - 44 + i * 3); ctx.stroke(); }
+    ctx.lineWidth = 4; ligne(x - 46, y - 46, x + 36, y - 30);
+    ctx.fillStyle = '#e9e3d2'; ovale(x + 52, y - 22, 13, 15);
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 50, y - 12); ctx.quadraticCurveTo(x + 62, y + 22, x + 92, y - 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 58, y - 14); ctx.quadraticCurveTo(x + 74, y + 12, x + 98, y - 12); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  function dPierre(x, y) {
+    ctx.fillStyle = '#6f757c'; poly([x - 9, y, x - 7, y - 52, x + 4, y - 58, x + 10, y - 4]);
+    ctx.fillStyle = '#878d94'; poly([x + 4, y - 58, x + 10, y - 4, x + 15, y - 8, x + 9, y - 54]);
+    ctx.fillStyle = '#b5492c'; disque(x, y - 34, 3.2); ctx.fillRect(x - 3, y - 33, 1.2, 6); ctx.fillRect(x - 0.6, y - 32, 1.2, 7); ctx.fillRect(x + 1.8, y - 33, 1.2, 6);
+    ctx.fillStyle = 'rgba(232,238,242,.9)'; poly([x - 7, y - 52, x + 4, y - 58, x + 9, y - 54, x - 2, y - 49]);
+  }
+  function dStalag(x, y, s) {
+    ctx.fillStyle = '#3b3632'; poly([x - 8 * s, y + 2, x - 1 * s, y - 34 * s, x + 2 * s, y - 20 * s, x + 9 * s, y + 3]);
+    ctx.fillStyle = '#5a534b'; poly([x - 1 * s, y - 34 * s, x + 2 * s, y - 20 * s, x + 9 * s, y + 3, x + 3 * s, y + 4]);
+    ctx.fillStyle = '#3b3632'; poly([x + 6 * s, y + 3, x + 11 * s, y - 15 * s, x + 16 * s, y + 2]);
+  }
+  function dTorche(x, y, tps) {
+    lumiere(x, y - 30, 230, 0.85 + Math.sin(tps * 8 + x) * 0.07 + Math.sin(tps * 13 + x) * 0.04, 1);
+    ctx.strokeStyle = '#3d2e22'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ligne(x, y, x + 1, y - 34); ctx.lineCap = 'butt';
+    const o = Math.sin(tps * 10 + x) * 1.6;
+    ctx.fillStyle = '#e2561e'; ctx.beginPath(); ctx.moveTo(x - 5, y - 33); ctx.quadraticCurveTo(x - 6, y - 44, x + 1 + o, y - 52); ctx.quadraticCurveTo(x + 8, y - 44, x + 7, y - 33); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.moveTo(x - 2, y - 34); ctx.quadraticCurveTo(x - 2, y - 40, x + 1 + o * 0.5, y - 45); ctx.quadraticCurveTo(x + 5, y - 40, x + 4, y - 34); ctx.closePath(); ctx.fill();
+  }
+  // Des peintures à l'ocre sur le rebord de la roche : des mains, une bête.
+  function dFresque(x, y) {
+    ctx.fillStyle = '#b5492c';
+    for (let i = 0; i < 3; i++) { const hx = x + 6 + i * 13, hy = y - 22 - i * 6.5; disque(hx, hy, 3.2); for (let k = -1; k <= 1; k++) ctx.fillRect(hx + k * 2.2 - 0.6, hy - 8, 1.3, 6); }
+    ctx.strokeStyle = '#b5492c'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    const bx = x + 52, by = y - 44;
+    ctx.beginPath(); ctx.moveTo(bx - 10, by + 3); ctx.quadraticCurveTo(bx, by - 9, bx + 12, by - 3); ctx.stroke();
+    ligne(bx - 8, by + 3, bx - 9, by + 10); ligne(bx + 7, by - 1, bx + 8, by + 6); ligne(bx + 12, by - 3, bx + 17, by - 8);
+    ctx.lineCap = 'butt';
+  }
+  function dGlacon(x, y, s) {
+    ctx.fillStyle = '#8fa9b8'; poly([x - 22 * s, y + 3, x - 8 * s, y - 6 * s, x + 16 * s, y - 4 * s, x + 24 * s, y + 4, x + 4 * s, y + 10 * s]);
+    ctx.fillStyle = '#e6eef2'; poly([x - 22 * s, y, x - 8 * s, y - 9 * s, x + 16 * s, y - 7 * s, x + 24 * s, y + 1, x + 4 * s, y + 7 * s]);
+  }
+  function dColonne(p, tps) {
+    const L = N.longueur, W = N.largeur, ix = p.ix, iy = p.iy, h = p.h;
+    const a = proj(ix, iy, 0), b = proj(ix, iy + 1, 0), c = proj(ix + 1, iy + 1, 0);
+    const v = h2(ix, iy);
+    if (!motifs) motifs = { g: motifRoche(T.R.falaise, -0.22, false), d: motifRoche(T.R.falaise, 0.08, false), t: motifRoche(T.R.haut, 0.08, true) };
+    ctx.fillStyle = motifs.g;
+    poly([a[0], a[1], b[0], b[1], b[0], b[1] - h * TZ, a[0], a[1] - h * TZ]);
+    ctx.fillStyle = motifs.d;
+    poly([b[0], b[1], c[0], c[1], c[0], c[1] - h * TZ, b[0], b[1] - h * TZ]);
+    ctx.fillStyle = motifs.t;
+    const t = proj(ix, iy, h);
+    poly([t[0], t[1], t[0] + TW, t[1] - TH, t[0] + 2 * TW, t[1], t[0] + TW, t[1] + TH]);
+    // Le rebord éclairé du dessus, et l'ombre au pied de la paroi.
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(Math.round(b[0]) - 1, Math.round(b[1] - h * TZ), 2, Math.round(h * TZ));
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; poly([a[0], a[1], b[0], b[1], c[0], c[1], c[0], c[1] - 8, b[0], b[1] - 8, a[0], a[1] - 8]);
+    if (v > 0.9) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(Math.round(b[0] + 6 + v * 10), Math.round(b[1] - h * TZ * 0.7), 1, Math.round(h * TZ * 0.45)); }
+    // L'entrée de la grotte, peinte sur la paroi.
+    if (ix === L && N.fin.type === 'grotte') {
+      const cy = W / 2, arche = (y) => 2.35 * Math.sqrt(Math.max(0, 1 - ((y - cy) / 2) * ((y - cy) / 2)));
+      if (iy + 1 > cy - 2 && iy < cy + 2) {
+        const y0 = Math.max(iy, cy - 2), y1 = Math.min(iy + 1, cy + 2);
+        ctx.fillStyle = '#120d0c';
+        ctx.beginPath();
+        let q = proj(L, y0, 0); ctx.moveTo(q[0], q[1]);
+        q = proj(L, y1, 0); ctx.lineTo(q[0], q[1]);
+        for (let i = 0; i <= 6; i++) { const yy = y1 + (y0 - y1) * (i / 6); q = proj(L, yy, arche(yy)); ctx.lineTo(q[0], q[1]); }
+        ctx.closePath(); ctx.fill();
+        const lueur = 0.16 + Math.sin(tps * 7) * 0.04 + Math.sin(tps * 13) * 0.03;
+        ctx.fillStyle = 'rgba(255,140,50,' + lueur.toFixed(3) + ')';
+        ctx.fill();
+      }
+    }
+  }
+  function dFeu(x, y, allume, tps, gros) {
+    const s = gros ? 1.5 : 1;
+    ctx.fillStyle = '#7a8086';
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; ovale(x + Math.cos(a) * 13 * s, y + Math.sin(a) * 6 * s, 3.6 * s, 2.4 * s); }
+    ctx.strokeStyle = '#3d2e22'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
+    ligne(x - 8 * s, y + 1, x + 8 * s, y - 3 * s); ligne(x - 7 * s, y - 4 * s, x + 7 * s, y + 2);
+    ctx.lineCap = 'butt';
+    if (!allume) return;
+    const f = (k, c, w, hh) => {
+      const o = Math.sin(tps * 9 + k) * 2.5 * s;
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(x - w, y - 3 * s);
+      ctx.quadraticCurveTo(x - w * 1.1, y - hh * 0.5, x + o, y - hh - Math.sin(tps * 11 + k) * 3);
+      ctx.quadraticCurveTo(x + w * 1.1, y - hh * 0.5, x + w, y - 3 * s);
+      ctx.closePath(); ctx.fill();
+    };
+    f(0, '#e2561e', 9 * s, 30 * s); f(1.7, '#f59a23', 6.5 * s, 22 * s); f(3.1, '#ffe07a', 3.5 * s, 13 * s);
+  }
+  // Les lumières ne sont plus peintes : elles sont notées, puis appliquées à toute l'image en paliers tramés.
+  const lumieres = [];
+  function lumiere(x, y, r, a, chaud) { lumieres.push(x, y, r, a, chaud); }
+  function lueur(x, y, r, a) { lumiere(x, y, r * 2.2, a * 1.8, 1); }
+  function dCoffre(x, y, ouvert, tps, style) {
+    const etoile = (ex, ey) => {
+      const e = (Math.sin(tps * 3) + 1) / 2;
+      ctx.fillStyle = 'rgba(255,240,190,' + (0.35 + e * 0.5).toFixed(2) + ')';
+      poly([ex, ey - 7, ex + 2, ey - 2, ex + 7, ey, ex + 2, ey + 2, ex, ey + 7, ex - 2, ey + 2, ex - 7, ey, ex - 2, ey - 2]);
+    };
+    if (style === 'amphore') {
+      // Deux amphores de terre cuite, calées l'une contre l'autre ; ouvertes, il n'en reste que des tessons.
+      if (ouvert) {
+        ctx.fillStyle = '#6e3a22'; poly([x - 9, y + 2, x - 10, y - 7, x - 6, y - 4, x - 3, y - 9, x + 1, y - 4, x + 5, y - 8, x + 8, y + 1, x, y + 5]);
+        ctx.fillStyle = '#2a1812'; poly([x - 7, y - 3, x - 3, y - 6, x + 1, y - 2, x + 5, y - 5, x + 6, y - 1, x, y + 2]);
+        ctx.fillStyle = '#b5633a'; poly([x + 10, y + 3, x + 16, y + 1, x + 14, y + 5]); poly([x - 15, y + 1, x - 11, y - 1, x - 12, y + 4]); poly([x + 2, y + 7, x + 7, y + 6, x + 5, y + 9]);
+        return;
+      }
+      const amphore = (ax, ay, k, pen) => {
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(pen); ctx.scale(k, k);
+        ctx.fillStyle = '#7a3f24'; poly([-3, 2, 3, 2, 1, 6, -1, 6]); ovale(0, -8, 8.5, 11);
+        ctx.fillStyle = '#b5633a'; ovale(1.2, -9, 7, 10);
+        ctx.fillStyle = '#d68a55'; ovale(3.4, -12, 2.6, 5);
+        ctx.fillStyle = '#7a3f24'; ctx.fillRect(-3, -24, 6, 7);
+        ctx.fillStyle = '#b5633a'; ctx.fillRect(-1.6, -24, 4.6, 7);
+        ctx.fillStyle = '#8a4a2a'; ctx.fillRect(-4.5, -26.5, 9, 3);
+        ctx.strokeStyle = '#8a4a2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-3.5, -22); ctx.quadraticCurveTo(-10, -21, -7, -13); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(3.5, -22); ctx.quadraticCurveTo(10, -21, 7, -13); ctx.stroke();
+        ctx.lineCap = 'butt';
+        ctx.fillStyle = '#6e3a22'; ctx.fillRect(-6.5, -6, 13, 1.2);
+        ctx.restore();
+      };
+      amphore(x - 7, y + 1, 0.82, -0.28); amphore(x + 4, y + 3, 1, 0.1);
+      etoile(x + 13, y - 30);
+      return;
+    }
+    // Un ballot de peaux roulées, ficelé de lanières, une ramure passée dans le nœud ; ouvert, les peaux sont étalées.
+    if (ouvert) {
+      ctx.fillStyle = '#4a3423'; poly([x - 17, y - 1, x - 10, y - 7, x - 1, y - 5, x + 8, y - 8, x + 17, y - 2, x + 12, y + 5, x + 1, y + 7, x - 11, y + 5]);
+      ctx.fillStyle = '#7a5838'; poly([x - 13, y - 1, x - 8, y - 5, x - 1, y - 3, x + 7, y - 6, x + 13, y - 2, x + 9, y + 3, x, y + 5, x - 9, y + 3]);
+      ctx.fillStyle = '#d9c9a4'; poly([x - 17, y - 1, x - 13, y - 1, x - 11, y + 5]); poly([x + 17, y - 2, x + 13, y - 2, x + 12, y + 5]);
+      ctx.strokeStyle = '#e6dcc0'; ctx.lineWidth = 1.4; ligne(x - 6, y + 6, x - 12, y + 9); ligne(x + 5, y + 6, x + 13, y + 8);
+      return;
+    }
+    ctx.fillStyle = '#3a2819'; ovale(x, y - 6, 17, 10.5);
+    ctx.fillStyle = '#7a5838'; ovale(x + 0.8, y - 7.5, 15.4, 9.2);
+    ctx.fillStyle = '#96714a'; ovale(x + 4, y - 11, 8.5, 4.2);
+    // La fourrure claire qui dépasse aux deux bouts du rouleau.
+    ctx.fillStyle = '#d9c9a4';
+    for (const sd of [-1, 1]) for (let k = -2; k <= 2; k++) poly([x + sd * 13.5, y - 7.5 + k * 3 - 1.6, x + sd * 13.5, y - 7.5 + k * 3 + 1.6, x + sd * (18 + (k & 1) * 1.6), y - 7.5 + k * 3.4]);
+    ctx.fillStyle = '#5a4028'; ctx.fillRect(x - 9, y - 4.5, 5, 1.2); ctx.fillRect(x + 2, y - 3, 6, 1.2); ctx.fillRect(x - 3, y - 13, 4, 1.2);
+    // Les lanières et le nœud.
+    ctx.strokeStyle = '#e6dcc0'; ctx.lineWidth = 2;
+    for (const dx of [-6, 6]) { ctx.beginPath(); ctx.ellipse(x + dx, y - 7.5, 2.6, 9.4, 0, -1.75, 1.75); ctx.stroke(); }
+    ctx.strokeStyle = '#efe7d2'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ligne(x - 9, y - 19, x + 10, y - 14); ligne(x - 9, y - 19, x - 12, y - 24); ligne(x - 5, y - 18, x - 5, y - 23); ligne(x + 10, y - 14, x + 13, y - 19);
+    ctx.lineCap = 'butt';
+    etoile(x + 14, y - 26);
+  }
+
+  // ---------- Les armes ----------
+  function dArme(type, hx, hy, th, c) {
+    const dx = Math.cos(th), dy = Math.sin(th);
+    ctx.lineCap = 'round';
+    if (type === 'massue' || type === 'gourdin') {
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.5; ligne(hx - dx * 3, hy - dy * 3, hx + dx * 13, hy + dy * 13);
+      ctx.lineWidth = type === 'gourdin' ? 6 : 7.5; ligne(hx + dx * 13, hy + dy * 13, hx + dx * 22, hy + dy * 22);
+      if (type === 'gourdin') { ctx.fillStyle = c('arme'); disque(hx + dx * 24 - dy * 3, hy + dy * 24 + dx * 3, 3.2); disque(hx + dx * 24 + dy * 3, hy + dy * 24 - dx * 3, 3.2); }
+    } else if (type === 'lance' || type === 'sagaie') {
+      const lon = type === 'lance' ? 34 : 26;
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = type === 'lance' ? 2.8 : 2.2; ligne(hx - dx * 14, hy - dy * 14, hx + dx * lon, hy + dy * lon);
+      ctx.fillStyle = c('pointe'); poly([hx + dx * (lon + 9), hy + dy * (lon + 9), hx + dx * lon - dy * 3.4, hy + dy * lon + dx * 3.4, hx + dx * lon + dy * 3.4, hy + dy * lon - dx * 3.4]);
+    } else if (type === 'femur') {
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 5; ligne(hx - dx * 5, hy - dy * 5, hx + dx * 27, hy + dy * 27);
+      ctx.fillStyle = c('arme'); disque(hx + dx * 29 - dy * 4.5, hy + dy * 29 + dx * 4.5, 5.2); disque(hx + dx * 29 + dy * 4.5, hy + dy * 29 - dx * 4.5, 5.2);
+      disque(hx - dx * 6, hy - dy * 6, 3.4);
+    } else if (type === 'silex') {
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.6; ligne(hx - dx * 2, hy - dy * 2, hx + dx * 6, hy + dy * 6);
+      ctx.fillStyle = c('pointe'); poly([hx + dx * 19, hy + dy * 19, hx + dx * 6 - dy * 3.6, hy + dy * 6 + dx * 3.6, hx + dx * 6 + dy * 3.6, hy + dy * 6 - dx * 3.6]);
+    } else if (type === 'epieu') {
+      ctx.strokeStyle = '#efe6cf'; ctx.lineWidth = 3.4; ligne(hx - dx * 14, hy - dy * 14, hx + dx * 33, hy + dy * 33);
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 4; ligne(hx - dx * 3, hy - dy * 3, hx + dx * 5, hy + dy * 5);
+      ctx.fillStyle = c('pointe'); poly([hx + dx * 46, hy + dy * 46, hx + dx * 33 - dy * 4.2, hy + dy * 33 + dx * 4.2, hx + dx * 33 + dy * 4.2, hy + dy * 33 - dx * 4.2]);
+    } else if (type === 'tison') {
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 17, hy + dy * 17);
+      ctx.fillStyle = '#e2561e'; disque(hx + dx * 20, hy + dy * 20, 5.5);
+      ctx.fillStyle = '#ffd36a'; disque(hx + dx * 20, hy + dy * 20 - 1, 2.8);
+    } else if (type === 'glaive' || type === 'epee' || type === 'grandeEpee') {
+      // Une épée : pommeau et garde de bronze, lame droite. Courte pour le glaive, longue pour les épées gauloises.
+      const lon = type === 'glaive' ? 18 : type === 'epee' ? 26 : 33, w = type === 'glaive' ? 2.7 : type === 'epee' ? 2.1 : 2.8;
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 2, hy + dy * 2);
+      ctx.fillStyle = '#c9a24a'; disque(hx - dx * 5.2, hy - dy * 5.2, 2.1);
+      ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 2; ligne(hx + dx * 2.6 - dy * 4.2, hy + dy * 2.6 + dx * 4.2, hx + dx * 2.6 + dy * 4.2, hy + dy * 2.6 - dx * 4.2);
+      ctx.fillStyle = c('pointe');
+      poly([hx + dx * 3 - dy * w, hy + dy * 3 + dx * w, hx + dx * (lon - 5) - dy * w, hy + dy * (lon - 5) + dx * w, hx + dx * lon, hy + dy * lon, hx + dx * (lon - 5) + dy * w, hy + dy * (lon - 5) - dx * w, hx + dx * 3 + dy * w, hy + dy * 3 - dx * w]);
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.8; ligne(hx + dx * 4, hy + dy * 4, hx + dx * (lon - 3), hy + dy * (lon - 3));
+    } else if (type === 'pilum') {
+      // Le pilum : une hampe de bois, un renfort, puis une longue tige de fer à pointe courte.
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 15, hy - dy * 15, hx + dx * 15, hy + dy * 15);
+      ctx.fillStyle = c('arme'); poly([hx + dx * 12 - dy * 3, hy + dy * 12 + dx * 3, hx + dx * 18 - dy * 2, hy + dy * 18 + dx * 2, hx + dx * 18 + dy * 2, hy + dy * 18 - dx * 2, hx + dx * 12 + dy * 3, hy + dy * 12 - dx * 3]);
+      ctx.strokeStyle = c('pointe'); ctx.lineWidth = 1.5; ligne(hx + dx * 18, hy + dy * 18, hx + dx * 37, hy + dy * 37);
+      ctx.fillStyle = c('pointe'); poly([hx + dx * 43, hy + dy * 43, hx + dx * 36 - dy * 2.4, hy + dy * 36 + dx * 2.4, hx + dx * 36 + dy * 2.4, hy + dy * 36 - dx * 2.4]);
+    } else if (type === 'fronde') {
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 1.3; ligne(hx, hy, hx + dx * 13 - dy * 2, hy + dy * 13 + dx * 2); ligne(hx, hy, hx + dx * 13 + dy * 2, hy + dy * 13 - dx * 2);
+      ctx.fillStyle = c('arme'); disque(hx + dx * 14, hy + dy * 14, 2.8);
+      ctx.fillStyle = c('pointe'); disque(hx + dx * 14, hy + dy * 14 - 0.6, 1.7);
+    } else if (type === 'hache') {
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.2; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 22, hy + dy * 22);
+      ctx.fillStyle = c('pointe');
+      poly([hx + dx * 14 - dy * 2, hy + dy * 14 + dx * 2, hx + dx * 23 - dy * 2, hy + dy * 23 + dx * 2, hx + dx * 25 + dy * 11, hy + dy * 25 - dx * 11, hx + dx * 13 + dy * 10, hy + dy * 13 - dx * 10]);
+    }
+    ctx.lineCap = 'butt';
+  }
+
+  // ---------- Les personnages ----------
+  // Éclaircit (f > 0) ou assombrit (f < 0) une couleur '#rrggbb' : les ombres et les lumières du pixel art.
+  const nuances = new Map();
+  function nuance(c, f) {
+    if (!c || c[0] !== '#' || c.length !== 7) return c;
+    const k = c + f;
+    let r = nuances.get(k);
+    if (r) return r;
+    const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).map((x) => Math.round(f > 0 ? x + (255 - x) * f : x * (1 + f)));
+    r = '#' + v.map((x) => Math.max(0, Math.min(255, x)).toString(16).padStart(2, '0')).join('');
+    nuances.set(k, r);
+    return r;
+  }
+
+  // Un combattant, vu comme une petite marionnette en volume : chaque articulation a une place en 3D (devant, côté, hauteur),
+  // tournée selon la direction du regard (gx, gy), puis projetée en isométrie. Les morceaux se dessinent du plus loin au plus proche :
+  // le torse et le pagne sont des boîtes dont on voit les faces tournées vers nous, le visage n'apparaît que s'il nous fait face.
+  // Modèle : la planche de Dominique (graphisme/reference-dominique.webp). La lumière vient d'en haut à droite.
+  // o : { pal, gx, gy, marche, pose, p, arme, flash, s, alpha, tps }
+  // ---------- La grammaire d'animation, commune à tous les personnages ----------
+  // Reprise des règles d'animation d'Eldmere : des poses nettes plutôt qu'un mouvement lissé, et les mêmes rythmes pour tous.
+  // Repos : 4 poses de 220 ms. Marche : 6 poses par foulée, le corps descend de 2 px à l'appui. Blessé : boiterie, repos plus lent.
+  // Coup reçu : éclair blanc (60 ms), grand recul (100 ms), retour. Coup donné : un temps d'élan, le coup, un temps de dépassement.
+  // Chute : 6 poses (recul, genoux, à terre), aux durées 120, 120, 140, 160, 220, 400 ramenées à la durée de la chute.
+  const ANIM = {
+    repos: 0.22, reposBlesse: 0.28, poses: 6,
+    chute: [120, 120, 140, 160, 220, 400].map((v, i, a) => a.slice(0, i + 1).reduce((x, y) => x + y, 0) / 1160),
+    // [recul du buste, affaissement, bascule] à chacune des six poses de la chute
+    chutePoses: [[-5, 0, 0], [-2, 5, 0], [1, 10, 0.08], [3, 14, 0.4], [0, 6, 1.2], [0, 0, 1.5]],
+  };
+  const pasNet = (ph) => (Math.floor(ph / (Math.PI / 3)) + 0.5) * (Math.PI / 3); // la foulée en 6 poses
+  const cran = (p, n) => Math.min(1, Math.floor(p * n + 0.5) / n); // un geste en n poses
+  const poseChute = (p) => { let i = 0; while (i < 5 && p > ANIM.chute[i]) i++; return ANIM.chutePoses[i]; };
+  function dHumain(sx, sy, o) {
+    const pal = o.pal;
+    // Coup reçu : la première pose est une silhouette blanche.
+    if (o.pose === 'touche' && o.p < 0.06) o = Object.assign({}, o, { flash: true });
+    const c = (k, f) => { const v = pal[k] || pal.bord; return o.flash ? '#ffffff' : f ? nuance(v, f) : v; };
+    const gx = o.gx, gy = o.gy, Rx = -gy, Ry = gx;
+    const P3 = (a, b, h) => [a * gx + b * Rx, 0.5 * (a * gy + b * Ry) - h, a * gy + b * Ry];
+    const vu = (na, nb) => na * gy + nb * Ry;
+    const teinte = (na, nb) => (na * gx + nb * Rx) * 0.22 - (vu(na, nb) < 0.3 ? 0.1 : 0);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(o.s, o.s);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    let pench = 0, bas = 0;
+    const marche = o.pose === 'marche' && o.bouge !== false, ph = pasNet(o.marche * 4.2);
+    const immobile = o.pose === 'repos' || (o.pose === 'marche' && !marche);
+    if (o.pose === 'touche') { if (o.p < 0.16) { pench = -8; bas = 1.5; } else pench = -3; }
+    else if (o.pose === 'prep') { pench = -3 - cran(Math.min(1, o.p * 3), 2) * 1.5; bas = 1; }
+    else if (o.pose === 'frappe') pench = 5;
+    else if (o.pose === 'recup') pench = o.p < 0.25 ? 7 : o.p < 0.6 ? 3 : 0; // le corps dépasse, puis revient
+    else if (o.pose === 'garde') { pench = 1.5; bas = 2.5; }
+    else if (immobile) bas = [0, 1, 1, 0][Math.floor(o.tps / (o.blesse ? ANIM.reposBlesse : ANIM.repos)) % 4];
+    else if (marche) bas = Math.round(1 - Math.cos(2 * ph)) + (o.blesse && Math.sin(ph) > 0.3 ? 1.5 : 0);
+    if (o.blesse && (immobile || marche)) { pench += 2.5; bas += 1.5; } // blessé : voûté
+    if (o.pose === 'mort') { const k = poseChute(o.p); pench = k[0]; bas = k[1]; ctx.rotate((gx >= 0 ? -1 : 1) * k[2]); }
+    else if (o.pose === 'etourdi') ctx.rotate([0.12, 0, -0.12, 0][Math.floor(o.tps / 0.11) % 4]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const fente = o.pose === 'frappe' || o.pose === 'prep' || o.pose === 'garde' ? 1 : 0;
+    const morceaux = [];
+    const trait = (pts, w, coul) => { ctx.strokeStyle = coul; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); };
+    const quad = (q, coul) => { ctx.fillStyle = coul; poly([q[0][0], q[0][1], q[1][0], q[1][1], q[2][0], q[2][1], q[3][0], q[3][1]]); };
+    const mix = (A, B, u) => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+    // Un point sur une face (u : de gauche à droite, v : de haut en bas).
+    const surFace = (q, u, v) => mix(mix(q[0], q[1], u), mix(q[3], q[2], u), v);
+    // Une boîte : (devant/derrière, côté) aux deux hauteurs, plus large en haut ou en bas.
+    function boite(D0, W0, h0, D1, W1, h1, dec) {
+      const k = (sa, sb, haut) => (haut ? P3(sa * D1 + dec, sb * W1, h1) : P3(sa * D0 + dec * 0.3, sb * W0, h0));
+      return [
+        { n: [1, 0], q: [k(1, -1, 1), k(1, 1, 1), k(1, 1, 0), k(1, -1, 0)] },
+        { n: [-1, 0], q: [k(-1, 1, 1), k(-1, -1, 1), k(-1, -1, 0), k(-1, 1, 0)] },
+        { n: [0, 1], q: [k(1, 1, 1), k(-1, 1, 1), k(-1, 1, 0), k(1, 1, 0)] },
+        { n: [0, -1], q: [k(-1, -1, 1), k(1, -1, 1), k(1, -1, 0), k(-1, -1, 0)] },
+      ].filter((f) => vu(f.n[0], f.n[1]) > 0.02);
+    }
+    // Un tronc arrondi : une suite de facettes étroites autour du corps, chacune éclairée selon son orientation.
+    // On ne garde que celles qui sont tournées vers nous. am : l'angle de la facette (0 = devant).
+    function tube(D0, W0, h0, D1, W1, h1, dec, n = 14) {
+      const fs = [];
+      const pt = (a, haut) => (haut ? P3(Math.cos(a) * D1 + dec, Math.sin(a) * W1, h1) : P3(Math.cos(a) * D0 + dec * 0.3, Math.sin(a) * W0, h0));
+      for (let k = 0; k < n; k++) {
+        const a0 = (k / n) * 6.2832, a1 = ((k + 1) / n) * 6.2832, am = (a0 + a1) / 2, na = Math.cos(am), nb = Math.sin(am);
+        if (vu(na, nb) <= -0.06) continue;
+        fs.push({ n: [na, nb], q: [pt(a0, 1), pt(a1, 1), pt(a1, 0), pt(a0, 0)] });
+      }
+      return fs;
+    }
+    const facette = (q, coul) => { quad(q, coul); ctx.strokeStyle = coul; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.stroke(); };
+    const style = pal.style || 'cro';
+    // Une rangée de mèches de fourrure qui pendent sous un bord.
+    function franges(A, B, n, long, coulA, coulB) {
+      for (let k = 0; k < n; k++) {
+        const u0 = k / n, u1 = (k + 1) / n, P0 = mix(A, B, u0), P1 = mix(A, B, u1), Pm = mix(A, B, (u0 + u1) / 2);
+        ctx.fillStyle = k % 2 ? coulA : coulB;
+        poly([P0[0], P0[1] - 1, P1[0], P1[1] - 1, Pm[0], Pm[1] + long * (k % 3 === 1 ? 1.4 : 1)]);
+      }
+    }
+
+    // ---- Les jambes : cuisse et genou, botte de fourrure lacée à revers crème (ou sandale lacée).
+    for (const cote of [-1, 1]) {
+      const dec = cote > 0 ? Math.PI : 0;
+      const boite0 = o.blesse && cote > 0 ? 0.45 : 1; // blessé : une jambe traîne
+      const sw = marche ? Math.sin(ph + dec) * boite0 : 0, lev = marche ? Math.max(0, Math.cos(ph + dec)) * 3 * boite0 : 0;
+      const fa = sw * 7 + fente * cote * 5;
+      const hanche = P3(0, cote * 3.9, 22 - bas), genou = P3(fa * 0.5 + 2.2, cote * 4.4, 12.5 + lev * 0.6 - bas * 0.6), pied = P3(fa, cote * 4.6, lev + 1);
+      const f = teinte(0, cote) - (vu(0, cote) < 0 ? 0.14 : 0);
+      morceaux.push({ d: -100 + genou[2], f: () => {
+        trait([hanche, genou, pied], 7, c('jambe', f));
+        trait([mix(hanche, genou, 0.2).map((v, i) => v + (i ? -0.6 : 1.3)), mix(genou, pied, 0.3).map((v, i) => v + (i ? -0.4 : 1.3))], 1.2, c('jambe', f + 0.2));
+        const hb = pal.sandale ? 6 : 8.5;
+        const b0 = P3(fa + 0.6, cote * 4.6, lev + 1.5), b1 = P3(fa * 0.85 + 0.9, cote * 4.5, lev + hb);
+        trait([b0, b1], pal.sandale ? 6.4 : 7.4, c('botte', f));
+        trait([P3(fa - 2.2, cote * 4.6, lev + 1.2), P3(fa + 4.4, cote * 4.6, lev + 1.2)], pal.sandale ? 4.4 : 5.2, c('botte', f - 0.18));
+        ctx.strokeStyle = c('botte', f - 0.4); ctx.lineWidth = 0.9;
+        for (const hh of pal.sandale ? [3, 5] : [3.5, 5.5, 7.5]) { const q0 = P3(fa + 0.8, cote * 4.6 - 2.4, lev + hh), q1 = P3(fa + 0.8, cote * 4.6 + 2.4, lev + hh + 1.2); ligne(q0[0], q0[1], q1[0], q1[1]); }
+        if (pal.sandale) return;
+        const rv = P3(fa * 0.85 + 1, cote * 4.5, lev + 9.6); ctx.fillStyle = c('bord', f - 0.12); ovale(rv[0], rv[1] + 0.6, 4.8, 2.4);
+        ctx.fillStyle = c('bord', f + 0.08); ovale(rv[0] + 0.6, rv[1] - 0.2, 3.7, 1.7);
+      } });
+    }
+
+    // ---- Le corps : des volumes arrondis. Pagne de fourrure, tunique ou braies ; torse nu sous un gilet, tunique, ou cotte de mailles.
+    const H1 = 46 - bas;
+    morceaux.push({ d: 0, f: () => {
+      const bas0 = style === 'rome' ? 'tunique' : style === 'celte' ? 'braies' : 'fourrure';
+      for (const fc of tube(6, 8.6, 16.5 - bas, 5.2, 7.4, 26 - bas, pench * 0.25)) {
+        const f = teinte(fc.n[0], fc.n[1]), q = fc.q;
+        facette(q, c(bas0, f));
+        if (style === 'cro') {
+          ctx.strokeStyle = c('fourrure', f - 0.3); ctx.lineWidth = 1;
+          const m0 = surFace(q, 0.55, 0.25), m1 = surFace(q, 0.4, 0.75); ligne(m0[0], m0[1], m1[0], m1[1]);
+          franges(q[3], q[2], 2, 3.4, c('bord', f - 0.05), c('fourrure', f - 0.12));
+        } else if (style === 'rome') franges(q[3], q[2], 2, 3, c('cuir', f), c('tunique', f - 0.22));
+        else { ctx.strokeStyle = c('braies', f - 0.3); ctx.lineWidth = 1; const m0 = surFace(q, 0, 0.55), m1 = surFace(q, 1, 0.55); ligne(m0[0], m0[1], m1[0], m1[1]); }
+      }
+      // Le torse : étroit à la taille, large aux épaules.
+      const TD0 = 5.6, TW0 = 7.4, TD1 = 6.8, TW1 = 10.6;
+      for (const fc of tube(TD0, TW0, 25 - bas, TD1, TW1, H1, pench)) {
+        const f = teinte(fc.n[0], fc.n[1]), q = fc.q;
+        const k = pal.torseNu && (pal.gilet === false || fc.n[0] > 0.5) ? 'peau' : 'fourrure';
+        facette(q, c(k, f));
+        if (k === 'fourrure' && style === 'cro') { ctx.strokeStyle = c('fourrure', f - 0.3); ctx.lineWidth = 1; for (const v of [0.25, 0.6]) { const m0 = surFace(q, 0.55, v), m1 = surFace(q, 0.4, v + 0.16); ligne(m0[0], m0[1], m1[0], m1[1]); } }
+        else if (style === 'rome') { ctx.strokeStyle = c('fourrure', f - 0.24); ctx.lineWidth = 0.8; for (const v of [0.2, 0.4, 0.6, 0.8]) { const m0 = surFace(q, 0, v), m1 = surFace(q, 1, v); ligne(m0[0], m0[1], m1[0], m1[1]); } }
+      }
+      // Le dessus des épaules.
+      const dessus = [];
+      for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.2832, q = P3(Math.cos(a) * TD1 + pench, Math.sin(a) * TW1, H1); dessus.push(q[0], q[1]); }
+      ctx.fillStyle = c(pal.torseNu ? 'peau' : 'fourrure', 0.1); poly(dessus);
+      // La ceinture de cuir.
+      for (const fc of tube(TD0 + 0.3, TW0 + 0.3, 24.4 - bas, TD0 + 0.4, TW0 + 0.5, 27.4 - bas, pench * 0.3)) facette(fc.q, c('cuir', teinte(fc.n[0], fc.n[1])));
+      // Les détails du devant, quand on le voit : muscles, peinture, plaque de bronze, boucle.
+      const devant = boite(TD0, TW0 * 0.66, 25 - bas, TD1, TW1 * 0.66, H1, pench).find((fc) => fc.n[0] === 1);
+      if (devant) {
+        const q = devant.q, f = teinte(1, 0);
+        if (pal.torseNu) {
+          ctx.fillStyle = c('peau', f - 0.2);
+          const pc = surFace(q, 0.5, 0.36); ctx.fillRect(pc[0] - 0.5, pc[1] - 5, 1, 6);
+          for (const u of [0.24, 0.76]) { const pq = surFace(q, u, 0.4); ctx.fillRect(pq[0] - 3, pq[1], 6, 1); }
+          for (const v of [0.58, 0.72]) { const a0 = surFace(q, 0.32, v), a1 = surFace(q, 0.68, v); ctx.fillRect(a0[0], a0[1], a1[0] - a0[0], 0.9); }
+          ctx.fillStyle = c('peau', f + 0.2); const lu = surFace(q, 0.78, 0.2); ctx.fillRect(lu[0] - 2, lu[1], 3, 1.2);
+          if (pal.peinture) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2; for (const dv of pal.col || pal.rayures ? [-0.14, 0, 0.14] : [0]) { const p0 = surFace(q, 0.08, 0.18 + dv), p1 = surFace(q, 0.92, 0.5 + dv); ligne(p0[0], p0[1], p1[0], p1[1]); } }
+        } else if (style === 'rome') {
+          // La plaque de bronze qui protège le cœur.
+          quad([surFace(q, 0.22, 0.14), surFace(q, 0.78, 0.14), surFace(q, 0.78, 0.5), surFace(q, 0.22, 0.5)], c('bronze', -0.2));
+          quad([surFace(q, 0.3, 0.18), surFace(q, 0.74, 0.18), surFace(q, 0.74, 0.44), surFace(q, 0.3, 0.44)], c('bronze', 0.1));
+        } else if (pal.peinture) { const p0 = surFace(q, 0.1, 0.1), p1 = surFace(q, 0.9, 0.55); ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2.2; ligne(p0[0], p0[1], p1[0], p1[1]); }
+        const bk = surFace(q, 0.5, 0.0), by2 = P3(TD0 + 0.6 + pench * 0.3, 0, 25.9 - bas); void bk;
+        ctx.fillStyle = c('boucle', 0) || '#efe6d0';
+        ctx.fillRect(by2[0] - 3, by2[1] - 0.8, 6, 1.8); ctx.fillRect(by2[0] - 4, by2[1] - 1.8, 2, 3.6); ctx.fillRect(by2[0] + 2, by2[1] - 1.8, 2, 3.6);
+      }
+      const cou = P3(pench, 0, H1);
+      if (!pal.sansCol) {
+        // Le col de fourrure, épais et dentelé, posé sur les épaules.
+        const col = (k) => { const a = (k / 12) * 6.283; return P3(Math.cos(a) * 6.2 + pench, Math.sin(a) * 10, H1 + 1); };
+        ctx.fillStyle = c(pal.col ? 'col' : 'bord', -0.1); ovale(cou[0], cou[1] + 1, 11.4, 5);
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * 6.283, n = vu(Math.cos(a), Math.sin(a)), q = col(k);
+          if (n < -0.5) continue;
+          ctx.fillStyle = c(pal.col ? 'col' : 'bord', teinte(Math.cos(a), Math.sin(a)) + 0.06);
+          poly([q[0] - 3, q[1] - 1.5, q[0] + 3, q[1] - 1.8, q[0] + 1, q[1] + 3.8, q[0] - 1.2, q[1] + 2.4]);
+        }
+      } else if (style === 'rome') { ctx.fillStyle = c('tunique', -0.1); ovale(cou[0], cou[1] - 0.5, 6, 3); } // le foulard noué au cou
+      if (pal.torque) { ctx.strokeStyle = c('torque'); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(cou[0], cou[1] - 1, 5.2, 2.6, 0, 0, 6.2832); ctx.stroke(); }
+      if (pal.collier && vu(1, 0) > 0) {
+        // Le collier de dents.
+        ctx.fillStyle = c('collier');
+        for (let k = -2; k <= 2; k++) { const q = P3(5 + pench, k * 2.2, H1 - 3 - (2 - Math.abs(k)) * 0.8); poly([q[0] - 1, q[1], q[0] + 1, q[1], q[0], q[1] + 3]); }
+      }
+    } });
+
+    // ---- Les bras : musclés, bracelet de cuir, gros poing.
+    let th = -0.95;
+    switch (o.pose) {
+      case 'prep': th = -2.3 - 0.35 * cran(o.p, 3); break;
+      case 'frappe': th = -2.2 + 2.9 * cran(o.p, 3); break;
+      case 'recup': th = o.p < 0.25 ? 1.0 : 0.7 - 1.65 * cran(o.p, 4); break;
+      case 'garde': th = -1.5; break;
+      case 'saut': th = -2.7; break;
+      case 'mort': case 'touche': th = 0.5; break;
+    }
+    const epD = P3(pench, 11.4, 43 - bas);
+    let coude, main;
+    if (o.pose === 'viser') { coude = P3(pench - 3, 10.2, 47 - bas); main = P3(pench - 2, 8.2, 52 - bas); th = -0.08; }
+    else {
+      const ta = o.pose === 'garde' ? -0.5 : th * 0.8;
+      coude = P3(pench + Math.cos(ta + 0.5) * 7, 12.6, 43.5 - bas - Math.sin(ta + 0.5) * 7);
+      main = P3(pench + Math.cos(ta + 0.5) * 7 + Math.cos(ta - 0.2) * 7.5, 12.4, 43.5 - bas - Math.sin(ta + 0.5) * 7 - Math.sin(ta - 0.2) * 7.5);
+    }
+    const vx = Math.cos(th) * gx, vy = 0.5 * Math.cos(th) * gy + Math.sin(th);
+    const bras = (ep, cd, mn, f) => {
+      trait([ep, cd], 7.2, c('peau', f)); trait([cd, mn], 6.2, c('peau', f));
+      trait([[ep[0] + 1.2, ep[1] - 1.4], [cd[0] + 1, cd[1] - 1.4]], 1.6, c('peau', f + 0.22));
+      trait([[ep[0] - 1.6, ep[1] + 1.6], [cd[0] - 1.4, cd[1] + 1.6]], 1.4, c('peau', f - 0.22));
+      const br0 = mix(cd, mn, 0.55), br1 = mix(cd, mn, 0.8); trait([br0, br1], 6.8, c('cuir', f));
+    };
+    const fD = teinte(0, 1);
+    morceaux.push({ d: main[2] + 0.5, f: () => {
+      bras(epD, coude, main, fD);
+      if (o.arme) {
+        if (vx < 0) { ctx.save(); ctx.scale(-1, 1); dArme(o.arme, -main[0], main[1], Math.atan2(vy, -vx), c); ctx.restore(); }
+        else dArme(o.arme, main[0], main[1], Math.atan2(vy, vx), c);
+      }
+      ctx.fillStyle = c('peau', fD - 0.1); disque(main[0], main[1], 3.1);
+      ctx.fillStyle = c('peau', fD + 0.12); disque(main[0] + 0.8, main[1] - 0.8, 1.6);
+    } });
+    const epG = P3(pench, -11.4, 43 - bas), pasG = marche ? Math.sin(ph) : 0;
+    const coudeG = o.pose === 'garde' ? P3(pench + 4, -8, 38 - bas) : P3(-pasG * 2.6 + pench * 0.4, -12.8, 35 - bas);
+    const mainG = o.pose === 'garde' ? P3(pench + 8, -2.5, 41 - bas) : P3(-pasG * 5 + pench * 0.5, -12.4, 27.5 - bas);
+    const fG = teinte(0, -1);
+    morceaux.push({ d: coudeG[2], f: () => {
+      bras(epG, coudeG, mainG, fG);
+      ctx.fillStyle = c('peau', fG - 0.1); disque(mainG[0], mainG[1], 3);
+    } });
+    if (pal.bouclier) {
+      // Le bouclier ovale : porté sur le côté gauche, ramené devant soi en garde. On en voit la face ou le dos selon l'angle.
+      const B = pal.bouclier, g = o.pose === 'garde', cc = (v, f) => (o.flash ? '#ffffff' : f ? nuance(v, f) : v);
+      const ctr = g ? P3(pench + 9.5, -3, 34 - bas) : P3(pench + 2.5, -14.6, 32 - bas), na = g ? 1 : 0.3, nb = g ? 0 : -0.954;
+      const face = vu(na, nb) > 0, rx = Math.max(2.6, B.w * Math.abs(-nb * gx + na * Rx)), ry = B.h;
+      morceaux.push({ d: ctr[2] + (face ? 3 : -3), f: () => {
+        ctx.fillStyle = cc(B.bord, -0.25); ovale(ctr[0], ctr[1], rx + 1.2, ry + 1.2);
+        ctx.fillStyle = cc(face ? B.c : B.dos, face ? -0.15 : 0); ovale(ctr[0], ctr[1], rx, ry);
+        if (!face) { ctx.fillStyle = cc(B.dos, -0.3); ctx.fillRect(ctr[0] - 0.8, ctr[1] - ry * 0.7, 1.6, ry * 1.4); return; }
+        ctx.fillStyle = cc(B.c, 0.12); ovale(ctr[0] + rx * 0.18, ctr[1] - ry * 0.12, rx * 0.72, ry * 0.8);
+        ctx.fillStyle = cc(B.bord); ctx.fillRect(ctr[0] - 0.9, ctr[1] - ry * 0.82, 1.8, ry * 1.64);
+        ovale(ctr[0], ctr[1], Math.min(rx * 0.55, 3.2), 3.6);
+        ctx.fillStyle = cc(B.bord, 0.4); ctx.fillRect(ctr[0], ctr[1] - 2, 1.2, 1.6);
+      } });
+    }
+    // Les épaules : de grosses boules de muscle sous le col.
+    for (const sd of [-1, 1]) {
+      const e = P3(pench, sd * 10.8, 43.6 - bas), f = teinte(0, sd);
+      morceaux.push({ d: e[2] * 0.6 + (sd > 0 ? 0.1 : -0.1), f: () => {
+        ctx.fillStyle = c(style === 'cro' || pal.torseNu ? 'peau' : 'fourrure', f); disque(e[0], e[1], 4.8);
+        ctx.fillStyle = c(style === 'cro' || pal.torseNu ? 'peau' : 'fourrure', f + 0.2); disque(e[0] + 1, e[1] - 1.2, 2.2);
+        if (pal.peinture && (pal.col || pal.rayures)) { ctx.fillStyle = c('peinture'); ctx.fillRect(e[0] - 3.6, e[1] + 1, 7.2, 1.3); ctx.fillRect(e[0] - 3.6, e[1] + 3, 7.2, 1.1); }
+        if (!pal.sansCol) { ctx.fillStyle = c(pal.col ? 'col' : 'bord', f); poly([e[0] - 5, e[1] - 3, e[0] + 5, e[1] - 3.5, e[0] + 3.2, e[1] + 0.5, e[0] - 3.2, e[1] + 1]); }
+      } });
+    }
+
+    // ---- La tête : crinière noire en mèches, visage tourné dans le sens du regard, bandeau noué derrière.
+    const T0 = [pench * 1.25, 55.5 - bas], tete = P3(T0[0], 0, T0[1]);
+    const surTete = (a, b, h) => P3(T0[0] + a, b, T0[1] + h);
+    // La crinière qui tombe dans le dos, large et dentelée.
+    if (!pal.casque) morceaux.push({ tete: true, d: -5 * gy, f: () => {
+      const pts = [surTete(-4.5, -7, 1), surTete(-5, 7, 1)];
+      for (let k = 0; k <= 6; k++) { const b = 7.5 - k * 2.5; pts.push(surTete(-6.5, b, -14 - (k % 2) * 3.5)); }
+      ctx.fillStyle = c('cheveux'); poly(pts.flatMap((v) => [v[0], v[1]]));
+      ctx.strokeStyle = c('cheveux', 0.2); ctx.lineWidth = 1;
+      for (const b of [-4, 0, 4]) { const m0 = surTete(-6, b, -1), m1 = surTete(-6.4, b + 0.6, -11); ligne(m0[0], m0[1], m1[0], m1[1]); }
+    } });
+    morceaux.push({ tete: true, d: 0.2, f: () => {
+      const hx = tete[0], hy = tete[1];
+      ctx.fillStyle = c('peau', -0.18); ctx.fillRect(hx - 3, hy + 4, 6, 5);
+      ctx.fillStyle = c('peau', -0.26); disque(hx, hy, 7.4);
+      ctx.fillStyle = c('peau'); disque(hx + 0.9, hy - 0.9, 6.6);
+      // La crinière : une masse en pointes, décalée vers l'arrière du crâne.
+      const bx = hx - gx * 2.6, by = hy - 0.5 * gy * 2.6 - 2;
+      ctx.fillStyle = pal.casque ? 'rgba(0,0,0,0)' : c('cheveux');
+      const pic = [];
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283, r = k % 2 ? 7.6 : 10.2; pic.push(bx + Math.cos(a) * r, by + Math.sin(a) * r * 0.85); }
+      poly(pic);
+      ctx.fillStyle = pal.casque ? 'rgba(0,0,0,0)' : c('cheveux', 0.22);
+      for (const [dx, dy] of [[-3, -6], [1, -7.5], [4, -5]]) poly([bx + dx, by + dy, bx + dx + 3, by + dy - 2, bx + dx + 1.5, by + dy + 1.5]);
+      const face = gy > -0.4;
+      if (face) {
+        const fx = hx + gx * 2.7, fy = hy + 0.5 * gy * 2.7 + 1.4, rx = Math.max(2.6, 5 - Math.abs(gx) * 1.3 + Math.max(0, gy) * 0.6);
+        if (pal.masque) {
+          ctx.fillStyle = c('masque'); ovale(fx, fy, rx + 0.4, 5.6);
+          ctx.fillStyle = c('masque', -0.24); ovale(fx - gx * 1.6 - 1, fy + 1, Math.max(1.5, rx * 0.6), 4.4);
+          ctx.fillStyle = c('masque'); ovale(fx + 0.6, fy - 0.4, Math.max(2, rx - 0.6), 5);
+        } else {
+          ctx.fillStyle = c('peau'); ovale(fx, fy, rx, 5.4);
+          ctx.fillStyle = c('peau', -0.22); ovale(fx - 1.2 + gx, fy + 1.6, Math.max(1.5, rx * 0.62), 3.6);
+          ctx.fillStyle = c('peau'); ovale(fx + 0.5, fy - 0.4, Math.max(2, rx - 1), 4.4);
+          ctx.fillStyle = c('peau', 0.18); ctx.fillRect(fx + 1, fy - 3.6, 2, 1.2);
+        }
+        for (const sd of [-1, 1]) {
+          if (vu(0.85, sd * 0.5) < -0.05) continue;
+          const e = surTete(6.2, sd * 2.7, -0.4), ex = Math.round(e[0]), ey = Math.round(e[1]);
+          if (pal.masque) { ctx.fillStyle = '#1a1412'; ctx.fillRect(ex - 1.3, ey - 1.2, 2.8, 3); continue; }
+          ctx.fillStyle = c('cheveux'); ctx.fillRect(ex - 1.6, ey - 2.8, 3.4, 1.3); // le sourcil épais, froncé
+          ctx.fillStyle = '#f2ece0'; ctx.fillRect(ex - 1, ey - 1, 2.4, 1.8);
+          ctx.fillStyle = '#20314a'; ctx.fillRect(ex - 1 + (gx > 0.2 ? 1.2 : gx < -0.2 ? 0 : 0.6), ey - 1, 1.2, 1.8);
+          if (pal.peinture) { ctx.fillStyle = c('peinture'); ctx.fillRect(ex - 1.8, ey + 1.6, 3.6, 1.3); }
+        }
+        const nz = surTete(7.2, 0, -2.4), bo = surTete(6.6, 0, -5);
+        if (pal.masque) { ctx.fillStyle = '#1a1412'; ctx.fillRect(bo[0] - 2.5, bo[1], 5, 1); ctx.fillStyle = c('masque', 0.15); for (let k = 0; k < 3; k++) ctx.fillRect(bo[0] - 2 + k * 1.6, bo[1] - 0.9, 0.9, 1.1); }
+        else {
+          ctx.fillStyle = c('peau', -0.32); ctx.fillRect(nz[0] + (gx > 0 ? 0 : -1), nz[1], 1.3, 2.2);
+          ctx.fillStyle = c('peau', -0.48); ctx.fillRect(bo[0] - 1.5, bo[1], 3, 0.9);
+          if (pal.moustache) { ctx.fillStyle = c('cheveux', -0.1); ctx.fillRect(bo[0] - 3, bo[1] - 1.3, 6, 1.4); ctx.fillRect(bo[0] - 3.6, bo[1] - 0.4, 1.4, 2.6); ctx.fillRect(bo[0] + 2.2, bo[1] - 0.4, 1.4, 2.6); }
+        }
+      }
+      if (pal.casque) {
+        // Le casque de bronze : calotte ronde, couvre-joues, cimier de crin dans l'axe de la tête.
+        ctx.fillStyle = c('casque', -0.25); ctx.beginPath(); ctx.arc(hx, hy - 0.4, 8.1, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = c('casque'); ctx.beginPath(); ctx.arc(hx + 0.8, hy - 1, 7.2, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = c('casque', 0.35); ctx.fillRect(hx + 1.6, hy - 6.6, 3, 1.3);
+        ctx.fillStyle = c('casque', -0.32); ctx.fillRect(hx - 8.5, hy - 1.3, 17, 1.8);
+        for (const sd of [-1, 1]) {
+          if (vu(0.35, sd) < 0) continue;
+          const q = surTete(2.6, sd * 6.4, -3.4);
+          ctx.fillStyle = c('casque', -0.12); poly([q[0] - 1.9, q[1] - 3, q[0] + 1.9, q[1] - 3, q[0] + 1.2, q[1] + 3.4, q[0] - 1.2, q[1] + 3.4]);
+        }
+        const cim = [];
+        for (let k = 0; k <= 6; k++) cim.push(surTete(-6.5 + k * 2.1, 0, 7));
+        for (let k = 6; k >= 0; k--) cim.push(surTete(-7.5 + k * 2.4, 0, 12.5 - Math.abs(k - 3) * 0.7));
+        ctx.fillStyle = c('tunique', -0.05); poly(cim.flatMap((v) => [v[0], v[1]]));
+        ctx.strokeStyle = c('tunique', -0.05); ctx.lineWidth = 2.6; const c0 = surTete(-2, 0, 7), c1 = surTete(-2.4, 0, 12.5); ligne(c0[0], c0[1], c1[0], c1[1]);
+        ctx.strokeStyle = c('tunique', 0.25); ctx.lineWidth = 1; const c2 = surTete(1, 0, 8), c3 = surTete(1, 0, 12); ligne(c2[0], c2[1], c3[0], c3[1]);
+      }
+      // Les mèches qui encadrent le visage.
+      ctx.fillStyle = c('cheveux');
+      if (!pal.casque) for (const sd of [-1, 1]) { if (vu(0, sd) < -0.45) continue; const q0 = surTete(-0.5, sd * 7, 4), q1 = surTete(2, sd * 7.2, -7); poly([q0[0] - 2, q0[1], q0[0] + 2, q0[1], q1[0] + 1, q1[1], q1[0] - 1, q1[1]]); }
+      if (pal.bandeau) {
+        ctx.strokeStyle = c('bandeau'); ctx.lineWidth = 2.6;
+        for (let k = 0; k < 16; k++) {
+          const a0 = (k / 16) * 6.283, a1 = ((k + 1) / 16) * 6.283, am = (a0 + a1) / 2;
+          if (vu(Math.cos(am), Math.sin(am)) < 0) continue;
+          const q0 = surTete(Math.cos(a0) * 7.6, Math.sin(a0) * 7.6, 3.4), q1 = surTete(Math.cos(a1) * 7.6, Math.sin(a1) * 7.6, 3.4);
+          ligne(q0[0], q0[1], q1[0], q1[1]);
+        }
+        ctx.strokeStyle = c('bandeau', 0.25); ctx.lineWidth = 0.9;
+        for (let k = 0; k < 16; k++) {
+          const a0 = (k / 16) * 6.283, a1 = ((k + 1) / 16) * 6.283, am = (a0 + a1) / 2;
+          if (vu(Math.cos(am), Math.sin(am)) < 0.3) continue;
+          const q0 = surTete(Math.cos(a0) * 7.7, Math.sin(a0) * 7.7, 4.2), q1 = surTete(Math.cos(a1) * 7.7, Math.sin(a1) * 7.7, 4.2);
+          ligne(q0[0], q0[1], q1[0], q1[1]);
+        }
+      }
+      if (pal.cornes) {
+        ctx.strokeStyle = c('cornes'); ctx.lineWidth = 3.2;
+        for (const sd of [-1, 1]) {
+          const q0 = surTete(0, sd * 5.5, 5), q1 = surTete(0, sd * 12, 9), q2 = surTete(0, sd * 9.5, 20);
+          ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.quadraticCurveTo(q1[0], q1[1], q2[0], q2[1]); ctx.stroke();
+        }
+      }
+    } });
+    if (pal.bandeau) {
+      // Le nœud du bandeau et ses deux pans, à l'arrière de la tête : visibles de dos et de profil.
+      morceaux.push({ tete: true, d: -7 * gy + 0.3, f: () => {
+        const n = surTete(-7.4, 0, 3.4), flot = Math.sin(o.tps * 6) * 1.2 + (marche ? 1.5 : 0);
+        ctx.fillStyle = c('bandeau'); disque(n[0], n[1], 2.2);
+        for (const sd of [-1, 1]) { const q = surTete(-10 - flot, sd * 3.5, -1 - Math.abs(flot) * 0.5); poly([n[0], n[1] - 1.2, n[0], n[1] + 1.2, q[0], q[1] + 1.4, q[0] + sd, q[1] - 1]); }
+        ctx.fillStyle = c('bandeau', -0.25); disque(n[0] - 0.6, n[1] + 0.6, 1.1);
+      } });
+    }
+
+    morceaux.sort((u, v) => u.d - v.d);
+    for (const m of morceaux) {
+      if (!m.tete) { m.f(); continue; }
+      // La tête est un peu plus grosse que nature, comme sur la planche : on l'agrandit autour de son centre.
+      ctx.save(); ctx.translate(tete[0], tete[1] + 4); ctx.scale(1.18, 1.18); ctx.translate(-tete[0], -tete[1] - 4); m.f(); ctx.restore();
+    }
+    if (o.pose === 'etourdi') {
+      ctx.fillStyle = '#fff3b0';
+      for (let i = 0; i < 3; i++) { const a = o.tps * 5 + i * 2.1; disque(tete[0] + Math.cos(a) * 11, tete[1] - 14 + Math.sin(a) * 3.5, 1.8); }
+    }
+    ctx.lineJoin = 'miter';
+    ctx.restore();
+  }
+
+  // La direction du regard à l'écran (non écrasée), qui tourne en douceur d'une image à l'autre.
+  function regard(e, fx, fy) {
+    let gx = fx + fy, gy = fy - fx;
+    const m = Math.hypot(gx, gy);
+    if (m < 0.01) { gx = 1; gy = 0; } else { gx /= m; gy /= m; }
+    const cible = Math.atan2(gy, gx);
+    if (e._ang === undefined) e._ang = cible;
+    let d = cible - e._ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+    e._ang += Math.abs(d) < 0.05 ? d : d * 0.35;
+    return { gx: Math.cos(e._ang), gy: Math.sin(e._ang) };
+  }
+
+  function dLoup(sx, sy, o) {
+    const PL = o.pal || PAL_LOUP;
+    const c = (k, f) => (o.flash ? '#ffffff' : f ? nuance(PL[k], f) : PL[k]);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale((o.miroir ? -1 : 1) * o.s, o.s);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    if (o.pose === 'mort') ctx.rotate(-1.45 * poseChute(o.p)[2] / 1.5 - (o.p < ANIM.chute[1] ? 0.25 : 0));
+    else if (o.pose === 'touche') ctx.rotate(-0.25);
+    const bas = o.pose === 'prep' ? 4 : 0, et = o.pose === 'frappe' ? 1.2 : 1;
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 7)) : o.pose === 'frappe' ? 1 : 0;
+    const gueule = o.pose === 'prep' || o.pose === 'frappe';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // Les pattes du fond, plus sombres, puis celles de devant.
+    ctx.strokeStyle = c('patte', -0.3); ctx.lineWidth = 3.4;
+    ligne(-9, -10 + bas, -11 - pas * 5, -1); ligne(8, -10 + bas, 7 + pas * 5, -1);
+    // La queue en panache.
+    ctx.fillStyle = c('corps', -0.15);
+    poly([-12 * et, -17 + bas, -25 * et, -23 + bas - pas * 2, -28 * et, -19 + bas - pas * 2, -22 * et, -14 + bas]);
+    ctx.fillStyle = c('clair'); poly([-25 * et, -23 + bas - pas * 2, -28 * et, -19 + bas - pas * 2, -26 * et, -20 + bas]);
+    // Le corps : dos sombre, ventre clair.
+    ctx.fillStyle = c('corps'); ovale(0, -14 + bas, 15 * et, 7.5);
+    ctx.fillStyle = c('corps', -0.3); poly([-13 * et, -17 + bas, -4, -21.5 + bas, 9 * et, -20 + bas, 4, -18 + bas, -8, -17 + bas]);
+    ctx.fillStyle = c('clair', -0.05); poly([-9 * et, -10 + bas, 10 * et, -11 + bas, 6 * et, -7.5 + bas, -6 * et, -7.5 + bas]);
+    ctx.fillStyle = c('clair'); ovale(9 * et, -15 + bas, 6.5, 6.5); // le poitrail
+    ctx.strokeStyle = c('corps', -0.4); ctx.lineWidth = 0.9;
+    for (const x of [-8, -3, 2]) ligne(x * et, -19 + bas, x * et - 1.5, -16 + bas);
+    ctx.strokeStyle = c('patte'); ctx.lineWidth = 3.6;
+    ligne(-5, -10 + bas, -4 + pas * 5, -1); ligne(11, -10 + bas, 13 - pas * 5, -1);
+    // La tête : oreilles dressées, museau, œil jaune, crocs quand il attaque.
+    const tx = 16 * et, ty = -20 + bas;
+    ctx.fillStyle = c('corps'); disque(tx, ty, 6.2);
+    ctx.fillStyle = c('corps', -0.25); poly([tx - 3, ty - 4, tx - 1.5, ty - 12, tx + 1.5, ty - 5]);
+    ctx.fillStyle = c('corps'); poly([tx, ty - 4.5, tx + 2, ty - 12.5, tx + 4.5, ty - 4]);
+    ctx.fillStyle = c('clair', -0.2); poly([tx + 1.4, ty - 5, tx + 2.2, ty - 10, tx + 3.4, ty - 5]);
+    ctx.fillStyle = c('clair'); poly([tx + 3, ty - 3, tx + 12.5, ty + 1 - (gueule ? 1.5 : 0), tx + 12, ty + 2.5, tx + 3, ty + 4.5]);
+    ctx.fillStyle = '#1a1412'; ctx.fillRect(tx + 11, ty - 0.2 - (gueule ? 1.5 : 0), 2, 1.6);
+    if (gueule) {
+      ctx.fillStyle = '#5a1a14'; poly([tx + 4, ty + 3, tx + 12, ty + 2.5, tx + 10, ty + 7, tx + 4, ty + 5.5]);
+      ctx.fillStyle = '#f4efe2'; ctx.fillRect(tx + 9.5, ty + 2.5, 1, 2); ctx.fillRect(tx + 6, ty + 2.8, 1, 1.8);
+    }
+    ctx.fillStyle = '#f5c542'; ctx.fillRect(tx + 2.5, ty - 2.6, 2.2, 1.6);
+    ctx.fillStyle = '#1a1412'; ctx.fillRect(tx + 3.6, ty - 2.6, 1, 1.6);
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 3; i++) { const a = o.tps * 5 + i * 2.1; disque(16 + Math.cos(a) * 9, -33 + Math.sin(a) * 3, 1.6); } }
+    ctx.lineJoin = 'miter';
+    ctx.restore();
+  }
+
+  function dOurs(sx, sy, o) {
+    const c = (k) => (o.flash ? '#ffffff' : PAL_OURS[k]);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(o.miroir ? -1 : 1, 1);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    if (o.pose === 'mort') ctx.rotate(-1.35 * Math.min(1, o.p * 1.6));
+    ctx.lineCap = 'round';
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 2.6)) : 0;
+    if (o.debout) {
+      ctx.strokeStyle = c('patte'); ctx.lineWidth = 13; ligne(-9, -26, -11, -3); ligne(9, -26, 11, -3);
+      ctx.fillStyle = c('corps'); ovale(0, -54, 23, 35);
+      ctx.fillStyle = c('clair'); ovale(5, -50, 13, 24);
+      const lv = -8 * o.p;
+      ctx.strokeStyle = c('patte'); ctx.lineWidth = 11; ligne(-15, -72, -32, -98 + lv); ligne(15, -72, 34, -94 + lv);
+      ctx.fillStyle = c('corps'); disque(6, -94, 13.5); disque(-3, -105, 4.6); disque(13, -106, 4.6);
+      ctx.fillStyle = c('clair'); ovale(16, -91, 7.5, 5.5);
+      ctx.fillStyle = c('sombre'); disque(21, -92, 2.2); disque(9, -97, 1.6); poly([12, -88, 21, -88, 16, -82]);
+      // Les griffes levées, la gueule ouverte, le poil du ventre.
+      ctx.fillStyle = '#efe7d2';
+      for (const [x, y] of [[-32, -98 + lv], [34, -94 + lv]]) for (let i = -1; i <= 1; i++) poly([x + i * 3, y - 4, x + i * 3 + 1.2, y - 9, x + i * 3 + 2, y - 4]);
+      ctx.strokeStyle = c('clair', 0.15); ctx.lineWidth = 1;
+      for (const yy of [-62, -54, -46, -38]) ligne(1, yy, 8, yy + 1);
+      ctx.fillStyle = c('corps', -0.3); poly([-23, -60, -14, -84, -6, -86, -16, -40]);
+    } else {
+      const tete = o.pose === 'charge' || o.pose === 'prepCharge' ? 6 : 0, recul = o.pose === 'prepCharge' ? -5 : 0;
+      ctx.strokeStyle = c('patte'); ctx.lineWidth = 11.5;
+      ligne(-22 + recul, -22, -24 - pas * 7 + recul, -3); ligne(-10 + recul, -20, -8 + pas * 7 + recul, -3);
+      ligne(14 + recul, -20, 13 + pas * 7 + recul, -3); ligne(26 + recul, -22, 28 - pas * 7 + recul, -3);
+      ctx.fillStyle = c('corps'); ovale(recul, -32, 36, 21); disque(8 + recul, -46, 17);
+      ctx.fillStyle = c('clair'); ovale(14 + recul, -30, 16, 13);
+      ctx.fillStyle = c('corps'); disque(38 + recul, -36 + tete, 13.5); disque(32 + recul, -48 + tete, 4.8); disque(43 + recul, -49 + tete, 4.8);
+      ctx.fillStyle = c('clair'); ovale(49 + recul, -32 + tete, 7.5, 5.5);
+      // Le dos et la bosse dans l'ombre, la lumière sur le garrot, le poil en mèches.
+      ctx.fillStyle = c('corps', -0.28); poly([-34 + recul, -36, -24 + recul, -50, -6 + recul, -54, -12 + recul, -42, -30 + recul, -24]);
+      ctx.fillStyle = c('clair', 0.12); poly([0 + recul, -60, 14 + recul, -62, 20 + recul, -54, 8 + recul, -55]);
+      ctx.strokeStyle = c('corps', -0.38); ctx.lineWidth = 1;
+      for (const [x, y] of [[-24, -38], [-14, -44], [-4, -40], [6, -46], [-18, -28], [-6, -26]]) ligne(x + recul, y, x + recul - 2, y + 4);
+      ctx.fillStyle = '#efe7d2';
+      for (const fx of [-24 - pas * 7, -8 + pas * 7, 13 + pas * 7, 28 - pas * 7]) for (let i = 0; i < 3; i++) ctx.fillRect(fx + recul + 2 + i * 2, -3, 1, 2.4);
+      ctx.fillStyle = c('sombre'); disque(55 + recul, -33 + tete, 2.3); disque(42 + recul, -39 + tete, 1.7);
+      ctx.fillStyle = '#f0e2b4'; ctx.fillRect(42 + recul, -40.5 + tete, 1, 1);
+      if (o.gueule) {
+        ctx.fillStyle = '#7a1f17'; poly([44 + recul, -29 + tete, 55 + recul, -29 + tete, 50 + recul, -21 + tete]);
+        ctx.fillStyle = '#f4efe2'; poly([46 + recul, -29 + tete, 47.5 + recul, -25 + tete, 49 + recul, -29 + tete]); poly([51 + recul, -29 + tete, 52.5 + recul, -25 + tete, 54 + recul, -29 + tete]);
+      }
+      if (o.pose === 'frappe') { ctx.strokeStyle = c('patte'); ctx.lineWidth = 11; ligne(24, -30, 44 + 14 * o.p, -44 + 34 * o.p); }
+    }
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 4; i++) { const a = o.tps * 5 + i * 1.57; disque(38 + Math.cos(a) * 16, -58 + Math.sin(a) * 5, 2.4); } }
+    ctx.restore();
+  }
+
+  // o : { miroir, marche, pose, p, flash, alpha, tps, s, teinte }. teinte : une seule couleur, pour les silhouettes au loin.
+  function dMammouth(sx, sy, o) {
+    const c = (k) => o.teinte || (o.flash ? '#ffffff' : PAL_MAMMOUTH[k]);
+    const s = o.s || 1;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale((o.miroir ? -1 : 1) * s, s);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    if (o.pose === 'mort') ctx.rotate(-1.3 * Math.min(1, o.p * 1.3));
+    else if (o.pose === 'cabre') { ctx.translate(-34, 0); ctx.rotate(-0.3 * Math.min(1, o.p * 1.6)); ctx.translate(34, 0); }
+    ctx.lineCap = 'round';
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 2.2)) : o.pose === 'charge' ? Math.sin(pasNet(o.marche * 3)) : 0;
+    const rec = o.pose === 'prepCharge' ? -8 : 0;
+    let tete = 0;
+    if (o.pose === 'prepCharge') tete = 9;
+    else if (o.pose === 'charge') tete = 7;
+    else if (o.pose === 'prepDef') tete = -9 * o.p;
+    else if (o.pose === 'frappeDef') tete = -9 + 22 * o.p;
+    const levee = o.pose === 'barrit' || o.pose === 'roc' || o.pose === 'cabre';
+    ctx.strokeStyle = c('sombre'); ctx.lineWidth = 16;
+    ligne(-30 + rec, -40, -33 + pas * 7 + rec, -4); ligne(26 + rec, -40, 29 - pas * 7 + rec, -4);
+    ctx.lineWidth = 4; ligne(-50 + rec, -70, -57 + rec, -48);
+    ctx.fillStyle = c('corps'); ovale(-6 + rec, -62, 48, 31); disque(12 + rec, -80, 27);
+    ctx.fillStyle = c('sombre');
+    poly([-50 + rec, -52, -40 + rec, -30, -30 + rec, -40, -20 + rec, -27, -8 + rec, -38, 4 + rec, -26, 16 + rec, -38, 28 + rec, -28, 38 + rec, -44, 40 + rec, -56]);
+    ctx.fillStyle = c('clair'); ovale(2 + rec, -84, 30, 13);
+    if (!o.teinte) {
+      // L'épaisse toison : le bas du flanc dans l'ombre, des mèches qui pendent, la lumière sur la bosse.
+      ctx.fillStyle = c('corps', -0.22); poly([-54 + rec, -60, -40 + rec, -82, -26 + rec, -88, -34 + rec, -66, -44 + rec, -44]);
+      ctx.fillStyle = c('clair', 0.15); poly([-6 + rec, -94, 18 + rec, -104, 30 + rec, -96, 12 + rec, -92]);
+      ctx.strokeStyle = c('corps', -0.12); ctx.lineWidth = 2.2;
+      for (let i = 0; i < 12; i++) { const x = -46 + i * 8 + rec, y = -40 - (i % 3) * 4; ligne(x, y + 8, x - 2 + pas, y + 19 + (i % 2) * 4); }
+      ctx.strokeStyle = c('clair', -0.1); ctx.lineWidth = 1;
+      for (const [x, y] of [[-30, -76], [-16, -72], [-2, -70], [-40, -64], [-22, -60], [6, -78]]) ligne(x + rec, y, x + rec - 2, y + 6);
+    }
+    ctx.strokeStyle = c('patte'); ctx.lineWidth = 17;
+    ligne(-18 + rec, -38, -16 - pas * 7 + rec, -4); ligne(38 + rec, -38, 40 + pas * 7 + rec, -4);
+    const hx = 48 + rec, hy = -76 + tete;
+    ctx.fillStyle = c('corps'); disque(hx, hy, 21); disque(hx - 3, hy - 19, 13);
+    ctx.fillStyle = c('sombre'); ovale(hx - 13, hy + 1, 7, 12);
+    ctx.strokeStyle = c('ivoire2'); ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(hx + 9, hy + 14); ctx.quadraticCurveTo(hx + 24, hy + 62, hx + 58, hy + 36); ctx.stroke();
+    ctx.strokeStyle = c('corps'); ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(hx + 16, hy + 4);
+    if (levee) ctx.quadraticCurveTo(hx + 42, hy - 8, hx + 30, hy - 44 - Math.sin(o.tps * 9) * 3);
+    else ctx.quadraticCurveTo(hx + 30, hy + 22, hx + 20 + pas * 3, hy + 56);
+    ctx.stroke();
+    ctx.strokeStyle = c('ivoire'); ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(hx + 4, hy + 15); ctx.quadraticCurveTo(hx + 16, hy + 68, hx + 52, hy + 44); ctx.stroke();
+    if (!o.teinte) {
+      ctx.fillStyle = '#17100c'; disque(hx + 8, hy - 5, 2.3);
+      ctx.fillStyle = '#f0e2b4'; ctx.fillRect(hx + 8.4, hy - 6.4, 1, 1);
+      ctx.strokeStyle = c('corps', -0.35); ctx.lineWidth = 1; ligne(hx + 4, hy - 9, hx + 11, hy - 8.5); // le sourcil froncé
+      // La lumière sur la défense.
+      ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(hx + 7, hy + 22); ctx.quadraticCurveTo(hx + 16, hy + 60, hx + 46, hy + 42); ctx.stroke();
+    }
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 5; i++) { const a = o.tps * 5 + i * 1.257; disque(hx + Math.cos(a) * 22, hy - 36 + Math.sin(a) * 6, 2.8); } }
+    ctx.restore();
+  }
+
+  const orient = (fx, fy, e) => {
+    const dsx = fx + fy, dsy = (fy - fx) * 0.5;
+    if (dsx < -0.08) e._m = true; else if (dsx > 0.08) e._m = false;
+    return { miroir: !!e._m, dos: dsy < -0.05 };
+  };
+
+  function barreVie(x, y, r, larg) {
+    ctx.fillStyle = 'rgba(15,12,10,.75)'; ctx.fillRect(x - larg / 2 - 1, y - 1, larg + 2, 5);
+    ctx.fillStyle = '#c8432f'; ctx.fillRect(x - larg / 2, y, larg * Math.max(0, r), 3);
+  }
+
+  function dessinerJoueur(P, tps) {
+    const j = P.joueur, p = proj(j.x, j.y, j.z), o = orient(j.fx, j.fy, j);
+    const arme = P.save.arme, cad = OA.ARMES[arme].cadence;
+    let pose = j.bouge ? 'marche' : 'repos', pp = 0;
+    if (j.etat === 'attaque') {
+      const c = OA.jeu.COUPS[j.combo], tPrep = c.prep * cad, tAct = tPrep + c.actif * cad, tFin = tAct + c.recup * cad;
+      if (j.t < tPrep) { pose = 'prep'; pp = j.t / tPrep; }
+      else if (j.t < tAct) { pose = 'frappe'; pp = (j.t - tPrep) / (tAct - tPrep); }
+      else { pose = 'recup'; pp = Math.min(1, (j.t - tAct) / (tFin - tAct)); }
+    } else if (j.etat === 'special') { if (j.t < OA.jeu.SPECIAL.saut) pose = 'saut'; else { pose = 'recup'; pp = 0.2; } }
+    else if (j.etat === 'garde') pose = 'garde';
+    else if (j.etat === 'touche') { pose = 'touche'; pp = 0.22 - j.t; }
+    else if (j.etat === 'mort') { pose = 'mort'; pp = j.t / 1.0; }
+    const coul = OA.PEINTURES[P.save.peinture].couleur;
+    const pal = P.save.heros === 'rome' ? Object.assign({}, PAL_LEGION, { tunique: coul, bouclier: Object.assign({}, PAL_LEGION.bouclier, { c: coul }) })
+      : Object.assign({}, PAL_HEROS, { peinture: coul });
+    if (j.effets.force > 0) pal.pointe = '#ffd27a';
+    // La peau d'ours ramassée se voit : jetée sur les épaules tant qu'elle protège.
+    if (j.effets.peau > 0) { pal.col = '#4a3628'; pal.sansCol = false; }
+    const clignote = j.invul > 0 && j.etat !== 'mort' && j.etat !== 'special' && Math.floor(tps * 16) % 2 === 0;
+    dHumain(p[0], p[1], { pal, ...regard(j, j.fx, j.fy), marche: j.marche, pose, p: pp, arme, flash: false, s: 1.0, alpha: clignote ? 0.45 : 1, tps, blesse: j.pv > 0 && j.pv < j.pvMax * 0.3 });
+    if (j.etat === 'garde') {
+      const q = proj(j.x + j.fx * 0.55, j.y + j.fy * 0.55, 1);
+      ctx.strokeStyle = j.tGarde <= OA.jeu.FENETRE_PARADE ? 'rgba(255,255,255,.95)' : 'rgba(200,215,225,.55)';
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(q[0], q[1], 8, 17, 0, 0, 6.2832); ctx.stroke();
+    }
+  }
+
+  function dessinerEnnemi(P, e, tps) {
+    const p = proj(e.x, e.y, e.z), o = orient(e.fx, e.fy, e), ia = e.d.ia || e.type;
+    let pose = 'marche', pp = 0, alpha = 1;
+    if (e.etat === 'mort') { pose = 'mort'; pp = e.t / 0.5; alpha = 1 - Math.max(0, (e.t - (e.boss ? 1.4 : 0.35)) / 0.45); }
+    else if (e.etat === 'touche') { pose = 'touche'; pp = 0.3 - e.t; }
+    else if (e.etat === 'etourdi') pose = 'etourdi';
+    else if (e.etat === 'prep') { pose = 'prep'; pp = e.t / (e.dur || 1); }
+    else if (e.etat === 'frappe') { pose = 'frappe'; pp = Math.min(1, e.t / 0.22); }
+    else if (e.etat === 'recup') { pose = 'recup'; pp = Math.min(1, e.t / e.d.recup); }
+    const flash = e.flash > 0;
+    // Un ennemi qui ne se déplace pas respire sur place au lieu de rester figé en pleine foulée.
+    e._bouge = e._m0 === undefined || Math.abs(e.marche - e._m0) > 1e-4 ? (e._imm = 0, true) : ++e._imm < 6; e._m0 = e.marche;
+    if (e.type === 'mammouth') {
+      let po = pose;
+      if (e.etat === 'rugit') po = 'barrit';
+      else if (e.etat === 'prep') po = e.att === 'defenses' ? 'prepDef' : e.att === 'charge' ? 'prepCharge' : e.att === 'pietine' ? 'cabre' : 'roc';
+      else if (e.etat === 'frappe') po = e.att === 'defenses' ? 'frappeDef' : 'repos';
+      else if (e.etat === 'charge') po = 'charge';
+      else if (e.etat === 'recup' || e.etat === 'touche') po = 'repos';
+      dMammouth(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, tps });
+    } else if (ia === 'briseur') {
+      // Après son coup, l'arme reste plantée : c'est le moment de frapper.
+      if (e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
+      const g = e.type === 'gesate';
+      dHumain(p[0], p[1], { pal: g ? PAL_GESATE : PAL_BRISEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: g ? 'grandeEpee' : 'femur', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 1.22, alpha, tps });
+    } else if (e.type === 'braise') {
+      // Il lève son tison, puis le lance : ensuite il a les mains vides jusqu'à ce qu'il en rallume un.
+      const lance = (e.etat === 'prep' && pp > 0.35) || e.etat === 'frappe' || e.etat === 'recup';
+      if (e.etat === 'prep') { pose = pp > 0.35 ? 'frappe' : 'prep'; pp = pp > 0.35 ? 1 : pp / 0.35; }
+      dHumain(p[0], p[1], { pal: PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
+    } else if (ia === 'loup') dLoup(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : PAL_LOUP, miroir: o.miroir, marche: e.marche, pose, p: pp, blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: e.type === 'molosse' ? 1.05 : 1, alpha, tps });
+    else if (e.type === 'ours') {
+      let po = pose, debout = false, gueule = e.etat === 'rugit';
+      if (e.etat === 'rugit') { po = 'repos'; debout = true; pp = 1; }
+      else if (e.etat === 'prep' && e.att === 'ecrase') debout = true;
+      else if (e.etat === 'prep' && e.att === 'charge') { po = 'prepCharge'; gueule = true; }
+      else if (e.etat === 'prep') po = 'repos';
+      else if (e.etat === 'charge') po = 'charge';
+      else if (e.etat === 'recup' || e.etat === 'touche') po = 'repos';
+      dOurs(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, debout, gueule, tps });
+    } else {
+      const lanceur = ia === 'lanceur', fr = e.type === 'frondeur', gau = e.type === 'gaulois';
+      if (lanceur && e.etat === 'prep') pose = 'viser';
+      const sansArme = lanceur && !fr && (e.etat === 'frappe' || e.etat === 'recup');
+      dHumain(p[0], p[1], { pal: fr ? PAL_FRONDEUR : gau ? PAL_GAULOIS : lanceur ? PAL_LANCEUR : PAL_CHASSEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp,
+        arme: sansArme ? null : fr ? 'fronde' : gau ? 'epee' : lanceur ? 'sagaie' : 'gourdin', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
+    }
+    if (e.etat !== 'mort') {
+      const haut = HAUTEUR[e.type] || 70;
+      if (!e.boss && e.pv < e.pvMax) barreVie(p[0], p[1] - haut, e.pv / e.pvMax, ia === 'briseur' ? 40 : 30);
+      if (e.etat === 'prep') {
+        ctx.fillStyle = '#ff4a3a'; ctx.font = 'bold 20px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('!', p[0], p[1] - haut - 6);
+      }
+    }
+  }
+
+  // Les zones rouges qui annoncent un coup.
+  function annonces(P) {
+    for (const e of P.ennemis) {
+      if (e.etat !== 'prep' || !e.forme) continue;
+      const f = e.forme, k = Math.min(1, e.t / e.dur), ang = Math.atan2(e.ay, e.ax);
+      ctx.fillStyle = 'rgba(214,52,38,' + (0.14 + k * 0.3).toFixed(2) + ')';
+      ctx.strokeStyle = 'rgba(255,90,70,' + (0.35 + k * 0.5).toFixed(2) + ')';
+      ctx.lineWidth = 1.5;
+      if (f.k === 'secteur') { secteurSol(e.x, e.y, ang, f.arc, f.r + 0.35, 0); ctx.fill(); ctx.stroke(); }
+      else if (f.k === 'couloir') { couloirSol(e.x, e.y, e.ax, e.ay, f.lon, f.larg); ctx.fill(); ctx.stroke(); }
+      else {
+        const cx = f.x === undefined ? e.x : f.x, cy = f.y === undefined ? e.y : f.y;
+        cercleSol(cx, cy, f.r + 0.3); ctx.fill(); ctx.stroke();
+        // Un second cercle se remplit : quand il touche le bord, le coup tombe.
+        ctx.strokeStyle = 'rgba(255,225,205,.85)'; ctx.lineWidth = 2;
+        cercleSol(cx, cy, (f.r + 0.3) * k); ctx.stroke();
+      }
+    }
+  }
+
+  // Ce qui vole avant de retomber : le rocher que le mammouth lance avec sa trompe, le tison du Porte-braise.
+  function rochers(P) {
+    for (const e of P.ennemis) {
+      if (e.etat !== 'prep' || (e.att !== 'roc' && e.att !== 'tison')) continue;
+      const f = e.forme, k = Math.min(1, e.t / e.dur), v = Math.max(0, (k - 0.35) / 0.65);
+      if (e.att === 'tison') {
+        if (v <= 0) continue;
+        for (let i = 3; i >= 0; i--) {
+          const w = Math.max(0, v - i * 0.045), p = proj(e.x + (f.x - e.x) * w, e.y + (f.y - e.y) * w, 1.7 * (1 - w) + Math.sin(w * Math.PI) * 2.6);
+          ctx.fillStyle = i ? 'rgba(255,150,50,' + (0.5 - i * 0.12).toFixed(2) + ')' : '#e2561e'; disque(p[0], p[1], 7 - i * 1.2);
+          if (!i) { ctx.fillStyle = '#ffe07a'; disque(p[0], p[1] - 1, 3.2); }
+        }
+        continue;
+      }
+      const x = e.x + (f.x - e.x) * v, y = e.y + (f.y - e.y) * v, z = 3.6 * (1 - v) + Math.sin(v * Math.PI) * 3.2;
+      const p = proj(x, y, z);
+      ctx.fillStyle = '#5d564b'; disque(p[0], p[1], 12);
+      ctx.fillStyle = '#8a8172'; disque(p[0] - 3, p[1] - 4, 6.5);
+    }
+  }
+
+  function dButin(b, tps) {
+    const p = proj(b.x, b.y, b.z), fl = Math.sin(tps * 4 + b.x * 3) * 2.5 - 6;
+    const x = p[0], y = p[1] + (b.z > 0 ? 0 : fl);
+    if (b.k === 'or') {
+      ctx.fillStyle = '#b8861d'; poly([x - 5, y, x, y - 6, x + 5, y, x, y + 4]);
+      ctx.fillStyle = '#ffd95a'; poly([x - 5, y, x, y - 6, x + 2, y - 1, x - 1, y + 1]);
+    } else if (b.k === 'potion') {
+      ctx.fillStyle = '#7a4a2e'; ovale(x, y - 4, 7.5, 8.5); ctx.fillRect(x - 2.5, y - 17, 5, 6);
+      ctx.fillStyle = '#d6452f'; ovale(x, y - 3, 4.6, 5); ctx.fillStyle = '#e9e3d2'; ctx.fillRect(x - 3.5, y - 18.5, 7, 2.5);
+    } else if (b.k === 'soin') {
+      // Un gigot rôti, os blanc et viande dorée.
+      ctx.fillStyle = '#efe7d2'; ctx.fillRect(x + 3, y - 6, 8, 3); ctx.fillRect(x + 10, y - 8, 3, 3); ctx.fillRect(x + 10, y - 3, 3, 3);
+      ctx.fillStyle = '#7a3418'; ovale(x - 3, y - 5, 8, 6);
+      ctx.fillStyle = '#b45a26'; ovale(x - 4, y - 6.5, 6, 4);
+      ctx.fillStyle = '#e39a52'; ctx.fillRect(x - 7, y - 9, 4, 2);
+      lumiere(x, y - 4, 50, 0.35, 0.5);
+    } else if (b.k === 'objet') {
+      ctx.fillStyle = 'rgba(255,220,130,.28)'; disque(x, y - 6, 15);
+      if (b.id === 'viande') { ctx.fillStyle = '#9b3b2a'; ovale(x - 1, y - 7, 9, 6.5); ctx.strokeStyle = '#ece5d3'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ligne(x + 5, y - 5, x + 12, y - 1); ctx.lineCap = 'butt'; }
+      else if (b.id === 'peau') { ctx.fillStyle = '#5a4334'; poly([x - 11, y - 13, x - 3, y - 10, x + 5, y - 14, x + 11, y - 7, x + 7, y, x - 7, y + 1, x - 12, y - 6]); ctx.fillStyle = '#8a6c55'; ovale(x, y - 6, 5, 3.5); }
+      else { ctx.strokeStyle = '#6fbf5a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ligne(x, y, x - 6, y - 14); ligne(x, y, x, y - 17); ligne(x, y, x + 6, y - 13); ctx.lineCap = 'butt'; }
+    } else if (b.k === 'arme') {
+      ctx.fillStyle = 'rgba(255,225,140,.35)'; disque(x, y - 14, 22);
+      dArme(b.id, x - 8, y - 2, -0.95, (k) => PAL_HEROS[k]);
+    } else if (b.k === 'fin' && b.id === 'feu') {
+      lueur(x, p[1], 120, 0.5);
+      dFeu(x, p[1], true, tps, true);
+    } else if (b.k === 'fin' && (b.id === 'entree' || b.id === 'passage')) {
+      // Des chevrons au sol, qui avancent vers la sortie.
+      lueur(x, p[1], 120, 0.32 + Math.sin(tps * 4) * 0.08);
+      ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (let i = 0; i < 3; i++) {
+        const u = (i + (tps * 1.2) % 1) / 3, cx = b.x - 1.3 + u * 2.2;
+        const q1 = proj(cx - 0.3, b.y - 0.55, 0), q2 = proj(cx, b.y, 0), q3 = proj(cx - 0.3, b.y + 0.55, 0);
+        ctx.strokeStyle = 'rgba(255,238,200,' + (Math.sin(u * Math.PI) * 0.9).toFixed(2) + ')';
+        ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.stroke();
+      }
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    } else if (b.k === 'fin') {
+      lueur(x, p[1], 110, 0.4 + Math.sin(tps * 4) * 0.08);
+      ctx.strokeStyle = '#efe6cf'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - 20, p[1] + 2); ctx.quadraticCurveTo(x - 4, p[1] - 60, x + 26, p[1] - 44); ctx.stroke();
+      ctx.strokeStyle = '#cfc4a6'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x - 17, p[1] + 3); ctx.quadraticCurveTo(x - 2, p[1] - 50, x + 22, p[1] - 41); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+  }
+
+  // Dessine un personnage dans sa petite image, rend ses bords nets (un pixel est plein ou vide),
+  // puis le pose sur la scène avec un contour sombre d'un pixel : la marque du pixel art.
+  function enPixels(dessiner, x, y, z) {
+    const m = ctxBas.getTransform(), p = proj(x, y, z);
+    const ax = Math.round(m.a * p[0] + m.e), ay = Math.round(m.d * p[1] + m.f);
+    const cx = SPR / 2, cy = SPR - 70;
+    ctxSpr.setTransform(1, 0, 0, 1, 0, 0); ctxSpr.clearRect(0, 0, SPR, SPR);
+    ctxSpr.setTransform(m.a, 0, 0, m.d, m.e - ax + cx, m.f - ay + cy);
+    ctx = ctxSpr;
+    try { dessiner(); } finally { ctx = ctxBas; }
+    const im = ctxSpr.getImageData(0, 0, SPR, SPR);
+    pixeliser(im.data, SPR, SPR, true, 2);
+    ctxSpr.putImageData(im, 0, 0);
+    ctxBas.save();
+    ctxBas.setTransform(1, 0, 0, 1, 0, 0);
+    ctxBas.drawImage(spr, ax - cx, ay - cy);
+    ctxBas.restore();
+  }
+
+  // La lumière, appliquée à toute l'image : ambiance, sources chaudes, bords plus sombres ; en paliers tramés, comme sur les vieilles consoles.
+  let lum = null, chaud = null;
+  function eclairer(tx, ty, danger) {
+    const w = bas.width, h = bas.height, n = w * h;
+    if (!lum || lum.length !== n) { lum = new Float32Array(n); chaud = new Float32Array(n); }
+    lum.fill(T.amb); chaud.fill(0);
+    for (let i = 0; i < lumieres.length; i += 5) {
+      const lx = lumieres[i] + tx, ly = lumieres[i + 1] + ty, r = lumieres[i + 2] * (T.amb < 1 ? 1 : 0.6), a = lumieres[i + 3] * (T.amb < 1 ? 1 : 0.28), c = lumieres[i + 4];
+      const x0 = Math.max(0, Math.floor(lx - r)), x1 = Math.min(w - 1, Math.ceil(lx + r)), y0 = Math.max(0, Math.floor(ly - r * 0.6)), y1 = Math.min(h - 1, Math.ceil(ly + r * 0.6));
+      const ir = 1 / r;
+      for (let y = y0; y <= y1; y++) {
+        const dy = (y - ly) * 1.7, o = y * w;
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - lx, dd = (dx * dx + dy * dy) * ir * ir;
+          if (dd >= 1) continue;
+          const f = a * (1 - dd);
+          lum[o + x] += f; chaud[o + x] += f * c;
+        }
+      }
+    }
+    const im = ctxBas.getImageData(0, 0, w, h), d = im.data, G = T.grade, vig = T.vig;
+    const cx = w / 2, cy = h / 2, iv = 1 / (cx * cx + cy * cy);
+    for (let y = 0; y < h; y++) {
+      const dy = y - cy, o = y * w, bl = (y & 3) * 4;
+      for (let x = 0; x < w; x++) {
+        const i = o + x, q = i * 4, dx = x - cx, by = BAYER[bl + (x & 3)];
+        const e = (dx * dx + dy * dy) * iv;
+        let l = Math.min(1.45, lum[i]) * (1 - vig * e * e * 1.6);
+        l = Math.floor(l * 7 + by) / 7;
+        const c = Math.floor(Math.min(1, chaud[i]) * 4 + by) / 4;
+        let r = d[q] * l * G[0] * (1 + c * 0.5) + G[3], g = d[q + 1] * l * G[1] * (1 + c * 0.16) + G[4], b = d[q + 2] * l * G[2] * (1 - c * 0.3) + G[5];
+        if (danger > 0 && e > 0.25 && by < danger * (e - 0.25) * 3) { r = r * 0.6 + 90; g *= 0.4; b *= 0.4; }
+        d[q] = r; d[q + 1] = g; d[q + 2] = b;
+      }
+    }
+    ctxBas.putImageData(im, 0, 0);
+  }
+
+  // ---------- Une image ----------
+  function rendre(P, dt, tps) {
+    if (!N) return;
+    const j = P.joueur, W = N.largeur;
+    const k = Math.abs(j.x + 1.6 - cam.x) > 9 ? 1 : 1 - Math.exp(-dt * 5); // après une reprise, la caméra saute au lieu de glisser
+    cam.x += (j.x + 1.6 - cam.x) * k;
+    cam.y += (W / 2 + (j.y - W / 2) * 0.55 - cam.y) * k;
+    const cs = proj(cam.x, cam.y, 0);
+    const sx = (Math.random() - 0.5) * P.secousse, sy = (Math.random() - 0.5) * P.secousse;
+    // Tout se dessine dans la petite image ; les déplacements tombent sur des pixels entiers, pour que rien ne tremble.
+    ctx = ctxBas;
+    const ox = lw / 2 / zoom, oy = lh * 0.56 / zoom;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = T.fond;
+    ctx.fillRect(0, 0, bas.width, bas.height);
+    const tx = Math.round(ox - (cs[0] + Math.round(sx))), ty = Math.round(oy - (cs[1] + Math.round(sy)));
+    ctx.setTransform(1, 0, 0, 1, tx, ty);
+    lumieres.length = 0;
+    const vue = { x0: -tx, x1: -tx + bas.width, y0: -ty, y1: -ty + bas.height };
+    vue.aMin = vue.x0 / TW; vue.aMax = vue.x1 / TW; vue.bMin = vue.y0 / TH; vue.bMax = vue.y1 / TH;
+
+    dessinerSol(vue, tps);
+
+    // Les pieux qui ferment l'arène pendant un combat.
+    if (P.zone) {
+      const zd = P.zone.def, a = 0.55 + Math.sin(tps * 5) * 0.2;
+      ctx.strokeStyle = 'rgba(190,50,36,' + a.toFixed(2) + ')'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 7]);
+      for (const bx of [zd.x0 - 0.45, zd.x1 + 0.45]) {
+        if (bx > N.longueur - 0.5) continue;
+        const p1 = proj(bx, 0, 0), p2 = proj(bx, W, 0);
+        ligne(p1[0], p1[1], p2[0], p2[1]);
+      }
+      ctx.setLineDash([]);
+    }
+    for (const f of P.feux) if (f.allume) { const p = proj(f.x, f.y, 0); lumiere(p[0], p[1] - 14, 260, 0.95 + Math.sin(tps * 8) * 0.06 + Math.sin(tps * 15) * 0.04, 1); }
+    // Le héros porte sa propre lueur dans le noir.
+    if (T.amb < 1) {
+      const p = proj(j.x, j.y, 1); lumiere(p[0], p[1], 330, 0.8, 0.35);
+      // Les ennemis restent visibles dans le noir : un peu de lumière sur chacun, davantage sur le boss.
+      for (const e of P.ennemis) { if (e.etat === 'mort') continue; const q = proj(e.x, e.y, 1); lumiere(q[0], q[1], e.boss ? 240 : 110, e.boss ? 0.55 : 0.35, 0.2); }
+    }
+    annonces(P);
+    // Un bonus en cours se voit : un cercle de couleur tourne aux pieds du héros (brun : peau d'ours, rouge : viande, vert : herbe).
+    {
+      const AUR = { peau: '205,160,110', force: '255,110,80', vif: '140,225,120' };
+      let na = 0;
+      for (const k in AUR) if (j.effets[k] > 0 && j.etat !== 'mort') {
+        const fin = j.effets[k] < 4 && Math.floor(tps * 6) % 2 === 0; // il clignote quand il va s'éteindre
+        ctx.strokeStyle = 'rgba(' + AUR[k] + ',' + (fin ? 0.25 : 0.85) + ')'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -tps * 14;
+        cercleSol(j.x, j.y, 0.66 + na * 0.17); ctx.stroke(); na++;
+      }
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    }
+
+    // Ombres.
+    ctx.fillStyle = 'rgba(14,12,14,.34)';
+    const ombre = (x, y, r) => { const p = proj(x, y, 0); ovale(p[0], p[1], r * 30, r * 15); };
+    if (j.etat !== 'mort' || j.t < 1) ombre(j.x, j.y, 0.44);
+    for (const e of P.ennemis) if (e.etat !== 'mort' && e.z > -0.3 && e.x < N.longueur) { const p = proj(e.x, e.y, e.z > 0.9 ? 1 : 0); ovale(p[0], p[1], e.rayon * (e.boss ? 38 : 33), e.rayon * (e.boss ? 19 : 16.5)); }
+    for (const b of P.butin) if (b.k !== 'fin') ombre(b.x, b.y, 0.22);
+    for (const pr of P.projectiles) ombre(pr.x, pr.y, 0.16);
+
+    // Tout ce qui est debout, trié de l'arrière vers l'avant.
+    const liste = [], ech = (k, f) => { ctx.save(); ctx.scale(k, k); f(); ctx.restore(); };
+    const styleCoffre = (OA.PERSOS[N.heros] || OA.PERSOS.cro).coffre;
+    const bMin = vue.bMin - 3, bMax = vue.bMax + 19; // les éléments hauts dépassent vers le haut de l'écran
+    for (const p of props) {
+      if (p.b < bMin || p.b > bMax) continue;
+      const a = p.x + p.y;
+      if (a < vue.aMin - 4 || a > vue.aMax + 4) continue;
+      liste.push(p);
+    }
+    for (const c of P.coffres) liste.push({ k: 'coffre', ref: c, b: c.y - c.x });
+    for (const f of P.feux) liste.push({ k: 'feu', ref: f, b: f.y - f.x });
+    for (const b of P.butin) liste.push({ k: 'butin', ref: b, b: b.y - b.x + 0.01 });
+    for (const e of P.ennemis) liste.push({ k: 'ennemi', ref: e, b: e.y - e.x });
+    for (const pr of P.projectiles) liste.push({ k: 'proj', ref: pr, b: pr.y - pr.x });
+    liste.push({ k: 'joueur', b: j.y - j.x + 0.005 });
+    liste.sort((u, v) => u.b - v.b);
+    for (const it of liste) {
+      switch (it.k) {
+        case 'pin': { const s0 = it.s; poserDecor('pin' + Math.round(s0 * 12), it.x, it.y, it.z, () => { dPin(0, 0, s0 * 2); }, true); break; }
+        case 'masque': {
+          // La roche qui avance cache ce qui se tient juste derrière elle : on repeint ce morceau de sol par-dessus.
+          const q = [proj(it.c, it.hd, 0), proj(it.c, it.hg, 0), proj(it.c, it.hg, 1), proj(it.c, it.hd, 1)];
+          const xs = q.map((v) => v[0]), ys = q.map((v) => v[1]);
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.clip();
+          for (let cy = Math.floor(Math.min(...ys) / CH); cy <= Math.floor(Math.max(...ys) / CH); cy++)
+            for (let cx = Math.floor(Math.min(...xs) / CH); cx <= Math.floor(Math.max(...xs) / CH); cx++) { const m = morceau(cx, cy); cuire(m, CH); ctx.drawImage(m.c, m.x0, m.y0); }
+          ctx.restore();
+          break;
+        }
+        case 'roc': { const s0 = it.s; poserDecor('roc' + Math.round(s0 * 12), it.x, it.y, it.z, () => { dRoc(0, 0, s0 * 1.25); }, true); break; }
+        case 'roseaux': { const s0 = it.s; poserDecor('roseaux' + Math.round(s0 * 12), it.x, it.y, it.z, () => { const it = { s: s0 }; dRoseaux(0, 0, it.s); }, false); break; }
+        case 'tente': { const s0 = it.s; poserDecor('tente' + Math.round(s0 * 12), it.x, it.y, it.z, () => { ech(1.5, () => dTente(0, 0, s0)); }, true); break; }
+        case 'totem': { const s0 = it.s; poserDecor('totem' + Math.round(s0 * 12), it.x, it.y, it.z, () => { ech(1.3, () => dTotem(0, 0)); }, true); break; }
+        case 'squelette': { const s0 = it.s; poserDecor('squelette' + Math.round(s0 * 12), it.x, it.y, it.z, () => { ech(1.35, () => dSquelette(0, 0)); }, true); break; }
+        case 'arbre': { const s0 = it.s; poserDecor('arbre' + Math.round(s0 * 12), it.x, it.y, it.z, () => { dArbre(0, 0, s0 * 1.9); }, true); break; }
+        case 'touffe': { const s0 = it.s; poserDecor('touffe' + Math.round(s0 * 12), it.x, it.y, it.z, () => { const it = { s: s0 }; dTouffe(0, 0, it.s); }, false); break; }
+        case 'hutte': { const s0 = it.s; poserDecor('hutte' + Math.round(s0 * 12), it.x, it.y, it.z, () => { ech(1.45, () => dHutte(0, 0)); }, true); break; }
+        case 'portique': { const s0 = it.s; poserDecor('portique' + Math.round(s0 * 12), it.x, it.y, it.z, () => { ech(1.3, () => dPortique(0, 0)); }, true); break; }
+        case 'troupeau': { const p = proj(it.x, it.y, it.z); dMammouth(p[0], p[1], { miroir: h2(it.x, 3) > 0.5, marche: tps * 0.25 + it.x, pose: 'marche', p: 0, alpha: 1, tps, s: it.s, teinte: '#6f6648' }); break; }
+        case 'pierre': { const s0 = it.s; poserDecor('pierre' + Math.round(s0 * 12), it.x, it.y, it.z, () => { ech(1.3, () => dPierre(0, 0)); }, true); break; }
+        case 'stalag': { const s0 = it.s; poserDecor('stalag' + Math.round(s0 * 12), it.x, it.y, it.z, () => { dStalag(0, 0, s0 * 1.4); }, true); break; }
+        case 'torche': { const p = proj(it.x, it.y, it.z); dTorche(p[0], p[1], tps); break; }
+        case 'fresque': { const s0 = it.s; poserDecor('fresque' + Math.round(s0 * 12), it.x, it.y, it.z, () => { const it = { s: s0 }; dFresque(0, 0); }, false); break; }
+        case 'glacon': { const s0 = it.s; poserDecor('glacon' + Math.round(s0 * 12), it.x, it.y, it.z, () => dGlacon(0, 0, s0), true, Math.round(Math.sin(tps * 0.9 + it.x) * 1.5)); break; }
+        case 'chene': { const s0 = it.s, v0 = it.v || 0; poserDecor('chene' + v0 + Math.round(s0 * 12), it.x, it.y, it.z, () => dChene(0, 0, s0 * 1.5, v0), true); break; }
+        case 'fougere': { const s0 = it.s; poserDecor('fougere' + Math.round(s0 * 12), it.x, it.y, it.z, () => dTouffe(0, 0, s0 * 1.2, '#5f8a45', '#2f5228'), false); break; }
+        case 'enseigne': poserDecor('enseigne', it.x, it.y, it.z, () => dEnseigne(0, 0), true); break;
+        case 'colonne': dColonne(it, tps); break;
+        case 'coffre': { const p = proj(it.ref.x, it.ref.y, 0); dCoffre(p[0], p[1], it.ref.ouvert, tps, styleCoffre); break; }
+        case 'feu': { const p = proj(it.ref.x, it.ref.y, 0); dFeu(p[0], p[1], it.ref.allume, tps, false); break; }
+        case 'butin': dButin(it.ref, tps); break;
+        case 'ennemi': enPixels(() => dessinerEnnemi(P, it.ref, tps), it.ref.x, it.ref.y, it.ref.z); break;
+        case 'proj': {
+          const pr = it.ref, m = Math.hypot(pr.vx, pr.vy) || 1, ux = pr.vx / m, uy = pr.vy / m;
+          if (pr.pierre) { const q = proj(pr.x, pr.y, pr.z); ctx.fillStyle = pr.ami ? '#ffe9b0' : '#5d564b'; disque(q[0], q[1], 3.6); ctx.fillStyle = pr.ami ? '#ffffff' : '#a39a8a'; disque(q[0] - 1, q[1] - 1, 1.6); break; }
+          const p1 = proj(pr.x - ux * 0.7, pr.y - uy * 0.7, pr.z), p2 = proj(pr.x + ux * 0.5, pr.y + uy * 0.5, pr.z);
+          ctx.strokeStyle = pr.ami ? '#ffe9b0' : '#7b6248'; ctx.lineWidth = 2.4; ligne(p1[0], p1[1], p2[0], p2[1]);
+          ctx.fillStyle = '#ece5d3'; disque(p2[0], p2[1], 2.6);
+          break;
+        }
+        case 'joueur': enPixels(() => dessinerJoueur(P, tps), j.x, j.y, j.z); break;
+      }
+    }
+
+    rochers(P);
+    for (const e of P.ennemis) if (e.etat === 'prep' && e.att === 'tison') { const p = proj(e.x, e.y, 1.5); lumiere(p[0], p[1], 120, 0.6, 1); }
+
+    if (T.plafond) {
+      // Les stalactites du plafond, au premier plan, défilent plus vite que le sol.
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#060508';
+      const pasX = 120, dec = ((cs[0] * 1.25) % pasX + pasX) % pasX, i0 = Math.floor(cs[0] * 1.25 / pasX);
+      for (let i = -1; i < bas.width / pasX + 2; i++) {
+        const r = h2(i + i0, 41), x = Math.round(i * pasX - dec + r * 40), hh = 28 + r * 70, wd = 16 + h2(i + i0, 7) * 22;
+        poly([x - wd, 0, x + wd, 0, x + wd * 0.2, hh]);
+        poly([x + wd * 1.4, 0, x + wd * 2.6, 0, x + wd * 2.1, hh * 0.45]);
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    eclairer(tx, ty, j.pv / j.pvMax < 0.3 && j.etat !== 'mort' ? 0.5 + Math.sin(tps * 6) * 0.25 : 0);
+    ctx.setTransform(1, 0, 0, 1, tx, ty);
+
+    // Effets par-dessus.
+    for (const f of P.effets) {
+      const r = f.t / f.vie;
+      if (f.type === 'part') {
+        const p = proj(f.x, f.y, f.z);
+        ctx.globalAlpha = Math.max(0, 1 - r) * (f.doux ? 0.6 : 1);
+        ctx.fillStyle = f.c; disque(p[0], p[1], f.taille * (f.doux ? 1 + r : 1 - r * 0.5));
+        ctx.globalAlpha = 1;
+      } else if (f.type === 'arc' && (f.arme === 'lance' || f.arme === 'epieu' || f.arme === 'pilum')) {
+        // Un coup d'estoc : une traînée droite et longue.
+        const ux = Math.cos(f.ang), uy = Math.sin(f.ang), k = 1 - r;
+        ctx.fillStyle = 'rgba(255,245,220,' + (0.3 * k).toFixed(2) + ')';
+        couloirSol(f.x + ux * 0.4, f.y + uy * 0.4, ux, uy, f.r, f.fort ? 0.9 : 0.55); ctx.fill();
+        const p1 = proj(f.x + ux * 0.6, f.y + uy * 0.6, 0.75), p2 = proj(f.x + ux * (f.r + 0.2 * k), f.y + uy * (f.r + 0.2 * k), 0.75);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * k).toFixed(2) + ')'; ctx.lineWidth = f.fort ? 4 : 2.5; ligne(p1[0], p1[1], p2[0], p2[1]);
+      } else if (f.type === 'arc' && f.arme === 'silex') {
+        // Deux entailles fines et rapides, en croix.
+        const k = 1 - r;
+        ctx.strokeStyle = 'rgba(255,240,230,' + (0.95 * k).toFixed(2) + ')'; ctx.lineWidth = 1.6;
+        for (const dec of [-0.5, 0.5]) {
+          const a0 = f.ang - f.demi * 0.8 + dec * 0.3, a1 = f.ang + f.demi * 0.8 + dec * 0.3, rr = f.r * (0.75 + dec * 0.15);
+          const q0 = proj(f.x + Math.cos(a0) * rr, f.y + Math.sin(a0) * rr, 0.6 + dec * 0.5), q1 = proj(f.x + Math.cos(a1) * rr, f.y + Math.sin(a1) * rr, 0.9 - dec * 0.5);
+          ligne(q0[0], q0[1], q1[0], q1[1]);
+        }
+      } else if (f.type === 'arc') {
+        if (f.arme === 'hache') { ctx.fillStyle = 'rgba(255,190,110,' + (0.4 * (1 - r)).toFixed(2) + ')'; secteurSol(f.x, f.y, f.ang, f.demi, f.r + 0.2, 0.6); ctx.fill(); }
+        ctx.fillStyle = 'rgba(255,245,220,' + (0.34 * (1 - r)).toFixed(2) + ')';
+        secteurSol(f.x, f.y, f.ang, f.demi, f.r, 0.7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * (1 - r)).toFixed(2) + ')'; ctx.lineWidth = (f.fort ? 5 : 3) * (f.arme === 'hache' ? 1.8 : 1);
+        ctx.beginPath();
+        for (let i = 0; i <= 12; i++) { const a = f.ang - f.demi + (i / 12) * f.demi * 2, p = proj(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r, 0.7); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+        ctx.stroke();
+      } else if (f.type === 'onde') {
+        ctx.strokeStyle = 'rgba(' + f.c + ',' + (0.9 * (1 - r)).toFixed(2) + ')'; ctx.lineWidth = 5 * (1 - r) + 1;
+        cercleSol(f.x, f.y, f.r0 + (f.r1 - f.r0) * r); ctx.stroke();
+      }
+    }
+    ctx.textAlign = 'center';
+    for (const t of P.textes) {
+      const r = t.t / t.vie, p = proj(t.x, t.y, t.z + r * 0.9);
+      ctx.globalAlpha = Math.max(0, 1 - r * r);
+      ctx.font = (t.gros ? 'bold 16px' : 'bold 13px') + ' ui-monospace, Menlo, monospace';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,14,10,.85)'; ctx.strokeText(t.txt, p[0], p[1]);
+      ctx.fillStyle = t.c; ctx.fillText(t.txt, p[0], p[1]);
+      ctx.globalAlpha = 1;
+    }
+
+    // Neige ou braises qui volent, par-dessus tout.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = T.flocon;
+    for (let i = 0; i < T.flocons; i++) {
+      const f = flocons[i];
+      f.y += f.v * dt * 3; f.x += Math.sin(tps * 0.7 + f.d) * 0.0006 - 0.0004;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      if (f.x < -0.02) f.x = 1.02;
+      const t = f.r > 1.7 ? 2 : 1;
+      ctx.fillRect(Math.round(f.x * bas.width), Math.round(f.y * bas.height), t, t);
+    }
+
+    // La petite image est agrandie sur l'écran, sans lissage : de gros pixels nets.
+    ctx0.setTransform(1, 0, 0, 1, 0, 0);
+    ctx0.imageSmoothingEnabled = false;
+    ctx0.drawImage(bas, 0, 0, bas.width * PIX, bas.height * PIX);
+  }
+
+  OA.dessin = { init, preparer, rendre, taille };
+})(globalThis.OA);

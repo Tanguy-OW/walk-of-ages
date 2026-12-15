@@ -1,0 +1,1050 @@
+'use strict';
+// La logique du jeu : héros, ennemis, combat, zones, butin. Aucun affichage ici.
+(function (OA) {
+  const R = Math.random;
+  const hyp = Math.hypot;
+  const borne = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  // Les trois coups de l'enchaînement (durées en secondes).
+  const COUPS = [
+    { prep: 0.07, actif: 0.09, recup: 0.2, mult: 1, recul: 3.5, pas: 0.3 },
+    { prep: 0.07, actif: 0.09, recup: 0.2, mult: 1, recul: 3.5, pas: 0.3 },
+    { prep: 0.12, actif: 0.1, recup: 0.3, mult: 1.6, recul: 8, pas: 0.45 },
+  ];
+  const FENETRE_PARADE = 0.3;
+  const SPECIAL = { saut: 0.38, fin: 0.68, rayon: 2.6, mult: 2.2, recharge: 6 };
+  const PREP_OURS = { patte: 0.8, charge: 1.1, ecrase: 1.2 };
+  const OURS = { porteePatte: 2.7, arcPatte: 1.15, rayonEcrase: 3.2, vitesseCharge: 10.5 };
+  const PREP_MAMMOUTH = { defenses: 0.9, charge: 1.2, pietine: 1.25, roc: 1.15 };
+  const MAMMOUTH = { porteeDef: 3.7, arcDef: 1.1, rayonPietine: 3.9, vitesseCharge: 11.5, rayonRoc: 1.7 };
+
+  function niveauDe(xp) {
+    let n = 1;
+    for (let i = 1; i < OA.SEUILS_XP.length; i++) if (xp >= OA.SEUILS_XP[i]) n = i + 1;
+    return n;
+  }
+
+  // Ce que les améliorations achetées au camp apportent.
+  function bonus(save) {
+    const a = save.ameliorations || {}, A = OA.AMELIORATIONS;
+    return {
+      pv: (a.vigueur || 0) * A.vigueur.pas, degats: 1 + (a.force || 0) * A.force.pas,
+      potions: (a.outre || 0) * A.outre.pas, recharge: (a.souffle || 0) * A.souffle.pas,
+    };
+  }
+
+  function creer(save, N) {
+    const diff = OA.DIFFICULTES[save.difficulte] || OA.DIFFICULTES.normal;
+    save.niveaux = save.niveaux || {};
+    const bo = bonus(save), pvMax = OA.HEROS.pv + bo.pv;
+    return {
+      N, save, diff, t: 0, etat: 'jeu', tEtat: 0, vies: diff.vies,
+      bonus: bo, recharge: SPECIAL.recharge - bo.recharge,
+      premiere: !(save.niveaux[N.id] && save.niveaux[N.id].victoires),
+      joueur: {
+        x: N.depart.x, y: N.depart.y, z: 0, fx: 1, fy: 0, kx: 0, ky: 0, rayon: 0.38,
+        pv: pvMax, pvMax, etat: 'libre', t: 0, combo: 0, tampon: false, aFrappe: false,
+        invul: 0, cdSpecial: 0, tGarde: 0, marche: 0, bouge: false, potions: Math.min(OA.POTIONS_MAX, diff.potions + bo.potions),
+        effets: { force: 0, peau: 0, vif: 0 },
+      },
+      ennemis: [], projectiles: [], butin: [], effets: [], textes: [],
+      coffres: N.coffres.map((c) => ({ x: c.x, y: c.y, contenu: c.contenu, ouvert: false })),
+      feux: N.feux.map((f) => ({ x: f.x, y: f.y, allume: false })),
+      zones: N.zones.map((z) => ({ def: z, etat: 'attente', vague: -1, attente: 0 })),
+      zone: null, reprise: { x: N.depart.x, y: N.depart.y },
+      vus: {}, evts: [], gel: 0, secousse: 0, ralenti: 0,
+      xpGagne: 0, orGagne: 0, bossMort: false, armesTrouvees: [],
+      stats: { coups: 0, degatsRecus: 0, parades: 0, morts: 0 },
+      idSuivant: 1,
+    };
+  }
+
+  const evt = (P, type, d) => P.evts.push(Object.assign({ type }, d || {}));
+  const niveau = (P) => niveauDe(P.save.xp);
+
+  function degatsJoueur(P) {
+    const arme = OA.ARMES[P.save.arme];
+    return arme.degats * P.bonus.degats * (niveau(P) >= 5 ? 1.3 : 1) * (P.joueur.effets.force > 0 ? 1.5 : 1);
+  }
+
+  // ---------- Effets visuels (lus par l'affichage) ----------
+  function etincelles(P, x, y, z, n, c) {
+    for (let i = 0; i < n; i++) {
+      const a = R() * 6.283, v = 1.5 + R() * 3;
+      P.effets.push({ type: 'part', x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 2 + R() * 3, t: 0, vie: 0.3 + R() * 0.25, c, taille: 2 + R() * 2 });
+    }
+  }
+  function poussiere(P, x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const a = R() * 6.283, v = 0.5 + R() * 2;
+      P.effets.push({ type: 'part', x, y, z: 0.1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.5 + R(), t: 0, vie: 0.5 + R() * 0.4, c: '#e4e9ec', taille: 3 + R() * 3, doux: true });
+    }
+  }
+  function texte(P, x, y, z, txt, c, gros) {
+    P.textes.push({ x: x + (R() - 0.5) * 0.3, y, z, txt, c, t: 0, vie: gros ? 1.1 : 0.7, gros: !!gros });
+  }
+
+  // ---------- Butin ----------
+  function lacher(P, x, y, it) {
+    const a = R() * 6.283, v = 1 + R() * 1.6;
+    P.butin.push(Object.assign({ x, y, z: 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 5 + R() * 2, age: 0 }, it));
+  }
+  function lacherOr(P, x, y, n) {
+    while (n > 0) {
+      const v = n >= 10 ? 5 : Math.min(n, 1 + Math.floor(R() * 2));
+      lacher(P, x, y, { k: 'or', n: v });
+      n -= v;
+    }
+  }
+  function ouvrirCoffre(P, c) {
+    c.ouvert = true;
+    evt(P, 'coffre');
+    poussiere(P, c.x, c.y, 6);
+    for (const it of c.contenu) {
+      if (it.k === 'arme' && P.save.armes.includes(it.id)) lacherOr(P, c.x, c.y, 20);
+      else if (it.k === 'or') lacherOr(P, c.x, c.y, it.n);
+      else lacher(P, c.x, c.y, { k: it.k, id: it.id });
+    }
+  }
+
+  function gainXp(P, n) {
+    const avant = niveau(P);
+    P.save.xp += n;
+    P.xpGagne += n;
+    const apres = niveau(P);
+    if (apres > avant) {
+      P.joueur.pv = P.joueur.pvMax;
+      P.ralenti = 1.0;
+      evt(P, 'niveau', { niveau: apres });
+    }
+  }
+
+  function ramasser(P, b) {
+    const j = P.joueur, s = P.save;
+    if (b.k === 'or') { s.or += b.n; P.orGagne += b.n; evt(P, 'or', { n: b.n }); }
+    else if (b.k === 'potion') {
+      if (j.potions < OA.POTIONS_MAX) { j.potions++; evt(P, 'potionPrise'); texte(P, j.x, j.y, 1.9, 'Potion', '#ff9d8a'); }
+      else { j.pv = Math.min(j.pvMax, j.pv + 25); evt(P, 'potion'); texte(P, j.x, j.y, 1.9, '+25', '#9be38c'); }
+    } else if (b.k === 'soin') {
+      // Le gigot laissé par un ennemi d'élite : il rend de la vie tout de suite.
+      const n = Math.min(j.pvMax - j.pv, OA.SOIN_GIGOT);
+      j.pv += n; evt(P, 'potion'); texte(P, j.x, j.y, 1.9, '+' + Math.round(n), '#9be38c', true);
+    } else if (b.k === 'objet') {
+      const o = OA.OBJETS[b.id];
+      j.effets[o.effet] = o.duree;
+      evt(P, 'objet', { id: b.id });
+      texte(P, j.x, j.y, 2.3, o.nom, '#ffd27a', true);
+      texte(P, j.x, j.y, 1.8, o.court + ' · ' + o.duree + ' s', '#ffe9b0', true);
+    } else if (b.k === 'arme') {
+      if (!s.armes.includes(b.id)) { s.armes.push(b.id); s.arme = b.id; P.armesTrouvees.push(b.id); }
+      evt(P, 'arme', { id: b.id });
+      texte(P, j.x, j.y, 1.9, OA.ARMES[b.id].nom, '#ffd27a', true);
+    } else if (b.k === 'fin') {
+      P.etat = 'victoire';
+      j.pv = j.pvMax;
+      const r = s.niveaux[P.N.id] || (s.niveaux[P.N.id] = { victoires: 0, meilleurTemps: null });
+      r.victoires++;
+      if (!r.meilleurTemps || P.t < r.meilleurTemps) r.meilleurTemps = P.t;
+      evt(P, 'victoire');
+    }
+  }
+
+  function majButin(P, dt) {
+    const j = P.joueur, N = P.N;
+    for (let i = P.butin.length - 1; i >= 0; i--) {
+      const b = P.butin[i];
+      b.age += dt;
+      if (!b.fixe && (b.z > 0 || b.vz > 0)) {
+        b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= 20 * dt;
+        if (b.z <= 0) { b.z = 0; b.vz = 0; }
+        b.x = borne(b.x, 0.5, N.longueur - 1); b.y = borne(b.y, OA.yMin(N, b.x, 0.5), N.largeur - 0.5);
+        horsMassif(N, b, 0.3);
+      }
+      if (b.age < 0.45 || j.etat === 'mort') continue;
+      const dx = j.x - b.x, dy = j.y - b.y, d = hyp(dx, dy) || 0.001;
+      if (b.k === 'or' && d < 2.4 && b.z === 0) { b.x += (dx / d) * 9 * dt; b.y += (dy / d) * 9 * dt; }
+      if (d < 0.85) { P.butin.splice(i, 1); ramasser(P, b); }
+    }
+  }
+
+  // ---------- Coups du héros ----------
+  function viserAuto(P) {
+    const j = P.joueur, arme = OA.ARMES[P.save.arme];
+    let cible = null, bd = arme.portee + 0.9;
+    for (const e of P.ennemis) {
+      if (e.etat === 'mort' || Math.abs(e.z) > 0.7) continue;
+      const d = hyp(e.x - j.x, e.y - j.y) - e.rayon;
+      if (d < bd) { bd = d; cible = e; }
+    }
+    if (!cible) for (const c of P.coffres) {
+      if (c.ouvert) continue;
+      const d = hyp(c.x - j.x, c.y - j.y) - 0.4;
+      if (d < bd) { bd = d; cible = c; }
+    }
+    if (cible) {
+      const dx = cible.x - j.x, dy = cible.y - j.y, m = hyp(dx, dy);
+      if (m > 0.01) { j.fx = dx / m; j.fy = dy / m; }
+    }
+  }
+
+  function demarrerAttaque(P, n, inp) {
+    const j = P.joueur;
+    if (inp && (inp.mx || inp.my)) { const m = hyp(inp.mx, inp.my); j.fx = inp.mx / m; j.fy = inp.my / m; }
+    viserAuto(P);
+    j.etat = 'attaque'; j.t = 0; j.combo = n; j.tampon = false; j.aFrappe = false;
+    evt(P, 'coup', { n });
+  }
+
+  function blesserEnnemi(P, e, deg, recul, nx, ny, fort) {
+    if (e.etat === 'mort') return;
+    if (e.d.fragile && e.etat === 'etourdi') deg *= e.d.fragile;
+    deg = Math.max(1, Math.round(deg));
+    e.pv -= deg;
+    e.flash = 0.12;
+    texte(P, e.x, e.y, e.boss ? 2.4 : 1.7, String(deg), '#ffe9b0');
+    etincelles(P, e.x, e.y, e.boss ? 1.3 : 0.9, 5, '#ffe2a8');
+    evt(P, 'impact', { boss: e.boss });
+    if (e.pv <= 0) { tuer(P, e, nx, ny); return; }
+    if (e.boss) { e.kx += nx * recul * 0.06; e.ky += ny * recul * 0.06; return; }
+    // Un ennemi qui a lancé son attaque ne s'arrête que sur un coup fort (3e coup, spéciale), sauf en Facile.
+    // Un ennemi lourd ne bronche pas sous les coups simples.
+    if (e.d.lourd && !fort) { e.kx += nx * recul * 0.15; e.ky += ny * recul * 0.15; return; }
+    const lance = e.etat === 'prep' || e.etat === 'frappe';
+    if (lance && !fort && !P.diff.interrompt && !e.d.tireur) { e.kx += nx * recul * 0.3; e.ky += ny * recul * 0.3; return; }
+    e.kx += nx * recul; e.ky += ny * recul;
+    if (e.etat !== 'entre' && e.etat !== 'etourdi') { e.etat = 'touche'; e.t = 0.3; e.jeton = false; e.z = 0; }
+  }
+
+  // Ce qu'il faut ramasser ou franchir, au bout du chemin, pour gagner le niveau.
+  function ouvrirFin(P) {
+    // Le combat du bout du chemin est gagné : la vie revient en entier.
+    const j = P.joueur;
+    if (j.etat !== 'mort' && j.pv < j.pvMax) { texte(P, j.x, j.y, 2.1, 'Vie pleine', '#9be38c', true); j.pv = j.pvMax; evt(P, 'potion'); }
+    P.butin.push({ k: 'fin', id: P.N.fin.objet, x: P.N.longueur - 1.6, y: P.N.largeur / 2, z: 0, vx: 0, vy: 0, vz: 0, age: 0, fixe: true });
+  }
+
+  function tuer(P, e, nx, ny) {
+    e.etat = 'mort'; e.t = 0; e.jeton = false; e.pv = 0; e.z = 0;
+    e.kx = (nx || 0) * 6; e.ky = (ny || 0) * 6;
+    const lieu = { x: borne(e.x, 0.6, P.N.longueur - 1.2), y: 0 };
+    lieu.y = borne(e.y, OA.yMin(P.N, lieu.x, 0.6), P.N.largeur - 0.6);
+    horsMassif(P.N, lieu, 0.4);
+    const bx = lieu.x, by = lieu.y;
+    gainXp(P, e.d.xp);
+    lacherOr(P, bx, by, e.d.or[0] + Math.floor(R() * (e.d.or[1] - e.d.or[0] + 1)));
+    evt(P, 'mortEnnemi', { boss: e.boss });
+    if (e.boss) {
+      P.bossMort = true;
+      P.ralenti = 1.6; P.secousse = 14;
+      for (const o of P.ennemis) if (o !== e && o.etat !== 'mort') { o.etat = 'mort'; o.t = 0; o.jeton = false; o.z = 0; }
+      if (e.d.arme && !P.save.armes.includes(e.d.arme)) lacher(P, bx, by, { k: 'arme', id: e.d.arme });
+      ouvrirFin(P);
+      evt(P, 'bossMort');
+    } else {
+      if (e.d.lourd) lacher(P, bx, by, { k: 'soin' }); // les élites laissent toujours un gigot
+      const r = R();
+      if (r < P.diff.potion) lacher(P, bx, by, { k: 'potion' });
+      else if (r < P.diff.potion + 0.06) lacher(P, bx, by, { k: 'objet', id: ['viande', 'peau', 'herbe'][Math.floor(R() * 3)] });
+    }
+  }
+
+  function frapper(P, n) {
+    const j = P.joueur, arme = OA.ARMES[P.save.arme], c = COUPS[n];
+    const cosA = Math.cos(arme.arc), fort = n === 2 || !!arme.fort;
+    let touche = false;
+    const dansArc = (x, y, r) => {
+      const dx = x - j.x, dy = y - j.y, d = hyp(dx, dy) || 0.001, bord = d - r;
+      if (bord > arme.portee) return null;
+      if (bord > 0.35 && (dx * j.fx + dy * j.fy) / d < cosA) return null;
+      return [dx / d, dy / d];
+    };
+    for (const e of P.ennemis) {
+      if (e.etat === 'mort' || Math.abs(e.z) > 0.7) continue;
+      const n2 = dansArc(e.x, e.y, e.rayon);
+      if (!n2) continue;
+      let deg = degatsJoueur(P) * c.mult;
+      const crit = arme.critique && R() < arme.critique;
+      if (crit) { deg *= 2; texte(P, e.x, e.y, 2.5, 'Critique !', '#ffb347', true); }
+      blesserEnnemi(P, e, deg, c.recul * (arme.recul || 1), n2[0], n2[1], fort);
+      if (e.etat !== 'mort') {
+        if (arme.saigne) { e.saigne = 3; e.dps = arme.saigne; }
+        // Le 3e coup d'une arme qui assomme étourdit (sauf les boss et les colosses).
+        if (n === 2 && arme.assomme && !e.boss && !e.d.lourd && e.etat !== 'entre') { e.etat = 'etourdi'; e.etourdi = 1.1; e.jeton = false; e.z = 0; }
+      }
+      touche = true;
+    }
+    for (const co of P.coffres) if (!co.ouvert && dansArc(co.x, co.y, 0.45)) { ouvrirCoffre(P, co); touche = true; }
+    for (let i = P.projectiles.length - 1; i >= 0; i--) {
+      const p = P.projectiles[i];
+      if (!p.ami && dansArc(p.x, p.y, 0.2)) { P.projectiles.splice(i, 1); etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); touche = true; }
+    }
+    P.effets.push({ type: 'arc', arme: P.save.arme, x: j.x, y: j.y, ang: Math.atan2(j.fy, j.fx), demi: arme.arc, r: arme.portee + 0.3, t: 0, vie: arme.cadence < 0.8 ? 0.1 : 0.16, fort: n === 2 });
+    if (touche) {
+      const lourd = arme.fort ? 1.8 : arme.cadence < 0.8 ? 0.5 : 1;
+      P.gel = (n === 2 ? 0.09 : 0.045) * lourd; P.secousse = Math.max(P.secousse, (n === 2 ? 7 : 3) * lourd);
+    }
+    P.stats.coups++;
+  }
+
+  function frapperSpecial(P) {
+    const j = P.joueur, deg = degatsJoueur(P) * SPECIAL.mult;
+    for (const e of P.ennemis) {
+      if (e.etat === 'mort') continue;
+      const dx = e.x - j.x, dy = e.y - j.y, d = hyp(dx, dy) || 0.001;
+      if (d - e.rayon <= SPECIAL.rayon) blesserEnnemi(P, e, deg, 9, dx / d, dy / d, true);
+    }
+    for (const co of P.coffres) if (!co.ouvert && hyp(co.x - j.x, co.y - j.y) < SPECIAL.rayon) ouvrirCoffre(P, co);
+    for (let i = P.projectiles.length - 1; i >= 0; i--) {
+      const p = P.projectiles[i];
+      if (!p.ami && hyp(p.x - j.x, p.y - j.y) < SPECIAL.rayon) P.projectiles.splice(i, 1);
+    }
+    P.effets.push({ type: 'onde', x: j.x, y: j.y, r0: 0.4, r1: SPECIAL.rayon, t: 0, vie: 0.35, c: '255,236,190' });
+    poussiere(P, j.x, j.y, 14);
+    P.gel = 0.1; P.secousse = 10;
+    evt(P, 'special');
+  }
+
+  // ---------- Dégâts reçus par le héros ----------
+  function blesserJoueur(P, deg, src, e, opts) {
+    const j = P.joueur;
+    if (j.etat === 'mort' || j.invul > 0 || P.etat !== 'jeu') return 'rien';
+    opts = opts || {};
+    let dx = j.x - src.x, dy = j.y - src.y;
+    const m = hyp(dx, dy) || 1;
+    dx /= m; dy /= m;
+    let garde = false;
+    if (j.etat === 'garde') {
+      if (j.tGarde <= FENETRE_PARADE) {
+        P.stats.parades++;
+        P.gel = 0.08; P.secousse = Math.max(P.secousse, 5);
+        texte(P, j.x, j.y, 2, 'PARADE', '#ffffff', true);
+        etincelles(P, j.x - dx * 0.5, j.y - dy * 0.5, 1.1, 9, '#ffffff');
+        if (e && !opts.imparable && e.etat !== 'mort') {
+          e.etat = 'etourdi'; e.etourdi = e.boss ? 1.4 : 1.7; e.jeton = false; e.z = 0;
+          e.kx = -dx * 3; e.ky = -dy * 3;
+        }
+        j.invul = 0.35;
+        evt(P, 'parade');
+        return 'parade';
+      }
+      garde = true;
+      deg *= opts.briseGarde ? 0.5 : 0.25;
+    }
+    deg *= P.diff.degats * (niveau(P) >= 4 ? 0.75 : 1) * (j.effets.peau > 0 ? 0.5 : 1);
+    deg = Math.max(1, Math.round(deg));
+    j.pv -= deg;
+    P.stats.degatsRecus += deg;
+    texte(P, j.x, j.y, 1.9, '-' + deg, garde ? '#c9d4dc' : '#ff6b5a');
+    if (garde) {
+      j.kx += dx * 2; j.ky += dy * 2; j.invul = 0.15;
+      etincelles(P, j.x - dx * 0.4, j.y - dy * 0.4, 1.1, 4, '#c9d4dc');
+      evt(P, 'bloque');
+    } else {
+      const rc = opts.recul || 5;
+      j.kx += dx * rc; j.ky += dy * rc;
+      j.etat = 'touche'; j.t = 0.22; j.invul = 0.7; j.z = 0; j.combo = 0;
+      P.secousse = Math.max(P.secousse, 6);
+      etincelles(P, j.x, j.y, 1, 5, '#ff7a66');
+      evt(P, 'blesse');
+    }
+    if (j.pv <= 0) {
+      j.pv = 0; j.etat = 'mort'; j.t = 0; j.z = 0;
+      P.vies--; P.stats.morts++;
+      P.etat = 'mort'; P.tEtat = 0;
+      evt(P, 'mort', { vies: P.vies });
+    }
+    return garde ? 'bloque' : 'touche';
+  }
+
+  function reprendre(P) {
+    const j = P.joueur;
+    j.x = P.reprise.x; j.y = P.reprise.y; j.z = 0; j.kx = j.ky = 0; j.fx = 1; j.fy = 0;
+    j.pv = j.pvMax; j.etat = 'libre'; j.invul = 2; j.combo = 0;
+    P.ennemis.length = 0; P.projectiles.length = 0;
+    if (P.zone) { P.zone.etat = P.zone.def.boss && P.bossMort ? 'finie' : 'attente'; P.zone.vague = -1; P.zone = null; }
+    P.etat = 'jeu';
+    evt(P, 'reprise');
+  }
+
+  // ---------- Le héros ----------
+  function majJoueur(P, dt, inp) {
+    const j = P.joueur, N = P.N, niv = niveau(P);
+    j.invul = Math.max(0, j.invul - dt);
+    j.cdSpecial = Math.max(0, j.cdSpecial - dt);
+    for (const k in j.effets) j.effets[k] = Math.max(0, j.effets[k] - dt);
+    j.x += j.kx * dt; j.y += j.ky * dt;
+    const fr = Math.exp(-9 * dt);
+    j.kx *= fr; j.ky *= fr;
+    j.bouge = false;
+    if (j.etat === 'mort') { j.t += dt; contraindreJoueur(P); return; }
+
+    if (inp.potion && j.potions > 0 && j.pv < j.pvMax) {
+      j.potions--;
+      j.pv = Math.min(j.pvMax, j.pv + OA.SOIN_POTION);
+      texte(P, j.x, j.y, 1.9, '+' + OA.SOIN_POTION, '#9be38c', true);
+      etincelles(P, j.x, j.y, 1, 8, '#9be38c');
+      evt(P, 'potion');
+    }
+
+    // Changer d'arme : seulement entre deux coups ; une demande faite en plein coup attend qu'il finisse.
+    if (inp.arme) j.changer = inp.arme;
+    if (j.changer && j.etat === 'libre') {
+      const l = Object.keys(OA.ARMES).filter((k) => P.save.armes.includes(k));
+      if (l.length > 1) {
+        const i = l.indexOf(P.save.arme);
+        P.save.arme = l[(i + j.changer + l.length) % l.length];
+        texte(P, j.x, j.y, 2.3, OA.ARMES[P.save.arme].nom, '#f3e6c4', false);
+        evt(P, 'changeArme', { id: P.save.arme });
+      }
+      j.changer = 0;
+    }
+
+    const vit = OA.HEROS.vitesse * (j.effets.vif > 0 ? 1.3 : 1);
+    const mm = hyp(inp.mx, inp.my);
+    const marcher = (f) => {
+      if (!mm) return;
+      const ux = inp.mx / mm, uy = inp.my / mm;
+      j.x += ux * vit * f * dt; j.y += uy * vit * f * dt;
+      j.fx = ux; j.fy = uy;
+      j.marche += vit * f * dt; j.bouge = true;
+    };
+
+    switch (j.etat) {
+      case 'libre':
+        if (inp.attaque) demarrerAttaque(P, 0, inp);
+        else if (inp.special && niv >= 3 && j.cdSpecial <= 0) {
+          j.etat = 'special'; j.t = 0; j.aFrappe = false; j.cdSpecial = P.recharge;
+          j.invul = Math.max(j.invul, SPECIAL.fin + 0.1);
+          evt(P, 'saut');
+        } else if (inp.garde && niv >= 2) { j.etat = 'garde'; j.tGarde = 0; evt(P, 'garde'); }
+        else marcher(1);
+        break;
+      case 'attaque': {
+        const c = COUPS[j.combo], cad = OA.ARMES[P.save.arme].cadence;
+        const tPrep = c.prep * cad, tActif = tPrep + c.actif * cad, tFin = tActif + c.recup * cad;
+        j.t += dt;
+        // La garde peut couper la fin d'un coup : on n'est jamais coincé dans son attaque.
+        if (inp.garde && niv >= 2 && j.aFrappe) { j.etat = 'garde'; j.tGarde = 0; j.combo = 0; evt(P, 'garde'); break; }
+        const pasA = c.pas * (j.combo === 2 && OA.ARMES[P.save.arme].fente ? OA.ARMES[P.save.arme].fente : 1);
+        if (j.t < tActif) { j.x += j.fx * (pasA / tActif) * dt; j.y += j.fy * (pasA / tActif) * dt; }
+        if (!j.aFrappe && j.t >= tPrep) { j.aFrappe = true; frapper(P, j.combo); }
+        if (inp.attaque) j.tampon = true;
+        if (j.t >= tActif + 0.08 && j.tampon && j.combo < 2) demarrerAttaque(P, j.combo + 1, inp);
+        else if (j.t >= tFin) { j.etat = 'libre'; j.combo = 0; if (j.tampon) demarrerAttaque(P, 0, inp); }
+        break;
+      }
+      case 'special':
+        j.t += dt;
+        if (j.t < SPECIAL.saut) { j.z = Math.sin((j.t / SPECIAL.saut) * Math.PI) * 1.3; marcher(0.6); }
+        else {
+          j.z = 0;
+          if (!j.aFrappe) { j.aFrappe = true; frapperSpecial(P); }
+          if (j.t >= SPECIAL.fin) j.etat = 'libre';
+        }
+        break;
+      case 'garde':
+        j.tGarde += dt;
+        if (mm) { j.fx = inp.mx / mm; j.fy = inp.my / mm; }
+        if (inp.attaque) demarrerAttaque(P, 0, inp);
+        else if (!inp.garde && j.tGarde > 0.12) j.etat = 'libre';
+        break;
+      case 'touche':
+        j.t -= dt;
+        if (j.t <= 0) j.etat = 'libre';
+        break;
+    }
+    contraindreJoueur(P);
+
+    for (const f of P.feux) if (!f.allume && j.x >= f.x - 0.6) {
+      f.allume = true;
+      P.reprise = { x: f.x, y: N.largeur / 2 };
+      evt(P, 'feu');
+    }
+    if (P.premiere) for (const c of N.conseils) if (!P.vus[c.id] && j.x >= c.x) {
+      P.vus[c.id] = true;
+      evt(P, 'conseil', { texte: c.texte, tactile: c.tactile });
+    }
+  }
+
+  function contraindreJoueur(P) {
+    const j = P.joueur, N = P.N;
+    let x0 = 0.5, x1 = N.longueur - 0.8;
+    if (P.zone) { x0 = Math.max(x0, P.zone.def.x0); x1 = Math.min(x1, P.zone.def.x1); }
+    j.x = borne(j.x, x0, x1);
+    bloquer(P, j, 0.4, false);
+  }
+
+  // Garde quelque chose (rayon m) hors de la roche : contre une paroi de face, il glisse le long ;
+  // contre le flanc d'une avancée, il est arrêté, et glisse vers le chemin s'il en touche le coin (toujours, pour les ennemis).
+  function bloquer(P, o, m, toujours) {
+    const N = P.N, W = N.largeur;
+    if (o.y > W - m) o.y = W - m;
+    const ym = OA.yMin(N, o.x, m);
+    if (o.y < ym) {
+      const px = o._px === undefined ? o.x : o._px, py = o._py === undefined ? ym : o._py;
+      if (py >= ym) o.y = py;
+      else if (o.y >= OA.yMin(N, px, m)) { if (toujours || ym - o.y < 0.6) o.y = Math.min(W - m, o.y + 0.05); o.x = px; }
+      else if (py >= OA.yMin(N, px, m)) { o.x = px; o.y = py; }
+      else o.y = ym;
+    }
+    horsMassif(N, o, m);
+    o._px = o.x; o._py = o.y;
+  }
+  // Sort quelque chose (rayon m) d'un massif, par le côté le plus proche : on glisse le long de la roche.
+  function horsMassif(N, o, m) {
+    const M = N.massifs;
+    if (!M) return;
+    for (const s of M) {
+      const x0 = s.x0 - m, x1 = s.x1 + m, y0 = s.y0 - m, y1 = s.y1 + m;
+      if (o.x <= x0 || o.x >= x1 || o.y <= y0 || o.y >= y1) continue;
+      const dg = o.x - x0, dd = x1 - o.x, dh = o.y - y0, db = y1 - o.y, mn = Math.min(dg, dd, dh, db);
+      if (mn === dh) o.y = y0; else if (mn === db) o.y = y1; else if (mn === dg) o.x = x0; else o.x = x1;
+    }
+  }
+
+  // ---------- Les ennemis ----------
+  function apparaitre(P, type, sp, zone) {
+    const d = OA.ENNEMIS[type], zd = zone.def, W = P.N.largeur;
+    const e = {
+      id: P.idSuivant++, type, d, zone, boss: !!d.boss, rayon: d.rayon,
+      x: 0, y: 0, z: 0, ex: 0, ey: 0, z0: 0, kx: 0, ky: 0, fx: -1, fy: 0, ax: -1, ay: 0,
+      pv: Math.round(d.pv * P.diff.pv), pvMax: Math.round(d.pv * P.diff.pv),
+      etat: 'entre', t: 0, flash: 0, etourdi: 0, jeton: false, marche: R() * 6,
+      cd: 0.4 + R() * 0.8, sens: R() < 0.5 ? 1 : -1, aTouche: false, nAtt: 0, att: null, parcouru: 0,
+    };
+    const dy = (R() - 0.5) * 0.6;
+    if (sp.de === 'avant') { e.x = zd.x1 + 3 + R() * 2; e.y = sp.y + dy; e.ex = zd.x1 - 1.5 - R() * 2; e.ey = e.y; }
+    else if (sp.de === 'arriere') { e.x = zd.x0 - 3 - R() * 2; e.y = sp.y + dy; e.ex = zd.x0 + 1.5 + R() * 2; e.ey = e.y; }
+    else if (sp.de === 'haut') { const h = OA.bordHaut(P.N, sp.x); e.x = sp.x; e.y = h - 1.3; e.z = 1; e.ex = sp.x; e.ey = h + 1.3; }
+    else if (sp.de === 'bas') { e.x = sp.x; e.y = W + 1.4; e.z = -0.6; e.ex = sp.x; e.ey = W - 1.3; }
+    else if (sp.de === 'fond') { e.x = P.N.longueur + 1.6 + (d.rayon - 1) * 2; e.y = W / 2; e.ex = zd.x1 - 3.5 - (d.rayon - 1) * 2; e.ey = W / 2; }
+    e.ex = borne(e.ex, zd.x0 + 0.5, zd.x1 - 0.5);
+    // Personne n'entre en traversant un massif : on décale la ligne d'entrée au-dessus ou au-dessous.
+    for (const s of P.N.massifs || []) {
+      const m = d.rayon + 0.25;
+      if (Math.max(e.x, e.ex) <= s.x0 - m || Math.min(e.x, e.ex) >= s.x1 + m || e.ey <= s.y0 - m || e.ey >= s.y1 + m) continue;
+      if (sp.de === 'avant' || sp.de === 'arriere') { e.ey = e.ey - s.y0 < s.y1 - e.ey ? s.y0 - m : s.y1 + m; e.y = e.ey; }
+      else if (sp.de === 'haut') e.ey = Math.min(e.ey, s.y0 - m);
+      else if (sp.de === 'bas') e.ey = Math.max(e.ey, s.y1 + m);
+    }
+    e.z0 = e.z;
+    e.d0 = hyp(e.ex - e.x, e.ey - e.y) || 1;
+    P.ennemis.push(e);
+    return e;
+  }
+
+  const viser = (e, dx, dy, dist) => { e.fx = dx / dist; e.fy = dy / dist; };
+  const avancer = (e, nx, ny, v, dt) => { e.x += nx * v * dt; e.y += ny * v * dt; e.marche += v * dt; };
+  function orbiter(e, dx, dy, dist, rayon, v, dt) {
+    const nx = dx / dist, ny = dy / dist, rad = borne(dist - rayon, -1, 1);
+    const mx = nx * rad - ny * e.sens * 0.6, my = ny * rad + nx * e.sens * 0.6;
+    const m = hyp(mx, my) || 1;
+    avancer(e, mx / m, my / m, v, dt);
+  }
+  const jetonsPris = (P) => P.ennemis.reduce((n, e) => n + (e.jeton ? 1 : 0), 0);
+  function prendreJeton(P, e) {
+    if (e.jeton) return true;
+    if (jetonsPris(P) >= P.diff.attaquants) return false;
+    e.jeton = true;
+    return true;
+  }
+
+  // Un ennemi annonce son coup. e.dur : durée de l'annonce. e.forme : la zone rouge dessinée au sol,
+  // { k: 'secteur', r, arc } | { k: 'couloir', lon, larg } | { k: 'cercle', r, x, y }.
+  // fige : part de l'annonce pendant laquelle la visée suit encore le héros. parable : la parade renverse l'attaquant.
+  function annoncer(e, att, dur, forme, dx, dy, dist) {
+    e.att = att; e.etat = 'prep'; e.t = 0; e.dur = dur; e.forme = forme;
+    e.ax = dx / dist; e.ay = dy / dist;
+  }
+  const suivre = (e, dx, dy, dist) => {
+    if (e.forme.fige && e.t < e.dur * e.forme.fige) { e.ax = dx / dist; e.ay = dy / dist; viser(e, dx, dy, dist); return true; }
+    return false;
+  };
+  const finCoup = (e) => { e.etat = 'approche'; e.jeton = false; e.cd = e.d.pause * (0.7 + R() * 0.6); };
+
+  // La charge d'un boss : il fonce tout droit et s'assomme s'il rencontre un bord de l'arène.
+  function foncer(P, e, dt, dist, v, deg, sonne, lonMax) {
+    const j = P.joueur, zd = e.zone.def, W = P.N.largeur, my = e.rayon * 0.9 + 0.1;
+    e.x += e.ax * v * dt; e.y += e.ay * v * dt;
+    e.parcouru += v * dt; e.marche += v * dt;
+    if (!e.aTouche && dist < e.rayon + j.rayon + 0.15) { e.aTouche = true; blesserJoueur(P, deg, e, e, { imparable: true, recul: 11 }); }
+    const mur = e.x <= zd.x0 + 0.8 || e.x >= zd.x1 - 0.3 || e.y <= my || e.y >= W - my;
+    if (mur && e.parcouru > 1.5) {
+      e.etat = 'etourdi'; e.etourdi = sonne; e.nAtt++; e.cd = 0.4;
+      P.secousse = 12;
+      poussiere(P, e.x + e.ax, e.y + e.ay, 12);
+      texte(P, e.x, e.y, 2.6, 'SONNÉ', '#ffffff', true);
+      evt(P, 'choc');
+    } else if (e.parcouru >= lonMax) { e.etat = 'recup'; e.t = 0; }
+  }
+
+  function secouerSol(P, x, y, r, n, force) {
+    P.secousse = Math.max(P.secousse, force);
+    P.effets.push({ type: 'onde', x, y, r0: Math.min(0.8, r * 0.3), r1: r, t: 0, vie: 0.4, c: '255,120,90' });
+    poussiere(P, x, y, n);
+  }
+
+  const IA = {
+    chasseur(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        if (j.etat === 'mort') { orbiter(e, dx, dy, dist, 3.5, d.vitesse * 0.5, dt); return; }
+        const peut = e.jeton || jetonsPris(P) < P.diff.attaquants;
+        if (!peut || e.cd > 0.6) orbiter(e, dx, dy, dist, 2.9, d.vitesse * 0.7, dt);
+        else if (dist - j.rayon > d.portee * 0.72) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else if (e.cd <= 0 && prendreJeton(P, e)) {
+          annoncer(e, 'coup', d.prep, { k: 'secteur', r: d.portee, arc: d.arc, parable: true }, dx, dy, dist);
+          evt(P, 'grogne');
+        }
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        if (e.t >= e.dur) {
+          e.etat = 'frappe'; e.t = 0;
+          evt(P, 'coupEnnemi');
+          if (dist - j.rayon <= d.portee && (dx * e.ax + dy * e.ay) / dist >= Math.cos(d.arc)) blesserJoueur(P, d.degats, e, e);
+        }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        if (e.t >= 0.22) { e.etat = 'recup'; e.t = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    // Le Briseur d'os : lent, lourd. Il abat sa massue sur un cercle devant lui, puis reste un long moment à découvert.
+    briseur(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        if (j.etat === 'mort') { orbiter(e, dx, dy, dist, 3.8, d.vitesse * 0.5, dt); return; }
+        const peut = e.jeton || jetonsPris(P) < P.diff.attaquants;
+        if (!peut || e.cd > 0.6) orbiter(e, dx, dy, dist, 3.3, d.vitesse * 0.7, dt);
+        else if (dist - j.rayon > d.portee + 0.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else if (e.cd <= 0 && prendreJeton(P, e)) {
+          annoncer(e, 'masse', d.prep, { k: 'cercle', r: d.rayonCoup, fige: 0.4, x: e.x, y: e.y }, dx, dy, dist);
+          evt(P, 'grogne');
+        }
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        suivre(e, dx, dy, dist);
+        const f = e.forme;
+        f.x = e.x + e.ax * d.portee; f.y = e.y + e.ay * d.portee;
+        if (e.t >= e.dur) {
+          e.etat = 'frappe'; e.t = 0;
+          secouerSol(P, f.x, f.y, d.rayonCoup, 8, 7);
+          evt(P, 'masse');
+          if (hyp(j.x - f.x, j.y - f.y) <= d.rayonCoup + 0.2) blesserJoueur(P, d.degats, e, e, { briseGarde: true, recul: 8 });
+        }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        if (e.t >= 0.25) { e.etat = 'recup'; e.t = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    loup(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        if (j.etat === 'mort') { orbiter(e, dx, dy, dist, 4, d.vitesse * 0.5, dt); return; }
+        if (dist > 3.8) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else if (e.cd <= 0 && dist > 1.2 && prendreJeton(P, e)) {
+          annoncer(e, 'bond', d.prep, { k: 'couloir', lon: 3.4, larg: 0.7, fige: 0.5 }, dx, dy, dist);
+          evt(P, 'grogne');
+        } else orbiter(e, dx, dy, dist, 2.8, d.vitesse * 0.75, dt);
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        suivre(e, dx, dy, dist);
+        if (e.t >= e.dur) { e.etat = 'frappe'; e.t = 0; e.aTouche = false; }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        e.x += e.ax * 9.5 * dt; e.y += e.ay * 9.5 * dt;
+        e.z = Math.sin(Math.min(1, e.t / 0.34) * Math.PI) * 0.5;
+        if (!e.aTouche && dist < e.rayon + j.rayon + 0.15) { e.aTouche = true; blesserJoueur(P, d.degats, e, e); }
+        if (e.t >= 0.34 && e.etat === 'frappe') { e.etat = 'recup'; e.t = 0; e.z = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    lanceur(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        if (j.etat === 'mort') return;
+        if (e.cd <= 0 && dist > 2.6 && dist < 9.5 && prendreJeton(P, e)) annoncer(e, 'tir', d.prep, { k: 'couloir', lon: 11, larg: 0.22, fige: 0.75 }, dx, dy, dist);
+        else if (dist < 3.4) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
+        else if (dist > 7.5) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else orbiter(e, dx, dy, dist, 6, d.vitesse * 0.5, dt);
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        suivre(e, dx, dy, dist);
+        if (e.t >= e.dur) {
+          e.etat = 'frappe'; e.t = 0;
+          P.projectiles.push({ x: e.x + e.ax * 0.5, y: e.y + e.ay * 0.5, z: 1, vx: e.ax * 11, vy: e.ay * 11, t: 0, vie: 1.3, degats: d.degats, ami: false, src: e, pierre: !!d.pierre });
+          evt(P, 'lancer');
+        }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        if (e.t >= 0.2) { e.etat = 'recup'; e.t = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    // Le Porte-braise : il se tient à distance et lance un tison qui retombe là où se tenait le héros.
+    braise(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        if (j.etat === 'mort') return;
+        if (e.cd <= 0 && dist > 2.4 && dist < 8.5 && prendreJeton(P, e)) {
+          annoncer(e, 'tison', d.prep, { k: 'cercle', r: d.rayonCoup, x: j.x, y: j.y, fige: 0.55 }, dx, dy, dist);
+        } else if (dist < 3.2) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
+        else if (dist > 7) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else orbiter(e, dx, dy, dist, 5.5, d.vitesse * 0.5, dt);
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        const f = e.forme;
+        if (suivre(e, dx, dy, dist)) { f.x = j.x; f.y = j.y; }
+        if (e.t >= e.dur) {
+          e.etat = 'frappe'; e.t = 0;
+          secouerSol(P, f.x, f.y, d.rayonCoup, 6, 5);
+          etincelles(P, f.x, f.y, 0.3, 12, '#ffb14a');
+          evt(P, 'tison');
+          if (hyp(j.x - f.x, j.y - f.y) <= d.rayonCoup + 0.15) blesserJoueur(P, d.degats, { x: f.x, y: f.y }, null, { recul: 6 });
+        }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        if (e.t >= 0.2) { e.etat = 'recup'; e.t = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    ours(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche':
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 9; evt(P, 'rugit'); break; }
+          if (!e.renfort && e.pv < e.pvMax * 0.5) {
+            e.renfort = true; e.etat = 'rugit'; e.t = 0; P.secousse = 9;
+            apparaitre(P, 'loup', { de: 'haut', x: borne(e.x - 2, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            apparaitre(P, 'loup', { de: 'bas', x: borne(e.x + 2, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            evt(P, 'rugit'); evt(P, 'renfort', { texte: 'Slip Lip appelle la meute.' });
+            break;
+          }
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            let att = null;
+            if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist < 4.5) att = 'ecrase';
+            else if (dist > 4.5 || e.nAtt % 4 === 3) att = 'charge';
+            else if (dist < 3.0) att = 'patte';
+            if (att) {
+              const forme = att === 'patte' ? { k: 'secteur', r: OURS.porteePatte, arc: OURS.arcPatte, parable: true }
+                : att === 'ecrase' ? { k: 'cercle', r: OURS.rayonEcrase }
+                  : { k: 'couloir', lon: 11, larg: 3.0, fige: 0.6 };
+              annoncer(e, att, PREP_OURS[att], forme, dx, dy, dist);
+              evt(P, att === 'charge' ? 'rugit' : 'grogne');
+              break;
+            }
+          }
+          if (dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.1) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            if (e.att === 'patte') {
+              e.etat = 'frappe'; e.t = 0;
+              evt(P, 'coupEnnemi');
+              if (dist - j.rayon <= OURS.porteePatte && (dx * e.ax + dy * e.ay) / dist >= Math.cos(OURS.arcPatte)) blesserJoueur(P, d.degats, e, e, { recul: 8 });
+            } else if (e.att === 'ecrase') {
+              e.etat = 'frappe'; e.t = 0;
+              secouerSol(P, e.x, e.y, OURS.rayonEcrase, 16, 12);
+              evt(P, 'ecrase');
+              if (dist - j.rayon <= OURS.rayonEcrase) blesserJoueur(P, 26, e, e, { imparable: true, recul: 9 });
+            } else { e.etat = 'charge'; e.t = 0; e.parcouru = 0; e.aTouche = false; }
+          }
+          break;
+        case 'charge':
+          foncer(P, e, dt, dist, OURS.vitesseCharge, 28, 1.8, 11);
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.28) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; e.nAtt++; }
+          break;
+      }
+    },
+
+    // Vieux-Père : défenses (devant lui), charge, rocher lancé de loin, piétinement sous la moitié de sa vie.
+    // À 75 %, 50 % et 25 %, il barrit et fait accourir des adversaires qui se battent chacun à leur façon.
+    mammouth(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 10; evt(P, 'barrit'); break; }
+          const appels = P.N.appels || [];
+          e.nAppels = e.nAppels || 0;
+          if (e.nAppels < appels.length && e.pv < e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) {
+            const ap = appels[e.nAppels++];
+            for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            e.etat = 'rugit'; e.t = 0; P.secousse = 10;
+            evt(P, 'barrit'); evt(P, 'renfort', { texte: ap.texte });
+            break;
+          }
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            let att = null;
+            if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist < 5.2) att = 'pietine';
+            else if (dist > 6 && e.nAtt % 2 === 0) att = 'roc';
+            else if (dist > 5.2 || e.nAtt % 4 === 3) att = 'charge';
+            else if (dist < 4.4) att = 'defenses';
+            if (att) {
+              const forme = att === 'defenses' ? { k: 'secteur', r: MAMMOUTH.porteeDef, arc: MAMMOUTH.arcDef, parable: true }
+                : att === 'pietine' ? { k: 'cercle', r: MAMMOUTH.rayonPietine }
+                  : att === 'roc' ? { k: 'cercle', r: MAMMOUTH.rayonRoc, x: j.x, y: j.y, fige: 0.5 }
+                    : { k: 'couloir', lon: 14, larg: 3.9, fige: 0.55 };
+              annoncer(e, att, PREP_MAMMOUTH[att], forme, dx, dy, dist);
+              evt(P, att === 'charge' ? 'barrit' : 'grogne');
+              break;
+            }
+          }
+          if (dist > 3.1) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.2) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'prep': {
+          e.t += dt;
+          const f = e.forme;
+          if (suivre(e, dx, dy, dist) && e.att === 'roc') { f.x = j.x; f.y = j.y; }
+          if (e.t >= e.dur) {
+            if (e.att === 'defenses') {
+              e.etat = 'frappe'; e.t = 0;
+              evt(P, 'coupEnnemi');
+              if (dist - j.rayon <= MAMMOUTH.porteeDef && (dx * e.ax + dy * e.ay) / dist >= Math.cos(MAMMOUTH.arcDef)) blesserJoueur(P, d.degats, e, e, { recul: 10 });
+            } else if (e.att === 'pietine') {
+              e.etat = 'frappe'; e.t = 0;
+              secouerSol(P, e.x, e.y, MAMMOUTH.rayonPietine, 18, 13);
+              evt(P, 'ecrase');
+              if (dist - j.rayon <= MAMMOUTH.rayonPietine) blesserJoueur(P, 26, e, e, { imparable: true, recul: 9 });
+            } else if (e.att === 'roc') {
+              e.etat = 'frappe'; e.t = 0;
+              secouerSol(P, f.x, f.y, MAMMOUTH.rayonRoc, 10, 9);
+              evt(P, 'choc');
+              if (hyp(j.x - f.x, j.y - f.y) <= MAMMOUTH.rayonRoc + 0.15) blesserJoueur(P, 20, { x: f.x, y: f.y }, null, { recul: 7 });
+            } else { e.etat = 'charge'; e.t = 0; e.parcouru = 0; e.aTouche = false; }
+          }
+          break;
+        }
+        case 'charge':
+          foncer(P, e, dt, dist, MAMMOUTH.vitesseCharge, 30, 2.2, 14);
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; e.nAtt++; }
+          break;
+      }
+    },
+  };
+
+  function majEnnemi(P, e, dt) {
+    const j = P.joueur, d = e.d, W = P.N.largeur;
+    e.flash = Math.max(0, e.flash - dt);
+    e.cd -= dt;
+    e.x += e.kx * dt; e.y += e.ky * dt;
+    const fr = Math.exp(-8 * dt);
+    e.kx *= fr; e.ky *= fr;
+    if (e.etat === 'mort') { e.t += dt; return; }
+    const dx = j.x - e.x, dy = j.y - e.y, dist = hyp(dx, dy) || 0.001;
+    if (e.etat === 'entre') {
+      const tx = e.ex - e.x, ty = e.ey - e.y, m = hyp(tx, ty);
+      const v = d.vitesse * 1.5;
+      if (m < 0.15) { e.etat = 'approche'; e.z = 0; }
+      else {
+        avancer(e, tx / m, ty / m, Math.min(v, m / dt), dt);
+        e.fx = tx / m; e.fy = ty / m;
+        e.z = e.z0 * Math.min(1, m / e.d0) + (e.z0 ? Math.sin(Math.min(1, m / e.d0) * Math.PI) * 0.5 : 0);
+      }
+      return;
+    }
+    if (e.etat === 'touche') { e.t -= dt; if (e.t <= 0) { e.etat = 'approche'; e.cd = Math.max(e.cd, 0.25); } }
+    else if (e.etat === 'etourdi') { e.etourdi -= dt; if (e.etourdi <= 0) { e.etat = 'approche'; e.cd = Math.max(e.cd, 0.4); } }
+    else {
+      // Un massif sépare l'ennemi du héros : il le contourne avant de reprendre le combat.
+      const w = e.etat === 'approche' && !e.boss && j.etat !== 'mort' ? OA.detour(P.N, e.x, e.y, j.x, j.y, 0.37) : null;
+      if (w) { const wx = w[0] - e.x, wy = w[1] - e.y, wm = hyp(wx, wy) || 1; viser(e, wx, wy, wm); avancer(e, wx / wm, wy / wm, d.vitesse, dt); }
+      else IA[d.ia || e.type](P, e, dt, dx, dy, dist);
+    }
+    if (e.etat === 'mort') return;
+    // Rester dans l'arène.
+    const zd = e.zone.def, my = e.boss ? e.rayon * 0.9 : 0.35;
+    e.x = borne(e.x, zd.x0 - 0.5, zd.x1 + 0.8);
+    if (e.y < OA.yMin(P.N, e.x, my) || e.y > W - my) e.sens = -e.sens;
+    bloquer(P, e, my, true);
+  }
+
+  function separer(P) {
+    const j = P.joueur, es = P.ennemis;
+    for (let a = 0; a < es.length; a++) {
+      const e = es[a];
+      if (e.etat === 'mort' || e.etat === 'entre') continue;
+      for (let b = a + 1; b < es.length; b++) {
+        const o = es[b];
+        if (o.etat === 'mort' || o.etat === 'entre') continue;
+        const dx = o.x - e.x, dy = o.y - e.y, d = hyp(dx, dy) || 0.001, min = e.rayon + o.rayon;
+        if (d < min) {
+          const p = (min - d) / 2, pe = o.boss ? 2 : e.boss ? 0 : 1, po = 2 - pe;
+          e.x -= (dx / d) * p * pe; e.y -= (dy / d) * p * pe;
+          o.x += (dx / d) * p * po; o.y += (dy / d) * p * po;
+        }
+      }
+      if (j.etat === 'mort' || j.z > 0.3 || e.etat === 'charge' || ((e.d.ia || e.type) === 'loup' && e.etat === 'frappe')) continue;
+      const dx = j.x - e.x, dy = j.y - e.y, d = hyp(dx, dy) || 0.001, min = e.rayon + j.rayon;
+      if (d < min) {
+        const p = min - d, pj = e.boss ? 1 : 0.35;
+        j.x += (dx / d) * p * pj; j.y += (dy / d) * p * pj;
+        e.x -= (dx / d) * p * (1 - pj); e.y -= (dy / d) * p * (1 - pj);
+      }
+    }
+    contraindreJoueur(P);
+  }
+
+  function majProjectiles(P, dt) {
+    const j = P.joueur, W = P.N.largeur;
+    for (let i = P.projectiles.length - 1; i >= 0; i--) {
+      const p = P.projectiles[i];
+      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      let fini = p.t >= p.vie || p.y < -1 || p.y > W + 1;
+      if (!fini && OA.dansMassif(P.N, p.x, p.y, 0)) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
+      if (!fini && !p.ami && hyp(p.x - j.x, p.y - j.y) < 0.6 && j.z < 0.6) {
+        const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null);
+        if (r === 'parade') { p.ami = true; p.vx *= -1.2; p.vy *= -1.2; p.t = 0; }
+        else if (r !== 'rien') fini = true;
+      } else if (!fini && p.ami) {
+        for (const e of P.ennemis) {
+          if (e.etat === 'mort') continue;
+          if (hyp(p.x - e.x, p.y - e.y) < e.rayon + 0.35) {
+            const m = hyp(p.vx, p.vy) || 1;
+            blesserEnnemi(P, e, 22, 5, p.vx / m, p.vy / m, true);
+            fini = true;
+            break;
+          }
+        }
+      }
+      if (fini) P.projectiles.splice(i, 1);
+    }
+  }
+
+  function majZones(P, dt) {
+    const j = P.joueur;
+    if (!P.zone) {
+      for (const z of P.zones) if (z.etat === 'attente' && j.x >= z.def.x) {
+        z.etat = 'active'; z.vague = -1; z.attente = 0;
+        P.zone = z;
+        evt(P, 'zone', { boss: !!z.def.boss });
+        break;
+      }
+    }
+    const z = P.zone;
+    if (!z || P.etat !== 'jeu') return;
+    if (P.ennemis.some((e) => e.etat !== 'mort')) return;
+    if (z.vague + 1 < z.def.vagues.length) {
+      z.attente -= dt;
+      if (z.attente <= 0) {
+        z.vague++;
+        z.attente = 0.7;
+        for (const sp of z.def.vagues[z.vague]) apparaitre(P, sp.t, sp, z);
+        if (z.def.boss) evt(P, 'boss');
+      }
+    } else {
+      z.etat = 'finie';
+      P.zone = null;
+      // Un niveau sans boss se gagne en vidant sa dernière zone.
+      const derniere = !z.def.boss && z === P.zones[P.zones.length - 1];
+      if (derniere) ouvrirFin(P);
+      evt(P, 'zoneFinie', { boss: !!z.def.boss, fin: derniere });
+    }
+  }
+
+  function majEffets(P, dt) {
+    for (let i = P.effets.length - 1; i >= 0; i--) {
+      const f = P.effets[i];
+      f.t += dt;
+      if (f.type === 'part') {
+        f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt;
+        f.vz -= (f.doux ? 2 : 14) * dt;
+        if (f.z < 0) f.z = 0;
+      }
+      if (f.t >= f.vie) P.effets.splice(i, 1);
+    }
+    for (let i = P.textes.length - 1; i >= 0; i--) {
+      const t = P.textes[i];
+      t.t += dt;
+      if (t.t >= t.vie) P.textes.splice(i, 1);
+    }
+  }
+
+  // Une image de jeu. inp : { mx, my, attaque, special, garde, potion }.
+  function maj(P, dtReel, inp) {
+    if (P.etat !== 'jeu' && P.etat !== 'mort') return;
+    P.secousse = Math.max(0, P.secousse - dtReel * 30);
+    if (P.gel > 0) { P.gel -= dtReel; majEffets(P, dtReel * 0.3); return; }
+    let dt = dtReel;
+    if (P.ralenti > 0) { P.ralenti -= dtReel; dt *= 0.4; }
+    if (P.etat === 'jeu') P.t += dt;
+    majJoueur(P, dt, inp);
+    if (P.etat === 'victoire') return;
+    majZones(P, dt);
+    for (const e of P.ennemis) {
+      // Les plaies des lames de silex saignent.
+      if (e.saigne > 0 && e.etat !== 'mort') {
+        e.saigne -= dt; e.pv -= e.dps * dt; e.tSang = (e.tSang || 0) - dt;
+        if (e.tSang <= 0) { e.tSang = 0.35; P.effets.push({ type: 'part', x: e.x, y: e.y, z: 0.9 + R() * 0.5, vx: 0, vy: 0, vz: -1, t: 0, vie: 0.5, taille: 2.2, c: '#a8221a' }); }
+        if (e.pv <= 0) tuer(P, e, 0, 0);
+      }
+      majEnnemi(P, e, dt);
+    }
+    separer(P);
+    for (let i = P.ennemis.length - 1; i >= 0; i--) {
+      const e = P.ennemis[i];
+      if (e.etat === 'mort' && e.t > (e.boss ? 2.2 : 0.8)) P.ennemis.splice(i, 1);
+    }
+    majProjectiles(P, dt);
+    majButin(P, dt);
+    majEffets(P, dt);
+    if (P.etat === 'mort') {
+      P.tEtat += dt;
+      if (P.tEtat >= 1.9) {
+        if (P.vies > 0) reprendre(P);
+        else { P.etat = 'gameover'; evt(P, 'gameover'); }
+      }
+    }
+  }
+
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE };
+})(globalThis.OA);

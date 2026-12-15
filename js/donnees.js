@@ -1,0 +1,527 @@
+'use strict';
+// Toutes les règles chiffrées du jeu : c'est ici qu'on règle l'équilibrage.
+globalThis.OA = globalThis.OA || {};
+(function (OA) {
+  OA.TITRE = 'Walk of Ages';
+
+  // Expérience : 1000 points = niveau 5 = personnage suivant débloqué.
+  OA.SEUILS_XP = [0, 75, 225, 550, 1000];
+
+  // Un héros par époque. Chacun repart de zéro : expérience, or, armes, améliorations.
+  // OA.HEROS désigne toujours celui qui est en jeu.
+  OA.PERSOS = {
+    cro: { id: 'cro', nom: 'Dominique', titre: 'chasseur du clan de la Rivière', pv: 100, vitesse: 4.6, arme: 'massue',
+      acte: 'Acte I — Préhistoire', special: 'Le Coup de tonnerre', parure: 'Peintures de guerre', coffre: 'ballot' },
+    rome: { id: 'rome', nom: 'Lucius', titre: 'légionnaire de Rome', pv: 100, vitesse: 4.6, arme: 'glaive',
+      acte: 'Acte II — Antiquité', special: 'Le Choc du bouclier', parure: 'Couleurs de la tunique', coffre: 'amphore' },
+  };
+  OA.HEROS = OA.PERSOS.cro;
+
+  OA.CAPACITES = [
+    { niveau: 1, nom: 'Attaque simple', texte: 'Enchaîne jusqu’à trois coups.' },
+    { niveau: 2, nom: 'Parade', texte: 'Tiens la garde pour encaisser. Levée juste avant le coup, elle renverse l’adversaire.' },
+    { niveau: 3, nom: 'Attaque spéciale', texte: 'Un bond qui frappe tout autour de toi.' },
+    { niveau: 4, nom: 'Résistance', texte: 'Tu subis un quart de dégâts en moins.' },
+    { niveau: 5, nom: 'Dégâts', texte: 'Tes coups frappent un tiers plus fort.' },
+  ];
+
+  // interrompt : si vrai, n'importe quel coup coupe l'attaque d'un ennemi ; sinon seul le 3e coup ou l'attaque spéciale le fait.
+  OA.DIFFICULTES = {
+    facile: { nom: 'Facile', vies: 5, degats: 0.6, pv: 0.8, attaquants: 1, potions: 2, potion: 0.1, interrompt: true,
+      texte: 'Cinq vies. Les ennemis frappent moins fort, un seul à la fois, et tes coups interrompent presque toutes leurs attaques.' },
+    normal: { nom: 'Normal', vies: 3, degats: 1, pv: 1, attaquants: 2, potions: 1, potion: 0.06, interrompt: false,
+      texte: 'Trois vies. Deux ennemis peuvent t’attaquer en même temps. Une attaque lancée ne s’arrête qu’au troisième coup de ton enchaînement.' },
+    difficile: { nom: 'Difficile', vies: 3, degats: 1.35, pv: 1.25, attaquants: 3, potions: 1, potion: 0.04, interrompt: false,
+      texte: 'Trois vies. Les ennemis sont plus solides, frappent plus fort et attaquent à trois.' },
+  };
+
+  // portee : en cases. arc : demi-angle du coup, en radians. cadence : plus c'est grand, plus c'est lent.
+  // Chaque arme a son caractère : recul (multiplie le recul), fort (chaque coup interrompt et fait plier les lourds),
+  // assomme (le 3e coup étourdit), critique (chance de dégâts doublés), saigne (dégâts par seconde pendant 3 s), fente (pas en avant).
+  OA.ARMES = {
+    massue: { nom: 'Massue de chêne', degats: 10, portee: 1.4, arc: 1.3, cadence: 1, recul: 1.5, assomme: true,
+      texte: 'Balaie large et repousse. Le 3e coup assomme.' },
+    lance: { nom: 'Lance à pointe de silex', degats: 12, portee: 2.5, arc: 0.5, cadence: 0.95, recul: 1.2, fente: 2.4,
+      texte: 'Très longue portée, en ligne droite : tiens-les à distance. Le 3e coup est une fente.', origine: 'Dans un ballot de la vallée gelée' },
+    hache: { nom: 'Hache de pierre', degats: 19, portee: 1.3, arc: 1.15, cadence: 1.4, recul: 2, fort: true,
+      texte: 'Lente mais terrible : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Slip Lip, l’ours des cavernes' },
+    silex: { nom: 'Lames de silex', degats: 6, portee: 1.15, arc: 1.0, cadence: 0.55, recul: 0.5, critique: 0.25, saigne: 4,
+      texte: 'Une pluie de coups : les plaies saignent, un coup sur quatre est critique.', origine: 'Dans un ballot de la steppe des géants' },
+    epieu: { nom: 'Épieu d’ivoire', degats: 15, portee: 2.3, arc: 0.6, cadence: 1.12, recul: 1.7, assomme: true, fente: 1.8,
+      texte: 'L’allonge de la lance, la force de la hache : le 3e coup, une fente, assomme.', origine: 'Sur Vieux-Père, le mammouth' },
+    // Les armes du légionnaire (heros : à qui elles appartiennent ; sans rien, c'est Dominique).
+    glaive: { heros: 'rome', nom: 'Glaive', degats: 9, portee: 1.3, arc: 1.1, cadence: 0.8, recul: 1, critique: 0.15,
+      texte: 'Court et vif : il frappe vite, et un coup sur sept est critique.' },
+    pilum: { heros: 'rome', nom: 'Pilum', degats: 13, portee: 2.5, arc: 0.45, cadence: 1, recul: 1.3, fente: 2.2,
+      texte: 'Le javelot lourd des légions : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans une amphore de la forêt des Boïens' },
+  };
+
+
+  // Ce que l'or achète au camp, entre deux niveaux. Chaque rang se paie, et reste acquis.
+  OA.AMELIORATIONS = {
+    vigueur: { nom: 'Vigueur', pas: 15, prix: [60, 130, 220], texte: '+15 points de vie par rang.' },
+    force: { nom: 'Force', pas: 0.08, prix: [80, 160, 260], texte: '+8 % de dégâts par rang.' },
+    outre: { nom: 'Outre', pas: 1, prix: [70, 150], texte: 'Une potion de plus au départ de chaque niveau, par rang.' },
+    souffle: { nom: 'Souffle', pas: 1, prix: [90, 180], texte: 'L’attaque spéciale se recharge une seconde plus vite, par rang.' },
+  };
+
+  // Personnalisation achetée avec l'or.
+  OA.PEINTURES = {
+    ocre: { nom: 'Ocre rouge', prix: 0, couleur: '#b5492c' },
+    craie: { nom: 'Blanc de craie', prix: 40, couleur: '#ece6d6' },
+    guede: { nom: 'Bleu de guède', prix: 80, couleur: '#3f6f9f' },
+    charbon: { nom: 'Noir de charbon', prix: 120, couleur: '#1e1c1b' },
+  };
+
+  // Objets : des bonus temporaires.
+  OA.OBJETS = {
+    viande: { nom: 'Viande séchée', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Viande séchée : tes coups frappent moitié plus fort pendant 20 secondes.' },
+    peau: { nom: 'Peau d’ours', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Peau d’ours : jetée sur tes épaules, elle divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    herbe: { nom: 'Herbe vive', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Herbe vive : tu cours un tiers plus vite pendant 20 secondes.' },
+  };
+  OA.NOMS_EFFETS = { force: 'Viande : force', peau: 'Peau d’ours : protection', vif: 'Herbe : vitesse' };
+  OA.SOIN_POTION = 45;
+  OA.SOIN_GIGOT = 30;
+
+  // Le bord haut du chemin. Il vaut 0 d'ordinaire. Il est négatif dans un recoin creusé dans la falaise (souvent un coffre au fond)
+  // et positif là où la roche avance sur le chemin et le fait serpenter. Chaque relief : { x0, x1, h }, au moins 3 cases de large.
+  OA.bordHaut = (N, x) => { const r = N.reliefs; if (r) for (const s of r) if (x >= s.x0 && x < s.x1) return s.h; return 0; };
+  // Le plus petit y permis à quelque chose de rayon m posé en x.
+  OA.yMin = (N, x, m) => Math.max(OA.bordHaut(N, x - m), OA.bordHaut(N, x), OA.bordHaut(N, x + m)) + m; // le gigot laissé par un Briseur d'os
+  OA.POTIONS_MAX = 4;
+
+  // Les massifs : des blocs de roche posés au milieu du chemin ({ x0, x1, y0, y1 }, en cases entières). On passe au-dessus ou au-dessous :
+  // le chemin se divise, les tirs s'y brisent, et les ennemis les contournent.
+  OA.dansMassif = (N, x, y, m) => { const M = N.massifs; if (M) for (const s of M) if (x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < s.y1 + m) return s; return null; };
+  // Le segment a-b traverse-t-il le rectangle ?
+  function coupe(ax, ay, bx, by, x0, x1, y0, y1) {
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      const r = q / p;
+      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    return t0 < t1;
+  }
+  // Pour aller de a vers b sans traverser un massif : renvoie le point à viser d'abord (un coin du massif), ou null si la voie est libre.
+  OA.detour = (N, ax, ay, bx, by, m) => {
+    const M = N.massifs;
+    if (!M) return null;
+    const d = (px, py, qx, qy) => Math.hypot(px - qx, py - qy);
+    for (const s of M) {
+      const x0 = s.x0 - m, x1 = s.x1 + m, y0 = s.y0 - m, y1 = s.y1 + m, e = 0.2;
+      if (!coupe(ax, ay, bx, by, x0, x1, y0, y1)) continue;
+      const libre = (px, py, qx, qy) => !coupe(px, py, qx, qy, x0, x1, y0, y1);
+      if (bx > x0 && bx < x1 && by > y0 && by < y1) {
+        // Le but est dans la roche : on vise le bord le plus proche de lui.
+        const dg = bx - x0, dd = x1 - bx, dh = by - y0, db = y1 - by, mn = Math.min(dg, dd, dh, db);
+        if (mn === dh) by = y0 - e; else if (mn === db) by = y1 + e; else if (mn === dg) bx = x0 - e; else bx = x1 + e;
+        if (libre(ax, ay, bx, by)) return [bx, by];
+      }
+      // On passe par les coins du massif : le premier coin du plus court chemin.
+      const C = [[x0 - e, y0 - e], [x1 + e, y0 - e], [x1 + e, y1 + e], [x0 - e, y1 + e]];
+      let choix = null, mieux = 1e9;
+      // Ce qu'il reste à parcourir depuis chaque coin : en ligne droite si le but est en vue, sinon par un coin voisin.
+      const reste = C.map((c, i) => {
+        if (libre(c[0], c[1], bx, by)) return d(c[0], c[1], bx, by);
+        let r = 1e6;
+        for (const k of [(i + 1) % 4, (i + 3) % 4]) { const c2 = C[k]; if (libre(c2[0], c2[1], bx, by)) r = Math.min(r, d(c[0], c[1], c2[0], c2[1]) + d(c2[0], c2[1], bx, by)); }
+        return r;
+      });
+      // Arrivé sur un coin, on continue vers le suivant sans remettre le trajet en question (sinon on hésite sur place).
+      const ici = C.findIndex((c) => d(ax, ay, c[0], c[1]) < 0.08);
+      if (ici >= 0) {
+        for (const k of [(ici + 1) % 4, (ici + 3) % 4]) { const t = d(C[ici][0], C[ici][1], C[k][0], C[k][1]) + reste[k]; if (t < mieux) { mieux = t; choix = C[k]; } }
+        return choix;
+      }
+      for (let i = 0; i < 4; i++) {
+        const c = C[i], da = d(ax, ay, c[0], c[1]);
+        if (!libre(ax, ay, c[0], c[1])) continue;
+        if (da + reste[i] < mieux) { mieux = da + reste[i]; choix = c; }
+      }
+      if (choix) return choix;
+      // Collé contre la roche : on s'en écarte par le coin le plus proche.
+      for (const c of C) { const da = d(ax, ay, c[0], c[1]); if (da >= 0.08 && da < mieux) { mieux = da; choix = c; } }
+      return choix;
+    }
+    return null;
+  };
+
+  // xp : calculé pour qu'une traversée des quatre niveaux rapporte environ 270 XP, soit le niveau 5 en un peu moins de quatre traversées.
+  OA.ENNEMIS = {
+    loup: { nom: 'Loup', pv: 22, vitesse: 3.7, degats: 8, xp: 1, or: [0, 2], rayon: 0.36,
+      prep: 0.55, recup: 0.75, pause: 1.3 },
+    chasseur: { nom: 'Chasseur de la Dent', pv: 55, vitesse: 2.2, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.7, recup: 0.7, pause: 0.9, portee: 1.7, arc: 0.95 },
+    // tireur : n'importe quel coup interrompt son tir.
+    lanceur: { nom: 'Lanceur de sagaies', pv: 30, vitesse: 2.1, degats: 10, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 0.9, recup: 0.6, pause: 2.2, tireur: true },
+    // Le Porte-braise lance un tison qui retombe là où se tient le héros : un cercle à quitter, pas une ligne.
+    braise: { nom: 'Porte-braise', pv: 36, vitesse: 2.0, degats: 14, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.15, recup: 0.8, pause: 2.6, rayonCoup: 1.25, tireur: true },
+    // lourd : les coups simples ne le font ni reculer ni broncher ; seuls le 3e coup, la spéciale et la parade l'arrêtent.
+    briseur: { nom: 'Briseur d’os', pv: 120, vitesse: 1.7, degats: 20, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.45, lourd: true },
+    ours: { nom: 'Slip Lip, l’ours des cavernes', boss: true, pv: 900, vitesse: 1.9, degats: 22, xp: 15, or: [35, 35], rayon: 1.0,
+      recup: 0.9, arme: 'hache' },
+    // fragile : dégâts multipliés quand il est sonné.
+    mammouth: { nom: 'Vieux-Père, le mammouth', boss: true, pv: 1500, vitesse: 1.7, degats: 24, xp: 25, or: [60, 60], rayon: 1.45,
+      recup: 0.9, arme: 'epieu', fragile: 1.5 },
+    // Acte II. ia : la façon de se battre, reprise d'un ennemi du premier acte.
+    molosse: { nom: 'Molosse de guerre', ia: 'loup', pv: 26, vitesse: 3.6, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
+      prep: 0.55, recup: 0.75, pause: 1.3 },
+    gaulois: { nom: 'Guerrier boïen', ia: 'chasseur', pv: 60, vitesse: 2.3, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.7, recup: 0.7, pause: 0.9, portee: 1.8, arc: 0.95 },
+    frondeur: { nom: 'Frondeur', ia: 'lanceur', pv: 30, vitesse: 2.2, degats: 9, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 0.85, recup: 0.6, pause: 2.1, tireur: true, pierre: true },
+    gesate: { nom: 'Gésate', ia: 'briseur', pv: 125, vitesse: 1.8, degats: 20, xp: 3, or: [3, 7], rayon: 0.5,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.45, lourd: true },
+  };
+
+  // La frise des personnages, dans l'ordre où on les débloque.
+  OA.FRISE = [
+    { epoque: 'Préhistoire', nom: 'Chasseur de Cro-Magnon' },
+    { epoque: 'Antiquité', nom: 'Guerrier gréco-romain' },
+    { epoque: 'Haut Moyen Âge', nom: 'Cavalier léger' },
+    { epoque: 'Moyen Âge', nom: 'Fantassin lourd' },
+    { epoque: 'Renaissance', nom: 'Conquistador' },
+    { epoque: 'Grand Siècle', nom: 'Mousquetaire' },
+    { epoque: 'Empire', nom: 'Grognard' },
+    { epoque: 'Grande Guerre', nom: 'Poilu' },
+    { epoque: 'Époque contemporaine', nom: 'Combattant moderne' },
+    { epoque: 'Futur', nom: 'Combattant futuriste' },
+  ];
+  OA.PRIX_SUIVANT = 500;
+
+  // Les quatre niveaux de l'acte I. x = avancée le long du chemin (en cases), y = travers du chemin.
+  // de : d'où arrive l'ennemi (avant, arriere, haut = la corniche, bas = l'eau, fond = le bout du niveau, pour les boss).
+  // fin.type : ce qui ferme le niveau (grotte, defile). fin.objet : ce qu'on y ramasse pour gagner (entree, feu, passage, defense).
+  // bout : ce qui attend au bout du chemin, affiché au camp. Un niveau sans boss se gagne en vidant sa dernière zone.
+
+  // Niveau 1 : 14 loups, 12 chasseurs, 7 lanceurs, 2 briseurs = 46 XP.
+  const VALLEE = {
+    id: 'vallee',
+    heros: 'cro',
+    titre: 'La vallée gelée',
+    epoque: 'Préhistoire',
+    decor: 'vallee',
+    fin: { type: 'grotte', objet: 'entree' },
+    bout: 'les gardes de la grotte',
+    musique: { ton: 0 },
+    textes: {
+      libre: ['Les gardes sont tombés', 'Entre dans la grotte.'],
+      victoire: ['La grotte de l’Ours', 'Dominique entre dans le noir. Au fond, une lueur : le feu volé. Et quelque chose qui respire.'],
+      defaite: 'Le froid t’emporte',
+    },
+    longueur: 98,
+    largeur: 8,
+    depart: { x: 2.5, y: 4 },
+    intro: [
+      'Il y a trente mille ans. L’hiver ne finit pas.',
+      'Le clan de la Dent a volé le feu des tiens et l’a porté dans la grotte de l’Ours.',
+      'Tu es Dominique. Remonte la vallée jusqu’à la grotte.',
+    ],
+    zones: [
+      { x: 9, x0: 4, x1: 18, vagues: [
+        [{ t: 'loup', de: 'avant', y: 2.5 }, { t: 'loup', de: 'avant', y: 5.5 }],
+        [{ t: 'loup', de: 'avant', y: 4 }, { t: 'loup', de: 'haut', x: 12 }, { t: 'loup', de: 'arriere', y: 5 }]] },
+      { x: 28, x0: 22, x1: 36, vagues: [
+        [{ t: 'chasseur', de: 'avant', y: 2.2 }, { t: 'chasseur', de: 'avant', y: 6 }],
+        [{ t: 'chasseur', de: 'haut', x: 31 }, { t: 'chasseur', de: 'avant', y: 4 }, { t: 'loup', de: 'arriere', y: 3 }]] },
+      { x: 46, x0: 40, x1: 54, vagues: [
+        [{ t: 'lanceur', de: 'avant', y: 1.6 }, { t: 'lanceur', de: 'avant', y: 6.4 },
+          { t: 'loup', de: 'haut', x: 48 }, { t: 'loup', de: 'bas', x: 44 }],
+        [{ t: 'lanceur', de: 'avant', y: 4 }, { t: 'chasseur', de: 'haut', x: 49 }, { t: 'chasseur', de: 'arriere', y: 5 }]] },
+      { x: 64, x0: 58, x1: 72, vagues: [
+        [{ t: 'chasseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'haut', x: 67 }, { t: 'lanceur', de: 'avant', y: 6.2 },
+          { t: 'loup', de: 'bas', x: 62 }],
+        [{ t: 'loup', de: 'arriere', y: 2 }, { t: 'loup', de: 'bas', x: 66 }, { t: 'loup', de: 'haut', x: 63 },
+          { t: 'briseur', de: 'avant', y: 4 }],
+        [{ t: 'chasseur', de: 'avant', y: 2 }, { t: 'chasseur', de: 'arriere', y: 6 },
+          { t: 'lanceur', de: 'avant', y: 6.5 }, { t: 'lanceur', de: 'haut', x: 69 }]] },
+      // Les gardes sortent de la grotte.
+      { x: 86, x0: 80, x1: 96.4, vagues: [
+        [{ t: 'chasseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'avant', y: 5 }, { t: 'lanceur', de: 'haut', x: 90 }],
+        [{ t: 'briseur', de: 'avant', y: 4 }, { t: 'loup', de: 'bas', x: 84 }, { t: 'loup', de: 'haut', x: 88 }]] },
+    ],
+    coffres: [
+      { x: 19.6, y: -1.2, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
+      { x: 56.5, y: 6.7, contenu: [{ k: 'arme', id: 'lance' }, { k: 'or', n: 12 }] },
+      { x: 77.5, y: -1.2, contenu: [{ k: 'potion' }, { k: 'objet', id: 'viande' }, { k: 'or', n: 15 }] },
+    ],
+    reliefs: [{ x0: 18.2, x1: 21, h: -2.5 }, { x0: 27, x1: 31, h: 2.5 }, { x0: 44.5, x1: 48, h: 2 }, { x0: 62, x1: 66, h: 3 }, { x0: 76, x1: 79, h: -2.5 }],
+    massifs: [{ x0: 10, x1: 13, y0: 3, y1: 5 }, { x0: 33, x1: 35, y0: 3, y1: 5 }, { x0: 50, x1: 53, y0: 4, y1: 6 }, { x0: 68, x1: 70, y0: 3, y1: 5 }, { x0: 86, x1: 89, y0: 3, y1: 5 }],
+    feux: [{ x: 38.5, y: 1.1 }, { x: 75, y: 6.9 }],
+    conseils: [
+      { x: 0, id: 'bouger', texte: 'Flèches ou ZQSD : va vers la droite pour remonter la vallée.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour remonter la vallée.' },
+      { x: 8.6, id: 'frapper', texte: 'J ou X pour frapper. Appuie trois fois pour enchaîner.', tactile: 'Le grand bouton « Frapper » : touche-le trois fois de suite pour enchaîner.' },
+      { x: 18.5, id: 'coffre', texte: 'Un ballot de peaux, abandonné dans un recoin. Frappe-le pour l’ouvrir.' },
+      { x: 36.5, id: 'feu', texte: 'Un feu de camp : si tu tombes, tu repartiras d’ici.' },
+      { x: 45.5, id: 'sagaies', texte: 'Les lanceurs visent avant de tirer : sors de la ligne rouge.' },
+      { x: 63.5, id: 'briseur', texte: 'Le Briseur d’os ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il dégage sa massue.' },
+    ],
+  };
+
+  // Niveau 2 : 8 loups, 9 chasseurs, 2 lanceurs, 5 porte-braises, 2 briseurs = 37 XP avant l'ours.
+  // Avec les 46 XP de la vallée, la parade (75 XP) arrive dans la dernière salle avant lui.
+  const GROTTE = {
+    id: 'grotte',
+    heros: 'cro',
+    titre: 'La grotte de l’Ours',
+    epoque: 'Préhistoire',
+    decor: 'grotte',
+    fin: { type: 'grotte', objet: 'feu' },
+    bout: 'Slip Lip, l’ours des cavernes',
+    musique: { ton: -4 },
+    textes: {
+      boss: 'Le gardien du feu volé.',
+      bossTombe: ['Slip Lip est tombé', 'Reprends le feu.'],
+      victoire: ['Le feu est repris', 'Dominique ressort de la grotte, la braise serrée contre sa poitrine. Le clan vivra jusqu’au printemps.'],
+      defaite: 'Le noir t’emporte',
+    },
+    longueur: 92,
+    largeur: 8,
+    depart: { x: 2.5, y: 4 },
+    intro: [
+      'La grotte s’enfonce sous la montagne.',
+      'Le clan de la Dent y garde le feu volé, près de la bête qui dort au fond : Slip Lip, l’ours des cavernes.',
+      'Avance vers la lueur. Reprends le feu.',
+    ],
+    zones: [
+      { x: 9, x0: 4, x1: 18, vagues: [
+        [{ t: 'chasseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'avant', y: 5 }],
+        [{ t: 'loup', de: 'arriere', y: 4 }, { t: 'loup', de: 'avant', y: 2.5 }, { t: 'loup', de: 'avant', y: 5.5 }]] },
+      { x: 26, x0: 22, x1: 35, vagues: [
+        [{ t: 'braise', de: 'avant', y: 4 }, { t: 'chasseur', de: 'avant', y: 2.2 }, { t: 'chasseur', de: 'avant', y: 5.8 }],
+        [{ t: 'braise', de: 'haut', x: 31 }, { t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'arriere', y: 5 }]] },
+      { x: 43, x0: 39, x1: 52, vagues: [
+        [{ t: 'briseur', de: 'avant', y: 4 }, { t: 'braise', de: 'avant', y: 1.8 }],
+        [{ t: 'chasseur', de: 'haut', x: 46 }, { t: 'chasseur', de: 'avant', y: 5.5 }, { t: 'lanceur', de: 'avant', y: 2 },
+          { t: 'loup', de: 'arriere', y: 4 }]] },
+      { x: 60, x0: 56, x1: 69, vagues: [
+        [{ t: 'braise', de: 'avant', y: 2 }, { t: 'braise', de: 'avant', y: 6 }, { t: 'chasseur', de: 'avant', y: 4 }],
+        [{ t: 'briseur', de: 'avant', y: 4 }, { t: 'loup', de: 'haut', x: 62 }, { t: 'loup', de: 'haut', x: 66 }],
+        [{ t: 'chasseur', de: 'arriere', y: 3 }, { t: 'chasseur', de: 'avant', y: 5 }, { t: 'lanceur', de: 'avant', y: 1.8 }]] },
+      { x: 79, x0: 74, x1: 90.4, boss: true, vagues: [[{ t: 'ours', de: 'fond' }]] },
+    ],
+    coffres: [
+      { x: 20, y: 6.7, contenu: [{ k: 'or', n: 15 }, { k: 'potion' }] },
+      { x: 54, y: -1, contenu: [{ k: 'objet', id: 'viande' }, { k: 'or', n: 14 }] },
+      { x: 71.5, y: -1, contenu: [{ k: 'potion' }, { k: 'objet', id: 'peau' }, { k: 'or', n: 16 }] },
+    ],
+    reliefs: [{ x0: 9, x1: 12, h: 2 }, { x0: 27.5, x1: 31, h: 2.5 }, { x0: 44, x1: 47, h: 2 }, { x0: 52.5, x1: 55.5, h: -2 }, { x0: 60.5, x1: 64, h: 2.5 }, { x0: 70, x1: 73, h: -2 }],
+    massifs: [{ x0: 14, x1: 16, y0: 4, y1: 6 }, { x0: 33, x1: 35, y0: 2, y1: 4 }, { x0: 49, x1: 51, y0: 3, y1: 5 }, { x0: 66, x1: 68, y0: 4, y1: 6 }],
+    feux: [{ x: 37, y: 1.1 }, { x: 71, y: 6.9 }],
+    conseils: [
+      { x: 25.5, id: 'braise', texte: 'Le Porte-braise lance un tison là où tu te tiens : sors du cercle rouge avant qu’il se referme.' },
+      { x: 42.5, id: 'briseur', texte: 'Le Briseur d’os ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il dégage sa massue.' },
+      { x: 73.5, id: 'ours', texte: 'Slip Lip annonce ses coups en rouge sur le sol. Écarte-toi, puis frappe.' },
+    ],
+  };
+
+  // Niveau 3 : 14 loups, 10 chasseurs, 8 lanceurs, 7 porte-braises, 6 briseurs = 72 XP. Pas de boss : un barrage à forcer.
+  const FLEUVE = {
+    id: 'fleuve',
+    heros: 'cro',
+    titre: 'Le fleuve gelé',
+    epoque: 'Préhistoire',
+    decor: 'fleuve',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le barrage du clan de la Dent',
+    musique: { ton: 3 },
+    textes: {
+      libre: ['Le barrage est tombé', 'Passe la brèche : la steppe est derrière.'],
+      victoire: ['Le fleuve est franchi', 'Devant Dominique, la steppe s’ouvre jusqu’à l’horizon. Les troupeaux sont là. Ceux qui les gardent aussi.'],
+      defaite: 'La glace te garde',
+    },
+    longueur: 100,
+    largeur: 10,
+    depart: { x: 2.5, y: 5 },
+    intro: [
+      'Le feu brûle de nouveau au camp. La faim, elle, n’est pas partie.',
+      'Les troupeaux sont restés sur la steppe, au bout du fleuve gelé. Le clan de la Dent tient la glace.',
+      'Descends le fleuve. Force le barrage.',
+    ],
+    zones: [
+      { x: 9, x0: 4, x1: 18, vagues: [
+        [{ t: 'loup', de: 'avant', y: 3 }, { t: 'loup', de: 'avant', y: 7 }, { t: 'loup', de: 'haut', x: 12 }],
+        [{ t: 'loup', de: 'arriere', y: 4 }, { t: 'loup', de: 'arriere', y: 6.5 }, { t: 'chasseur', de: 'avant', y: 5 },
+          { t: 'lanceur', de: 'avant', y: 8.4 }]] },
+      { x: 27, x0: 22, x1: 36, vagues: [
+        [{ t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'avant', y: 8.2 }, { t: 'braise', de: 'avant', y: 5 }],
+        [{ t: 'chasseur', de: 'haut', x: 30 }, { t: 'chasseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'avant', y: 7 },
+          { t: 'loup', de: 'arriere', y: 5 }]] },
+      { x: 45, x0: 40, x1: 54, vagues: [
+        [{ t: 'briseur', de: 'avant', y: 5 }, { t: 'braise', de: 'haut', x: 50 }],
+        [{ t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'arriere', y: 7 }, { t: 'loup', de: 'haut', x: 44 },
+          { t: 'loup', de: 'avant', y: 5 }, { t: 'lanceur', de: 'avant', y: 8.2 }],
+        [{ t: 'briseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'avant', y: 7 }, { t: 'braise', de: 'avant', y: 1.8 }]] },
+      { x: 63, x0: 58, x1: 72, vagues: [
+        [{ t: 'braise', de: 'avant', y: 2 }, { t: 'braise', de: 'avant', y: 8 }, { t: 'chasseur', de: 'avant', y: 5 },
+          { t: 'chasseur', de: 'haut', x: 66 }],
+        [{ t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'haut', x: 69 }, { t: 'loup', de: 'arriere', y: 4 },
+          { t: 'loup', de: 'arriere', y: 6.5 }],
+        [{ t: 'briseur', de: 'avant', y: 5 }, { t: 'briseur', de: 'arriere', y: 5 }]] },
+      // Le barrage : trois vagues sortent de la brèche.
+      { x: 83, x0: 78, x1: 98.4, vagues: [
+        [{ t: 'chasseur', de: 'avant', y: 4 }, { t: 'chasseur', de: 'avant', y: 6 }, { t: 'lanceur', de: 'haut', x: 86 },
+          { t: 'lanceur', de: 'avant', y: 5 }],
+        [{ t: 'braise', de: 'avant', y: 3.5 }, { t: 'braise', de: 'avant', y: 6.5 }, { t: 'loup', de: 'arriere', y: 3 },
+          { t: 'loup', de: 'arriere', y: 7 }, { t: 'loup', de: 'haut', x: 84 }],
+        [{ t: 'briseur', de: 'avant', y: 3.5 }, { t: 'briseur', de: 'avant', y: 6.5 }, { t: 'chasseur', de: 'arriere', y: 5 },
+          { t: 'lanceur', de: 'avant', y: 5 }]] },
+    ],
+    coffres: [
+      { x: 20.5, y: 8.6, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
+      { x: 55.9, y: -1.2, contenu: [{ k: 'objet', id: 'herbe' }, { k: 'potion' }, { k: 'or', n: 14 }] },
+      { x: 75.5, y: 8.6, contenu: [{ k: 'potion' }, { k: 'objet', id: 'peau' }, { k: 'or', n: 20 }] },
+      { x: 19.6, y: -1.2, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+    ],
+    reliefs: [{ x0: 18.3, x1: 21.2, h: -2.5 }, { x0: 26, x1: 30, h: 3 }, { x0: 45, x1: 49, h: 3 }, { x0: 54.6, x1: 57.2, h: -2.5 }, { x0: 62, x1: 66, h: 3.5 }, { x0: 86, x1: 90, h: 3 }],
+    massifs: [{ x0: 10, x1: 13, y0: 4, y1: 6 }, { x0: 32, x1: 35, y0: 5, y1: 7 }, { x0: 51, x1: 53, y0: 3, y1: 6 }, { x0: 68, x1: 71, y0: 4, y1: 7 }, { x0: 81, x1: 84, y0: 4, y1: 6 }],
+    feux: [{ x: 38, y: 1.1 }, { x: 56, y: 8.9 }, { x: 75, y: 1.1 }],
+    conseils: [
+      { x: 26.5, id: 'braise', texte: 'Le Porte-braise lance un tison là où tu te tiens : sors du cercle rouge avant qu’il se referme.' },
+      { x: 77.5, id: 'barrage', texte: 'Le barrage du clan de la Dent : trois vagues à repousser. Bois tes potions avant d’y entrer.' },
+    ],
+  };
+
+  // Niveau 4 : la fin du premier acte. 11 loups, 9 chasseurs, 9 lanceurs, 8 briseurs = 62 XP avant le mammouth.
+  // Avec les niveaux précédents, l'attaque spéciale (225 XP) arrive juste avant lui.
+  const STEPPE = {
+    id: 'steppe',
+    heros: 'cro',
+    titre: 'La steppe des géants',
+    epoque: 'Préhistoire',
+    decor: 'steppe',
+    fin: { type: 'defile', objet: 'defense' },
+    bout: 'Vieux-Père, le mammouth',
+    musique: { ton: -2 },
+    longueur: 116,
+    largeur: 9,
+    depart: { x: 2.5, y: 4.5 },
+    intro: [
+      'La steppe, enfin. Les troupeaux passent par le défilé, tout au bout.',
+      'Le clan de la Dent le garde, avec la bête qu’il vénère : Vieux-Père, le mammouth.',
+      'Traverse la steppe. Ouvre le passage aux tiens.',
+    ],
+    textes: {
+      boss: 'Quand il barrit, le clan de la Dent accourt.',
+      bossTombe: ['Vieux-Père est tombé', 'Prends sa défense et franchis le défilé.'],
+      victoire: ['Le passage est ouvert', 'Par le défilé, les troupeaux reviendront, et le clan mangera jusqu’au printemps. Le premier âge s’achève.'],
+      defaite: 'La steppe te garde',
+    },
+    zones: [
+      { x: 9, x0: 4, x1: 18, vagues: [
+        [{ t: 'loup', de: 'avant', y: 2.5 }, { t: 'loup', de: 'avant', y: 6.5 }, { t: 'chasseur', de: 'avant', y: 4.5 }],
+        [{ t: 'chasseur', de: 'haut', x: 12 }, { t: 'chasseur', de: 'avant', y: 5 }, { t: 'loup', de: 'arriere', y: 4 }]] },
+      { x: 27, x0: 22, x1: 36, vagues: [
+        [{ t: 'briseur', de: 'avant', y: 4.5 }],
+        [{ t: 'briseur', de: 'avant', y: 3 }, { t: 'loup', de: 'bas', x: 30 }, { t: 'loup', de: 'haut', x: 26 }]] },
+      { x: 45, x0: 40, x1: 54, vagues: [
+        [{ t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'avant', y: 7.2 }, { t: 'chasseur', de: 'avant', y: 4.5 }],
+        [{ t: 'briseur', de: 'avant', y: 4.5 }, { t: 'lanceur', de: 'haut', x: 51 }, { t: 'loup', de: 'arriere', y: 5 }]] },
+      { x: 63, x0: 58, x1: 72, vagues: [
+        [{ t: 'chasseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'haut', x: 66 }, { t: 'lanceur', de: 'avant', y: 7 },
+          { t: 'loup', de: 'bas', x: 61 }],
+        [{ t: 'briseur', de: 'avant', y: 2.5 }, { t: 'briseur', de: 'arriere', y: 6.5 }],
+        [{ t: 'chasseur', de: 'avant', y: 4.5 }, { t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'bas', x: 69 },
+          { t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'haut', x: 62 }]] },
+      { x: 81, x0: 76, x1: 90, vagues: [
+        [{ t: 'briseur', de: 'avant', y: 4.5 }, { t: 'chasseur', de: 'haut', x: 84 }, { t: 'chasseur', de: 'avant', y: 7 },
+          { t: 'lanceur', de: 'avant', y: 1.8 }],
+        [{ t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'bas', x: 80 }, { t: 'lanceur', de: 'avant', y: 6.5 }],
+        [{ t: 'briseur', de: 'avant', y: 3 }, { t: 'briseur', de: 'avant', y: 6.5 }, { t: 'lanceur', de: 'haut', x: 87 }]] },
+      { x: 101, x0: 96, x1: 114.4, boss: true, vagues: [[{ t: 'mammouth', de: 'fond' }]] },
+    ],
+    // Ce que le barrissement du mammouth fait accourir, à 75 %, 50 % et 25 % de sa vie : trois façons de se battre.
+    appels: [
+      { texte: 'Vieux-Père barrit : des lanceurs prennent position.', qui: [{ t: 'lanceur', de: 'haut', dx: -5 }, { t: 'lanceur', de: 'bas', dx: 5 }] },
+      { texte: 'Vieux-Père barrit : un Briseur d’os entre dans l’arène.', qui: [{ t: 'briseur', de: 'arriere', y: 3 }, { t: 'chasseur', de: 'arriere', y: 6.5 }] },
+      { texte: 'Vieux-Père barrit : la meute accourt.', qui: [{ t: 'loup', de: 'haut', dx: -4 }, { t: 'loup', de: 'bas', dx: 0 }, { t: 'loup', de: 'haut', dx: 4 }] },
+    ],
+    coffres: [
+      { x: 20.5, y: 7.6, contenu: [{ k: 'or', n: 20 }, { k: 'potion' }] },
+      { x: 55.9, y: -1.2, contenu: [{ k: 'arme', id: 'silex' }, { k: 'or', n: 15 }] },
+      { x: 92.5, y: 7.6, contenu: [{ k: 'potion' }, { k: 'objet', id: 'peau' }, { k: 'or', n: 25 }] },
+      { x: 19.6, y: -1.2, contenu: [{ k: 'soin' }, { k: 'or', n: 12 }] },
+    ],
+    reliefs: [{ x0: 18.3, x1: 21.2, h: -2.5 }, { x0: 25, x1: 29, h: 2.5 }, { x0: 44, x1: 48, h: 3 }, { x0: 54.6, x1: 57.2, h: -2.5 }, { x0: 62, x1: 66, h: 3 }, { x0: 80, x1: 84, h: 2.5 }],
+    massifs: [{ x0: 10, x1: 13, y0: 3, y1: 5 }, { x0: 31, x1: 34, y0: 4, y1: 6 }, { x0: 50, x1: 53, y0: 3, y1: 6 }, { x0: 68, x1: 71, y0: 4, y1: 6 }, { x0: 86, x1: 89, y0: 3, y1: 5 }],
+    feux: [{ x: 38, y: 1.1 }, { x: 74, y: 7.9 }, { x: 93, y: 1.1 }],
+    conseils: [
+      { x: 26.5, id: 'briseur', texte: 'Le Briseur d’os ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il dégage sa massue.' },
+      { x: 95.5, id: 'mammouth', texte: 'Vieux-Père charge droit devant : écarte-toi, il s’assomme contre la roche. Sonné, il encaisse bien plus.' },
+    ],
+  };
+
+  // ---------- Acte II : l'Antiquité ----------
+  // Niveau 1 : 12 molosses, 14 guerriers, 7 frondeurs, 3 gésates = 49 XP. Un chemin large, coupé de massifs : trois passages par endroits.
+  const BOIENS = {
+    id: 'boiens',
+    heros: 'rome',
+    titre: 'La forêt des Boïens',
+    epoque: 'Antiquité',
+    decor: 'foret',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le barrage des Boïens',
+    musique: { ton: 5 },
+    textes: {
+      libre: ['La lisière est dégagée', 'Passe entre les rochers : la voie est derrière.'],
+      victoire: ['La forêt est franchie', 'Devant Lucius, la voie file vers Placentia. Derrière lui, les trompes de guerre sonnent encore : quelqu’un mène ces hommes.'],
+      defaite: 'La forêt te garde',
+    },
+    longueur: 106,
+    largeur: 11,
+    depart: { x: 2.5, y: 5.5 },
+    intro: [
+      '218 avant notre ère. Hannibal a franchi les Alpes.',
+      'Les Boïens se sont soulevés pour lui. Ta cohorte est tombée dans leur embuscade, au cœur de la forêt.',
+      'Tu es Lucius, légionnaire. Tu es le dernier debout : rejoins la voie, au bout de la forêt.',
+    ],
+    zones: [
+      { x: 9, x0: 4, x1: 19, vagues: [
+        [{ t: 'molosse', de: 'avant', y: 3 }, { t: 'molosse', de: 'avant', y: 8 }],
+        [{ t: 'gaulois', de: 'avant', y: 5.5 }, { t: 'molosse', de: 'haut', x: 15 }, { t: 'molosse', de: 'arriere', y: 6 }]] },
+      { x: 28, x0: 23, x1: 38, vagues: [
+        [{ t: 'gaulois', de: 'avant', y: 2.5 }, { t: 'gaulois', de: 'avant', y: 8.5 }],
+        [{ t: 'gaulois', de: 'haut', x: 34 }, { t: 'gaulois', de: 'avant', y: 5.5 }, { t: 'molosse', de: 'arriere', y: 3 }, { t: 'molosse', de: 'bas', x: 27 }]] },
+      { x: 47, x0: 42, x1: 57, vagues: [
+        [{ t: 'frondeur', de: 'avant', y: 1.8 }, { t: 'frondeur', de: 'avant', y: 9.2 }, { t: 'molosse', de: 'haut', x: 52 }, { t: 'molosse', de: 'bas', x: 45 }],
+        [{ t: 'frondeur', de: 'avant', y: 5.5 }, { t: 'gaulois', de: 'haut', x: 53 }, { t: 'gaulois', de: 'arriere', y: 7 }]] },
+      { x: 66, x0: 61, x1: 76, vagues: [
+        [{ t: 'gaulois', de: 'avant', y: 3 }, { t: 'gaulois', de: 'haut', x: 71 }, { t: 'frondeur', de: 'avant', y: 9 }, { t: 'molosse', de: 'bas', x: 64 }],
+        [{ t: 'gesate', de: 'avant', y: 5.5 }, { t: 'molosse', de: 'arriere', y: 2.5 }, { t: 'molosse', de: 'bas', x: 70 }],
+        [{ t: 'gaulois', de: 'avant', y: 2.5 }, { t: 'gaulois', de: 'arriere', y: 8 }, { t: 'frondeur', de: 'avant', y: 9.2 }, { t: 'frondeur', de: 'haut', x: 73 }]] },
+      // Le barrage : les Boïens tiennent la sortie de la forêt.
+      { x: 87, x0: 82, x1: 104.4, vagues: [
+        [{ t: 'gaulois', de: 'avant', y: 4 }, { t: 'gaulois', de: 'avant', y: 7 }, { t: 'frondeur', de: 'haut', x: 93 }, { t: 'frondeur', de: 'avant', y: 5.5 }],
+        [{ t: 'gesate', de: 'avant', y: 4 }, { t: 'gaulois', de: 'arriere', y: 7 }, { t: 'molosse', de: 'bas', x: 88 }, { t: 'molosse', de: 'haut', x: 97 }],
+        [{ t: 'gesate', de: 'avant', y: 7 }, { t: 'gaulois', de: 'avant', y: 3 }, { t: 'gaulois', de: 'arriere', y: 5.5 }]] },
+    ],
+    coffres: [
+      { x: 20.8, y: -1.4, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
+      { x: 33.1, y: 5.5, contenu: [{ k: 'or', n: 14 }, { k: 'soin' }] },
+      { x: 59, y: -1.4, contenu: [{ k: 'arme', id: 'pilum' }, { k: 'or', n: 12 }] },
+      { x: 79, y: -1.4, contenu: [{ k: 'potion' }, { k: 'objet', id: 'viande' }, { k: 'or', n: 16 }] },
+    ],
+    // Deux massifs écartés ouvrent trois passages ; une amphore attend derrière le gros rocher de la deuxième clairière.
+    massifs: [{ x0: 9, x1: 13, y0: 2, y1: 4 }, { x0: 11, x1: 15, y0: 7, y1: 9 },
+      { x0: 28, x1: 32, y0: 4, y1: 7 },
+      { x0: 46, x1: 49, y0: 2, y1: 5 }, { x0: 50, x1: 54, y0: 7, y1: 9 },
+      { x0: 65, x1: 69, y0: 4, y1: 7 },
+      { x0: 88, x1: 91, y0: 2, y1: 4 }, { x0: 88, x1: 91, y0: 7, y1: 9 }],
+    reliefs: [{ x0: 19.3, x1: 22.3, h: -2.8 }, { x0: 38.5, x1: 41.5, h: 2.5 }, { x0: 57.5, x1: 60.5, h: -2.8 }, { x0: 77.5, x1: 80.5, h: -2.8 }],
+    feux: [{ x: 40, y: 9.9 }, { x: 78.6, y: 9.9 }],
+    conseils: [
+      { x: 0, id: 'bouger', texte: 'Flèches ou ZQSD : va vers la droite pour sortir de la forêt.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour sortir de la forêt.' },
+      { x: 7, id: 'massif', texte: 'Les rochers coupent le chemin : passe au-dessus ou au-dessous. Ils arrêtent aussi les pierres des frondeurs.' },
+      { x: 19, id: 'coffre', texte: 'Une amphore laissée par ta cohorte, dans un recoin. Frappe-la pour l’ouvrir.' },
+      { x: 46.5, id: 'fronde', texte: 'Les frondeurs visent avant de tirer : sors de la ligne rouge, ou mets un rocher entre eux et toi.' },
+      { x: 65.5, id: 'gesate', texte: 'Le Gésate ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il dégage son épée.' },
+    ],
+  };
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS];
+})(globalThis.OA);

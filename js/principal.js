@@ -1,0 +1,608 @@
+'use strict';
+// Le chef d'orchestre : clavier, boucle de jeu, affichage en jeu, écrans et sauvegarde.
+(function (OA) {
+  // Avec « ?essai » au bout de l'adresse, le jeu range sa sauvegarde à part : les tests ne touchent jamais à la vraie partie.
+  const ESSAI = /[?&]essai\b/.test(location.search) ? '.essai' : '';
+  const CLE = 'os-et-acier.sauvegarde.v1' + ESSAI, CLE_REGLAGES = 'os-et-acier.reglages.v1';
+  const NIVEAUX = OA.NIVEAUX;
+  const $ = (id) => document.getElementById(id);
+  const niveauDe = OA.jeu.niveauDe;
+
+  // Ce qui appartient en propre à un héros : chacun repart de zéro.
+  const PROPRE = ['xp', 'or', 'armes', 'arme', 'peintures', 'peinture', 'ameliorations', 'niveau'];
+  const premierNiveau = (id) => Math.max(0, NIVEAUX.findIndex((n) => n.heros === id));
+  function persoNeuf(id) {
+    const a = OA.PERSOS[id].arme;
+    return { xp: 0, or: 0, armes: [a], arme: a, peintures: ['ocre'], peinture: 'ocre', ameliorations: {}, niveau: premierNiveau(id) };
+  }
+  // heros : le héros en jeu (ses biens sont à la racine de la sauvegarde). banc : les biens des autres héros, en attente.
+  function saveDefaut() {
+    return Object.assign(persoNeuf('cro'), { difficulte: null, heros: 'cro', banc: {}, niveaux: {}, heritier: false, parties: 0, conseils: {}, version: 2 });
+  }
+  function changerHeros(id) {
+    if (!OA.PERSOS[id] || id === save.heros) return;
+    const range = {};
+    for (const k of PROPRE) range[k] = save[k];
+    save.banc[save.heros] = range;
+    Object.assign(save, save.banc[id] || persoNeuf(id));
+    delete save.banc[id];
+    save.heros = id;
+    OA.HEROS = OA.PERSOS[id];
+  }
+  function charger() {
+    try {
+      const s = JSON.parse(localStorage.getItem(CLE));
+      if (s && typeof s === 'object') {
+        const r = Object.assign(saveDefaut(), s);
+        // Les sauvegardes d'avant le niveau 2 ne connaissaient qu'un seul niveau.
+        if (s.victoires && !s.niveaux) r.niveaux = { vallee: { victoires: s.victoires, meilleurTemps: s.meilleurTemps || null } };
+        // Depuis que l'acte compte quatre niveaux, le camp propose le premier niveau ouvert qui n'est pas encore terminé.
+        if (r.version !== 2) {
+          r.version = 2;
+          const fini = (n) => !!(r.niveaux[n.id] && r.niveaux[n.id].victoires);
+          let i = NIVEAUX.findIndex((n, k) => !fini(n) && (k === 0 || fini(NIVEAUX[k - 1])));
+          if (i < 0) i = NIVEAUX.length - 1;
+          r.niveau = i;
+        }
+        if (!OA.PERSOS[r.heros]) r.heros = 'cro';
+        if (!NIVEAUX[r.niveau] || NIVEAUX[r.niveau].heros !== r.heros) r.niveau = premierNiveau(r.heros);
+        return r;
+      }
+    } catch (e) { /* pas de sauvegarde */ }
+    return saveDefaut();
+  }
+  function sauver() { try { localStorage.setItem(CLE, JSON.stringify(save)); } catch (e) { /* stockage indisponible */ } }
+
+  const reglages = { son: true, musique: true };
+  try { Object.assign(reglages, JSON.parse(localStorage.getItem(CLE_REGLAGES)) || {}); } catch (e) { /* réglages par défaut */ }
+  function appliquerReglages() {
+    OA.son.regler(reglages.son); OA.musique.regler(reglages.musique);
+    $('b-son').textContent = 'Bruitages : ' + (reglages.son ? 'oui' : 'non');
+    $('b-musique').textContent = 'Musique : ' + (reglages.musique ? 'oui' : 'non');
+    try { localStorage.setItem(CLE_REGLAGES, JSON.stringify(reglages)); } catch (e) { /* stockage indisponible */ }
+  }
+
+  let save = charger();
+  OA.HEROS = OA.PERSOS[save.heros];
+  let N = NIVEAUX[save.niveau], P = null, ecran = 'titre', dernier = 0, tFin = 0;
+  const touches = {}, appuis = {};
+  const chrono = { avance: 0, annonce: 0, conseil: 0, intro: 0 };
+
+  const record = (n) => save.niveaux[n.id] || { victoires: 0, meilleurTemps: null };
+  // Le premier niveau d'un héros est toujours ouvert ; les suivants s'ouvrent en terminant celui d'avant.
+  const ouvert = (i) => !NIVEAUX[i - 1] || NIVEAUX[i - 1].heros !== NIVEAUX[i].heros || record(NIVEAUX[i - 1]).victoires > 0 || record(NIVEAUX[i]).victoires > 0;
+  const nom = () => OA.HEROS.nom;
+  const duHeros = () => NIVEAUX.map((n, i) => ({ n, i })).filter((v) => v.n.heros === save.heros);
+  const acteFini = () => { const l = NIVEAUX.filter((n) => n.heros === 'cro'); return record(l[l.length - 1]).victoires > 0; };
+
+  // ---------- Clavier ----------
+  const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyQ', 'KeyE'];
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (JEU.includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    touches[e.code] = true; appuis[e.code] = true;
+    if (ecran === 'jeu') { if (e.code === 'Escape' || e.code === 'KeyP') ecranPause(); }
+    else if (e.code === 'Escape' && ecran === 'pause') ACTIONS.reprendre();
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') { const b = document.querySelector('#panneau button.principal'); if (b) b.click(); }
+  });
+  addEventListener('keyup', (e) => { touches[e.code] = false; });
+  addEventListener('blur', () => { for (const k in touches) touches[k] = false; if (typeof stickRepos === 'function') stickRepos(); if (ecran === 'jeu') ecranPause(); });
+
+  // ---------- Écran tactile ----------
+  // Sur téléphone ou tablette : un joystick sous le pouce gauche, les boutons d'action sous le pouce droit.
+  // Les boutons font comme des touches du clavier : toucher « Frapper », c'est appuyer sur J.
+  let tactile = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const stick = { id: null, ox: 0, oy: 0, mx: 0, my: 0 };
+  function modeTactile(oui) {
+    if (tactile === oui) return;
+    tactile = oui;
+    document.body.classList.toggle('tactile', oui);
+    cache.nA = null;
+    $('b-pause').textContent = oui ? 'Pause' : 'Pause (Échap)';
+    if (ecran === 'titre' || ecran === 'pause') $('panneau').querySelectorAll('.touches').forEach((el) => { el.outerHTML = aide(); });
+  }
+  addEventListener('touchstart', () => modeTactile(true), { passive: true });
+  addEventListener('keydown', (e) => { if (JEU.includes(e.code)) modeTactile(false); });
+  const BOUTONS = { 'a-frapper': 'KeyJ', 'a-special': 'KeyK', 'a-garde': 'KeyL', 'a-potion': 'KeyI', 'a-arme': 'KeyE' };
+  for (const id in BOUTONS) {
+    const el = $(id), c = BOUTONS[id];
+    const lacher = (e) => { touches[c] = false; el.classList.remove('appui'); try { el.releasePointerCapture(e.pointerId); } catch (x) { /* déjà relâché */ } };
+    el.addEventListener('pointerdown', (e) => {
+      if (!tactile) return;
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
+      touches[c] = true; appuis[c] = true; el.classList.add('appui');
+      if (navigator.vibrate) navigator.vibrate(12);
+    });
+    el.addEventListener('pointerup', lacher);
+    el.addEventListener('pointercancel', lacher);
+  }
+  const zone = $('t-zone'), socle = $('t-socle'), pouce = $('t-pouce'), RAYON = 52;
+  function placerStick(x, y, dx, dy) {
+    socle.style.transform = 'translate(' + (x - RAYON) + 'px,' + (y - RAYON) + 'px)';
+    pouce.style.transform = 'translate(' + (dx) + 'px,' + (dy) + 'px)';
+  }
+  function stickRepos() {
+    stick.id = null; stick.mx = stick.my = 0; socle.classList.remove('actif');
+    placerStick(zone.clientWidth * 0.32, zone.clientHeight - 110, 0, 0);
+  }
+  zone.addEventListener('pointerdown', (e) => {
+    if (stick.id !== null) return;
+    e.preventDefault();
+    try { zone.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
+    const r = zone.getBoundingClientRect();
+    stick.id = e.pointerId; stick.ox = e.clientX - r.left; stick.oy = e.clientY - r.top;
+    socle.classList.add('actif');
+    placerStick(stick.ox, stick.oy, 0, 0);
+  });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== stick.id) return;
+    const r = zone.getBoundingClientRect();
+    let dx = e.clientX - r.left - stick.ox, dy = e.clientY - r.top - stick.oy;
+    const d = Math.hypot(dx, dy);
+    if (d > RAYON) {
+      // Le pouce va trop loin : le joystick le suit, pour qu'on n'ait jamais à revenir en arrière.
+      const k = (d - RAYON) / d; stick.ox += dx * k; stick.oy += dy * k; dx -= dx * k; dy -= dy * k;
+    }
+    const m = Math.hypot(dx, dy);
+    stick.mx = m > 12 ? dx / m : 0; stick.my = m > 12 ? dy / m : 0;
+    placerStick(stick.ox, stick.oy, dx, dy);
+  });
+  const finStick = (e) => { if (e.pointerId === stick.id) stickRepos(); };
+  zone.addEventListener('pointerup', finStick);
+  zone.addEventListener('pointercancel', finStick);
+  addEventListener('resize', () => { if (stick.id === null) stickRepos(); });
+  // Sur Android, le jeu passe en plein écran et à l'horizontale (l'iPhone ne le permet pas : la page reste dans Safari).
+  function pleinEcran() {
+    if (!tactile || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* refusé : on joue quand même */ });
+  }
+
+  function lire() {
+    const t = (c) => !!touches[c], a = (c) => !!appuis[c];
+    if (stick.id !== null && (stick.mx || stick.my)) {
+      return { mx: stick.mx, my: stick.my, attaque: a('KeyJ'), special: a('KeyK'), garde: t('KeyL'), potion: a('KeyI'), arme: a('KeyE') ? 1 : 0 };
+    }
+    return {
+      mx: (t('ArrowRight') || t('KeyD') ? 1 : 0) - (t('ArrowLeft') || t('KeyA') ? 1 : 0),
+      my: (t('ArrowDown') || t('KeyS') ? 1 : 0) - (t('ArrowUp') || t('KeyW') ? 1 : 0),
+      attaque: a('KeyJ') || a('KeyX'),
+      special: a('KeyK') || a('KeyC'),
+      garde: t('KeyL') || t('KeyV'),
+      potion: a('KeyI') || a('KeyB'),
+      // A et E sur un clavier français (Q et E sur un clavier anglais) : l'arme précédente, l'arme suivante.
+      arme: (a('KeyE') ? 1 : 0) - (a('KeyQ') ? 1 : 0),
+    };
+  }
+
+  // ---------- Affichage en jeu ----------
+  const cache = {};
+  function txt(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } }
+  function larg(id, r) { const v = Math.round(Math.max(0, Math.min(1, r)) * 1000) / 10 + '%'; if (cache['w' + id] !== v) { cache['w' + id] = v; $(id).style.width = v; } }
+  function classe(el, nom, oui) { if (el.classList.contains(nom) !== oui) el.classList.toggle(nom, oui); }
+
+  function annonce(titre, texte, duree) {
+    const el = $('h-annonce');
+    el.querySelector('b').textContent = titre;
+    el.querySelector('span').textContent = texte || '';
+    el.hidden = false;
+    chrono.annonce = duree || 3.5;
+  }
+  function conseil(texte, duree) { const el = $('h-conseil'); el.textContent = texte; el.hidden = false; chrono.conseil = duree || 6; }
+
+  function xpTexte() {
+    const niv = niveauDe(save.xp), S = OA.SEUILS_XP;
+    if (niv >= S.length) return { r: 1, t: 'Niveau maximum' };
+    return { r: (save.xp - S[niv - 1]) / (S[niv] - S[niv - 1]), t: save.xp + ' / ' + S[niv] + ' XP' };
+  }
+
+  function majHud(dt) {
+    const j = P.joueur, niv = niveauDe(save.xp);
+    txt('h-niveau', 'Niveau ' + niv);
+    larg('h-pv', j.pv / j.pvMax); txt('h-pv-txt', Math.ceil(j.pv) + ' / ' + j.pvMax);
+    const x = xpTexte();
+    larg('h-xp', x.r); txt('h-xp-txt', x.t);
+    txt('h-vies', '♥'.repeat(Math.max(0, P.vies)) + '♡'.repeat(Math.max(0, P.diff.vies - P.vies)));
+    txt('h-or', save.or + ' or');
+    let ef = '';
+    for (const k in j.effets) if (j.effets[k] > 0) ef += '<span>' + OA.NOMS_EFFETS[k] + ' ' + Math.ceil(j.effets[k]) + ' s</span>';
+    if (cache.ef !== ef) { cache.ef = ef; $('h-effets').innerHTML = ef; }
+    const boss = P.ennemis.find((e) => e.boss && e.etat !== 'mort');
+    $('h-boss').hidden = !boss;
+    if (boss) {
+      larg('h-boss-pv', boss.pv / boss.pvMax); txt('h-boss-nom', boss.d.nom);
+      // Le boss passe sous la moitié de sa vie : la musique s'emballe.
+      if (boss.pv < boss.pvMax * 0.5 && OA.musique.mode() === 'boss') OA.musique.jouer('rage', N.musique.ton);
+    }
+    const aS = $('a-special'), aG = $('a-garde'), aP = $('a-potion');
+    classe(aS, 'verrou', niv < 3); classe(aG, 'verrou', niv < 2); classe(aP, 'vide', j.potions <= 0);
+    const tS = niv < 3 ? 'Niveau 3' : j.cdSpecial > 0 ? Math.ceil(j.cdSpecial) + ' s' : 'Prêt';
+    if (cache.tS !== tS) { cache.tS = tS; aS.querySelector('em').textContent = tS; }
+    const tG = niv < 2 ? 'Niveau 2' : 'Maintenir';
+    if (cache.tG !== tG) { cache.tG = tG; aG.querySelector('em').textContent = tG; }
+    const hr = Math.round((niv >= 3 ? j.cdSpecial / P.recharge : 0) * 100) + '%';
+    if (cache.hr !== hr) { cache.hr = hr; aS.querySelector('.recharge').style.height = hr; }
+    txt('h-potions', '× ' + j.potions);
+    const aA = $('a-arme'), nA = OA.ARMES[save.arme].nom.split(' ')[0], nb = save.armes.length;
+    if (cache.nA !== nA + nb) { cache.nA = nA + nb; aA.querySelector('span').textContent = nA; aA.querySelector('em').textContent = nb > 1 ? (tactile ? 'Toucher : changer' : 'A / E pour changer') : 'Une seule arme'; classe(aA, 'vide', nb < 2); }
+    for (const k of ['avance', 'annonce', 'conseil', 'intro']) {
+      if (chrono[k] > 0) { chrono[k] -= dt; if (chrono[k] <= 0) $('h-' + k).hidden = true; }
+    }
+    if (chrono.intro > 0 && j.x > N.depart.x + 5) { chrono.intro = 0; $('h-intro').hidden = true; }
+  }
+
+  // Ce que la logique vient de signaler : sons, messages, musique, sauvegarde.
+  function traiter() {
+    let sale = false;
+    for (const e of P.evts) {
+      switch (e.type) {
+        case 'impact': OA.son.jouer(e.boss ? 'impactBoss' : 'impact'); break;
+        case 'mortEnnemi': sale = true; break;
+        case 'or': OA.son.jouer('or'); sale = true; break;
+        case 'niveau': {
+          const c = OA.CAPACITES[e.niveau - 1];
+          let t = c.texte;
+          if (e.niveau === 2) t = (tactile ? 'Maintiens « Parade »' : 'Tiens L (ou V)') + ' pour encaisser. Levée juste avant le coup, la garde renverse l’adversaire.';
+          if (e.niveau === 3) t = OA.HEROS.special + '. ' + (tactile ? '« Spéciale »' : 'K (ou C)') + ' : un bond qui frappe tout autour de toi. Se recharge en ' + P.recharge + ' secondes.';
+          if (e.niveau === 5 && save.heros === 'cro' && !save.heritier) t += ' Le personnage suivant peut être débloqué au camp.';
+          annonce('Niveau ' + e.niveau + ' — ' + c.nom, t, 7);
+          OA.son.jouer('niveau'); sale = true;
+          break;
+        }
+        case 'zone': $('h-avance').hidden = true; chrono.avance = 0; if (OA.musique.mode() === 'niveau') OA.musique.jouer('combat', N.musique.ton); break;
+        case 'zoneFinie':
+          if (e.boss) annonce(N.textes.bossTombe[0], N.textes.bossTombe[1], 6);
+          else if (e.fin) { annonce(N.textes.libre[0], N.textes.libre[1], 6); OA.musique.jouer('camp', N.musique.ton); }
+          else { $('h-avance').hidden = false; chrono.avance = 4; OA.musique.jouer('niveau', N.musique.ton); }
+          break;
+        case 'boss': {
+          const b = P.ennemis.find((x) => x.boss);
+          annonce(b ? b.d.nom : '', N.textes.boss, 3.5); OA.musique.jouer('boss', N.musique.ton);
+          break;
+        }
+        case 'bossMort': OA.son.jouer('bossMort'); OA.musique.jouer('camp', N.musique.ton); break;
+        case 'reprise': OA.musique.jouer('niveau', N.musique.ton); break;
+        case 'conseil': conseil(tactile && e.tactile ? e.tactile : e.texte, 8); break;
+        case 'feu': annonce('Feu allumé', 'Si tu tombes, tu repartiras d’ici.', 3.5); OA.son.jouer('feu'); break;
+        case 'mort':
+          OA.son.jouer('mort'); sale = true;
+          if (e.vies > 0) annonce('Tu tombes', 'Il te reste ' + e.vies + (e.vies > 1 ? ' vies' : ' vie') + '. Tu repars du dernier feu.', 2.4);
+          break;
+        case 'arme': {
+          const a = OA.ARMES[e.id];
+          annonce('Nouvelle arme', a.nom + '. ' + a.texte + ' Elle est à toi pour de bon.', 6);
+          OA.son.jouer('arme'); sale = true;
+          break;
+        }
+        case 'changeArme': OA.son.jouer('objet'); break;
+        case 'objet': annonce(OA.OBJETS[e.id].nom, OA.OBJETS[e.id].texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + ' Le cercle à tes pieds dure autant que l’effet.', 5.5); OA.son.jouer('objet'); break;
+        case 'potionPrise':
+          OA.son.jouer('potionPrise');
+          if (!save.conseils.potion) { save.conseils.potion = true; conseil('Potion ramassée. ' + (tactile ? 'Touche « Potion »' : 'I (ou B)') + ' pour la boire et te soigner.', 7); sale = true; }
+          break;
+        case 'victoire':
+          OA.son.jouer('victoire'); sale = true;
+          // Un niveau gagné ouvre le suivant : c'est lui que le camp proposera.
+          if (NIVEAUX[save.niveau + 1] && NIVEAUX[save.niveau + 1].heros === save.heros && N === NIVEAUX[save.niveau] && record(N).victoires === 1) save.niveau++;
+          break;
+        case 'gameover': OA.son.jouer('gameover'); sale = true; break;
+        case 'renfort': conseil(e.texte, 5); break;
+        default: OA.son.jouer(e.type);
+      }
+    }
+    P.evts.length = 0;
+    if (sale) sauver();
+  }
+
+  // ---------- Écrans ----------
+  const TOUCHES = '<div class="touches">'
+    + '<span>Se déplacer</span><span>Flèches ou ZQSD</span>'
+    + '<span>Frapper</span><span>J ou X</span>'
+    + '<span>Parade (niveau 2)</span><span>L ou V, en maintenant</span>'
+    + '<span>Attaque spéciale (niveau 3)</span><span>K ou C</span>'
+    + '<span>Boire une potion</span><span>I ou B</span>'
+    + '<span>Changer d’arme</span><span>A (précédente) ou E (suivante)</span>'
+    + '<span>Pause</span><span>Échap</span></div>';
+  const TOUCHES_TACTILES = '<div class="touches">'
+    + '<span>Se déplacer</span><span>Pouce gauche, n’importe où à gauche</span>'
+    + '<span>Frapper</span><span>Le grand bouton</span>'
+    + '<span>Parade (niveau 2)</span><span>Maintenir « Parade »</span>'
+    + '<span>Attaque spéciale (niveau 3)</span><span>« Spéciale »</span>'
+    + '<span>Boire une potion</span><span>« Potion »</span>'
+    + '<span>Changer d’arme</span><span>Toucher le nom de l’arme</span>'
+    + '<span>Pause</span><span>Bouton en haut à droite</span></div>';
+  const aide = () => (tactile ? TOUCHES_TACTILES : TOUCHES);
+
+  function montrer(nom, html, cl) {
+    const haut = ecran === nom ? $('panneau').scrollTop : 0; // on reste où l'on était quand l'écran se redessine (un achat au camp)
+    ecran = nom;
+    $('panneau').className = 'panneau' + (cl ? ' ' + cl : '');
+    $('panneau').innerHTML = html;
+    $('panneau').scrollTop = haut;
+    $('ecran').hidden = false;
+    $('b-pause').hidden = true;
+  }
+  function decor() {
+    P = OA.jeu.creer(save, N);
+    OA.dessin.preparer(N, N.depart);
+    $('hud').hidden = true;
+    OA.son.souffler(false);
+    OA.musique.jouer('camp', 0);
+  }
+
+  function ecranTitre() {
+    decor();
+    const suite = !!save.difficulte;
+    montrer('titre',
+      '<div class="titre-jeu">Walk <em>of</em> Ages</div>'
+      + '<p class="accroche">Trente mille ans de combats. Un seul chemin.</p>'
+      + '<div class="boutons">'
+      + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
+        : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
+      + '</div>' + aide()
+      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II commencé : Rome, premier niveau.</p>', 'nu');
+  }
+
+  function ecranDifficulte() {
+    let h = '<h1>Choisis ta difficulté</h1>'
+      + '<p class="doux">Une vie perdue : tu repars du dernier feu de camp. Toutes perdues : retour au début du niveau. L’expérience et l’or gagnés te restent.</p>'
+      + '<div class="choix">';
+    for (const k in OA.DIFFICULTES) { const d = OA.DIFFICULTES[k]; h += '<button data-a="diff" data-v="' + k + '"' + (k === 'normal' ? ' class="principal"' : '') + '><b>' + d.nom + '</b><span>' + d.texte + '</span></button>'; }
+    h += '</div>';
+    if (save.difficulte) h += '<p class="note" style="margin-top:14px">Attention : la progression actuelle de ' + nom() + ' sera effacée.</p>';
+    h += '<div class="boutons"><button data-a="titre">Retour</button></div>';
+    montrer('difficulte', h);
+  }
+
+  function ecranCamp() {
+    decor();
+    const niv = niveauDe(save.xp), x = xpTexte(), S = OA.SEUILS_XP, bo = OA.jeu.bonus(save);
+    let h = '<h1>Le camp</h1><p class="doux">Entre deux combats : dépense ton or pour devenir plus fort, choisis ton arme, puis repars.</p><div class="camp">';
+
+    h += '<div class="carte"><h2>' + OA.HEROS.nom + '</h2><p>' + OA.HEROS.titre[0].toUpperCase() + OA.HEROS.titre.slice(1) + '.</p>'
+      + '<div><b>Niveau ' + niv + '</b> sur 5</div>'
+      + '<div class="barre xp"><i style="width:' + Math.round(x.r * 100) + '%"></i><span>' + x.t + '</span></div>'
+      + '<div class="or">' + save.or + ' or</div>'
+      + '<p class="note" style="margin-top:8px">' + (OA.HEROS.pv + bo.pv) + ' points de vie'
+      + '<br>Difficulté : ' + OA.DIFFICULTES[save.difficulte || 'normal'].nom + '</p></div>';
+
+    h += '<div class="carte"><h2>Capacités</h2>';
+    for (const c of OA.CAPACITES) {
+      const ok = niv >= c.niveau;
+      h += '<div class="ligne' + (ok ? '' : ' verrou') + '"><div><b>' + c.nom + '</b><small>' + c.texte + '</small></div>'
+        + '<span class="etat">' + (ok ? 'Acquis' : S[c.niveau - 1] + ' XP') + '</span></div>';
+    }
+    h += '</div>';
+
+    h += '<div class="carte"><h2>Armes</h2>';
+    for (const id in OA.ARMES) {
+      const a = OA.ARMES[id];
+      if ((a.heros || 'cro') !== save.heros) continue;
+      if (save.armes.includes(id)) {
+        h += '<div class="ligne"><div><b>' + a.nom + '</b><small>Dégâts ' + a.degats + ' · Allonge ' + String(a.portee).replace('.', ',') + '. ' + a.texte + '</small></div>'
+          + (save.arme === id ? '<span class="etat">En main</span>' : '<button class="mini" data-a="equiper" data-v="' + id + '">Prendre</button>') + '</div>';
+      } else h += '<div class="ligne verrou"><div><b>Arme inconnue</b><small>À trouver : ' + a.origine[0].toLowerCase() + a.origine.slice(1) + '.</small></div></div>';
+    }
+    h += '</div>';
+
+    h += '<div class="carte deux"><h2>Améliorations <span class="bourse or">' + save.or + ' or</span></h2>'
+      + '<p class="note">Ce que ton or achète, pour de bon. Chaque rang coûte plus cher que le précédent.</p>';
+    for (const id in OA.AMELIORATIONS) {
+      const a = OA.AMELIORATIONS[id], r = save.ameliorations[id] || 0, max = a.prix.length;
+      h += '<div class="ligne"><div><b>' + a.nom + '</b><span class="rangs">' + '●'.repeat(r) + '○'.repeat(max - r) + '</span><small>' + a.texte + '</small></div>'
+        + (r >= max ? '<span class="etat">Au maximum</span>'
+          : '<button class="mini" data-a="ameliorer" data-v="' + id + '"' + (save.or < a.prix[r] ? ' disabled' : '') + '>' + a.prix[r] + ' or</button>') + '</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="carte"><h2>' + OA.HEROS.parure + '</h2>';
+    for (const id in OA.PEINTURES) {
+      const p = OA.PEINTURES[id], a = save.peintures.includes(id);
+      h += '<div class="ligne"><div><i class="pastille" style="background:' + p.couleur + '"></i>' + p.nom + '</div>'
+        + (save.peinture === id ? '<span class="etat">Portée</span>'
+          : a ? '<button class="mini" data-a="peinture" data-v="' + id + '">Porter</button>'
+            : '<button class="mini" data-a="peinture" data-v="' + id + '"' + (save.or < p.prix ? ' disabled' : '') + '>' + p.prix + ' or</button>') + '</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="carte"><h2>Trouvé en chemin</h2><p class="note">Ce que laissent les ennemis et les ' + (OA.HEROS.coffre === 'amphore' ? 'amphores' : 'ballots de peaux') + '.</p>'
+      + '<div class="ligne"><div><b>Potion</b><small>Se garde (' + OA.POTIONS_MAX + ' au plus). Bue, elle rend ' + OA.SOIN_POTION + ' points de vie.</small></div></div>'
+      + '<div class="ligne"><div><b>Gigot</b><small>Laissé par les colosses. Rend ' + OA.SOIN_GIGOT + ' points de vie tout de suite.</small></div></div>';
+    for (const id in OA.OBJETS) { const o = OA.OBJETS[id]; h += '<div class="ligne"><div><b>' + o.nom + '</b><small>' + o.texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + '</small></div></div>'; }
+    h += '</div>';
+
+    h += '<div class="carte tout"><h2>' + OA.HEROS.acte + '</h2><div class="niveaux">';
+    const liste = duHeros();
+    liste.forEach(({ n, i }, rang) => {
+      const r = record(n), ok = ouvert(i);
+      h += '<div class="niveau' + (ok ? '' : ' verrou') + '"><b>' + (rang + 1) + '. ' + n.titre + '</b>'
+        + '<small>Au bout du chemin : ' + n.bout + '.</small>'
+        + '<small>' + (!ok ? 'Termine « ' + NIVEAUX[i - 1].titre + ' » pour ouvrir ce niveau.'
+          : r.victoires ? 'Terminé ' + r.victoires + ' fois' + (r.meilleurTemps ? ' · meilleur temps ' + duree(r.meilleurTemps) : '') : 'Pas encore terminé.') + '</small>'
+        + (ok ? '<button' + (i === save.niveau ? ' class="principal"' : '') + ' data-a="partir" data-v="' + i + '">Partir au combat</button>' : '') + '</div>';
+    });
+    h += '</div>';
+    if (save.heros === 'rome') h += '<p class="note">La suite de l’acte II (le Magicien celte, puis Hannibal) n’est pas encore faite.</p>';
+    h += '</div>';
+
+    h += '<div class="carte tout"><h2>La frise des combattants</h2><div class="frise">';
+    OA.FRISE.forEach((f, i) => {
+      const moi = save.heros === 'rome' ? 1 : 0;
+      h += '<div class="' + (i === moi ? 'actif' : i === 1 && !save.heritier ? 'prochain' : '') + '"><b>' + f.epoque + '</b>' + (i === 0 || i === 1 || save.heritier ? f.nom : '?') + '</div>';
+    });
+    h += '</div>';
+    if (save.heritier) {
+      const autre = save.heros === 'rome' ? 'cro' : 'rome', pa = OA.PERSOS[autre];
+      h += '<p><b>Deux combattants sont à toi.</b> Chacun garde son expérience, son or et ses armes.</p>'
+        + '<div class="boutons"><button class="mini" data-a="heros" data-v="' + autre + '">Jouer ' + pa.nom + ', ' + pa.titre + '</button></div>';
+    }
+    else {
+      const c1 = niv >= 5, c2 = acteFini(), c3 = save.or >= OA.PRIX_SUIVANT;
+      const li = (ok, t) => '<span class="' + (ok ? 'ok' : 'non') + '">' + (ok ? '✓ ' : '○ ') + t + '</span>';
+      h += '<div class="conditions"><b>Pour débloquer le guerrier gréco-romain :</b>'
+        + li(c1, OA.PERSOS.cro.nom + ' au niveau 5') + li(c2, 'l’acte I terminé (le mammouth vaincu)') + li(c3, OA.PRIX_SUIVANT + ' or')
+        + '<button class="mini" data-a="heritier"' + (c1 && c2 && c3 ? '' : ' disabled') + '>Débloquer</button></div>';
+    }
+    h += '</div></div>';
+
+    h += '<div class="boutons"><button data-a="titre">Écran-titre</button></div>'
+      + '<details class="outils"' + (outilsOuverts ? ' open' : '') + '><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
+      + '<button class="mini" data-a="testNiveau">Monter d’un niveau</button><button class="mini" data-a="testOr">+ 200 or</button>'
+      + '<button class="mini" data-a="testOuvrir">Ouvrir tous les niveaux</button>'
+      + (save.heritier ? '' : '<button class="mini" data-a="testRome">Débloquer le légionnaire</button>')
+      + '<button class="mini" data-a="testDiff">Difficulté : ' + OA.DIFFICULTES[save.difficulte || 'normal'].nom + ' (changer)</button>'
+      + '<button class="mini" data-a="testEffacer">Effacer la sauvegarde</button></div></details>';
+    montrer('camp', h, 'large');
+  }
+  let outilsOuverts = false;
+
+  function ecranPause() {
+    if (ecran !== 'jeu') return;
+    montrer('pause', '<h1>Pause</h1>' + aide()
+      + '<div class="boutons"><button class="principal" data-a="reprendre">Reprendre</button><button data-a="partir">Recommencer le niveau</button><button data-a="camp">Quitter vers le camp</button></div>'
+      + '<details class="outils"><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
+      + '<button class="mini" data-a="testNiveauJeu">Monter d’un niveau</button><button class="mini" data-a="testSoin">Soin complet</button></div></details>');
+  }
+
+  const duree = (s) => Math.floor(s / 60) + ' min ' + String(Math.floor(s % 60)).padStart(2, '0') + ' s';
+
+  function ecranFin(gagne) {
+    const niv = niveauDe(save.xp), x = xpTexte(), i = NIVEAUX.indexOf(N), suivant = NIVEAUX[i + 1];
+    let h = gagne
+      ? '<h1>' + N.textes.victoire[0] + '</h1><p class="doux">' + N.textes.victoire[1] + '</p>'
+      : '<h1>' + N.textes.defaite + '</h1><p class="doux">Tu n’as plus de vie : retour au début du niveau. L’expérience et l’or gagnés te restent.</p>';
+    h += '<div class="bilan">';
+    if (gagne) h += '<span>Temps</span><span>' + duree(P.t) + '</span>';
+    h += '<span>Expérience gagnée</span><span>+ ' + P.xpGagne + '</span>'
+      + '<span>' + nom() + '</span><span>Niveau ' + niv + ' · ' + x.t + '</span>'
+      + '<span>Or ramassé</span><span class="or">+ ' + P.orGagne + '</span>'
+      + '<span>Ta bourse</span><span class="or">' + save.or + ' or</span>';
+    if (gagne) h += '<span>Vies restantes</span><span>' + P.vies + ' sur ' + P.diff.vies + '</span>';
+    for (const id of P.armesTrouvees) h += '<span>Arme trouvée</span><span>' + OA.ARMES[id].nom + '</span>';
+    h += '</div>';
+    if (gagne && suivant && record(N).victoires === 1) h += '<p><b>Nouveau niveau ouvert : ' + suivant.titre + '.</b></p>';
+    h += '<p class="note">' + (gagne ? 'Au camp, ton or achète de la vie, de la force et des potions.'
+      : 'Au camp, ton or achète de la vie, de la force et des potions : de quoi revenir plus fort.') + '</p>';
+    h += '<div class="boutons">' + (gagne
+      ? '<button class="principal" data-a="camp">Retour au camp</button><button data-a="partir">Rejouer le niveau</button>'
+      : '<button class="principal" data-a="partir">Recommencer le niveau</button><button data-a="camp">Retour au camp</button>') + '</div>';
+    OA.son.souffler(false);
+    OA.musique.jouer('camp', 0);
+    $('hud').hidden = true;
+    montrer(gagne ? 'victoire' : 'gameover', h);
+  }
+
+  // i : le numéro du niveau à lancer ; sans lui, on relance le niveau en cours.
+  function lancer(i) {
+    if (i !== undefined && NIVEAUX[i] && ouvert(Number(i))) N = NIVEAUX[i];
+    OA.son.init();
+    P = OA.jeu.creer(save, N);
+    OA.dessin.preparer(N, N.depart);
+    for (const k of ['avance', 'annonce', 'conseil', 'intro']) { chrono[k] = 0; $('h-' + k).hidden = true; }
+    for (const k in touches) touches[k] = false;
+    $('h-nom').textContent = nom();
+    pleinEcran();
+    tFin = 0;
+    $('ecran').hidden = true;
+    $('hud').hidden = false;
+    $('b-pause').hidden = false;
+    stickRepos();
+    ecran = 'jeu';
+    if (P.premiere) {
+      $('h-intro').innerHTML = N.intro.map((l) => '<p>' + l + '</p>').join('');
+      $('h-intro').hidden = false;
+      chrono.intro = 12;
+    }
+    save.parties++;
+    sauver();
+    OA.son.souffler(true);
+    OA.musique.jouer('niveau', N.musique.ton);
+  }
+
+  const ACTIONS = {
+    continuer: ecranCamp,
+    nouvelle: ecranDifficulte,
+    titre: ecranTitre,
+    camp: () => { sauver(); N = NIVEAUX[save.niveau]; ecranCamp(); },
+    partir: lancer,
+    diff: (v) => { save = saveDefaut(); OA.HEROS = OA.PERSOS.cro; save.difficulte = v; N = NIVEAUX[0]; sauver(); lancer(); },
+    heros: (v) => { if (!save.heritier) return; changerHeros(v); N = NIVEAUX[save.niveau]; sauver(); ecranCamp(); },
+    testRome: () => { save.heritier = true; changerHeros('rome'); N = NIVEAUX[save.niveau]; sauver(); ecranCamp(); },
+    reprendre: () => { $('ecran').hidden = true; $('b-pause').hidden = false; ecran = 'jeu'; for (const k in touches) touches[k] = false; stickRepos(); },
+    equiper: (v) => { if (save.armes.includes(v)) save.arme = v; sauver(); ecranCamp(); },
+    ameliorer: (v) => {
+      const a = OA.AMELIORATIONS[v], r = save.ameliorations[v] || 0;
+      if (!a || r >= a.prix.length || save.or < a.prix[r]) return;
+      save.or -= a.prix[r]; save.ameliorations[v] = r + 1;
+      OA.son.jouer('achat'); sauver(); ecranCamp();
+    },
+    peinture: (v) => {
+      const p = OA.PEINTURES[v];
+      if (!save.peintures.includes(v)) { if (save.or < p.prix) return; save.or -= p.prix; save.peintures.push(v); OA.son.jouer('achat'); }
+      save.peinture = v; sauver(); ecranCamp();
+    },
+    heritier: () => {
+      if (niveauDe(save.xp) < 5 || !acteFini() || save.or < OA.PRIX_SUIVANT) return;
+      save.or -= OA.PRIX_SUIVANT; save.heritier = true; OA.son.jouer('achat'); sauver(); ecranCamp();
+    },
+    testNiveau: () => { monterNiveau(); ecranCamp(); },
+    testNiveauJeu: () => { monterNiveau(); ACTIONS.reprendre(); },
+    testSoin: () => { if (P) P.joueur.pv = P.joueur.pvMax; ACTIONS.reprendre(); },
+    testOr: () => { save.or += 200; sauver(); ecranCamp(); },
+    testOuvrir: () => {
+      const l = duHeros();
+      for (const v of l.slice(0, -1)) if (!record(v.n).victoires) save.niveaux[v.n.id] = { victoires: 1, meilleurTemps: null };
+      save.niveau = l[l.length - 1].i; N = NIVEAUX[save.niveau];
+      sauver(); ecranCamp();
+    },
+    testDiff: () => { const k = Object.keys(OA.DIFFICULTES); save.difficulte = k[(k.indexOf(save.difficulte || 'normal') + 1) % k.length]; sauver(); ecranCamp(); },
+    testEffacer: () => { save = saveDefaut(); OA.HEROS = OA.PERSOS.cro; N = NIVEAUX[0]; sauver(); ecranTitre(); },
+  };
+  function monterNiveau() {
+    const niv = niveauDe(save.xp), S = OA.SEUILS_XP;
+    if (niv < S.length) save.xp = S[niv];
+    sauver();
+  }
+
+  $('panneau').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-a]');
+    if (!b || b.disabled) return;
+    const o = $('panneau').querySelector('details.outils');
+    outilsOuverts = !!(o && o.open);
+    OA.son.init(); OA.son.jouer('clic');
+    ACTIONS[b.dataset.a](b.dataset.v);
+    OA.musique.reveiller();
+  });
+  $('b-pause').addEventListener('click', ecranPause);
+  $('b-son').addEventListener('click', () => { OA.son.init(); reglages.son = !reglages.son; appliquerReglages(); OA.musique.reveiller(); $('b-son').blur(); });
+  $('b-musique').addEventListener('click', () => { OA.son.init(); reglages.musique = !reglages.musique; appliquerReglages(); OA.musique.reveiller(); $('b-musique').blur(); });
+
+  // ---------- Boucle ----------
+  function boucle(ts) {
+    requestAnimationFrame(boucle);
+    const dt = Math.min(0.034, Math.max(0.001, (ts - dernier) / 1000));
+    dernier = ts;
+    if (ecran === 'jeu' && P) {
+      OA.jeu.maj(P, dt, lire());
+      traiter();
+      majHud(dt);
+      if (P.etat === 'gameover') ecranFin(false);
+      else if (P.etat === 'victoire') { tFin += dt; if (tFin > 1.4) ecranFin(true); }
+    }
+    for (const k in appuis) delete appuis[k];
+    if (P) OA.dessin.rendre(P, dt, ts / 1000);
+  }
+
+  $('h-nom').textContent = nom();
+  document.body.classList.toggle('tactile', tactile);
+  if (tactile) $('b-pause').textContent = 'Pause';
+  stickRepos();
+  OA.dessin.init($('scene'));
+  appliquerReglages();
+  ecranTitre();
+  requestAnimationFrame(boucle);
+
+  // Accès pour les tests.
+  globalThis.__OA = { get P() { return P; }, get save() { return save; }, get ecran() { return ecran; }, get N() { return N; }, touches, appuis, ACTIONS };
+})(globalThis.OA);

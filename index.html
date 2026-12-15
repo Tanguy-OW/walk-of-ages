@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Walk of Ages">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1d22">
+<title>Walk of Ages</title>
+<meta name="claude:search" content="Walk of Ages est un jeu de combat en vue isométrique, à jouer au clavier ou au doigt sur téléphone, qui traverse les époques en commençant par la Préhistoire. Le joueur avance dans quatre niveaux, affronte loups, chasseurs, porte-braises et briseurs d’os, puis un ours et un mammouth, gagne de l’expérience et de l’or, et s’améliore au camp entre deux niveaux. Décors en pixel art, neige, grotte, fleuve gelé et steppe, musique de tambours et de flûte. Jeu d’action, beat’em up, prototype jouable en solo.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" hidden>
+  <div class="fiche">
+    <div class="fiche-nom"><b id="h-nom">Dominique</b><span id="h-niveau"></span></div>
+    <div class="barre pv"><i id="h-pv"></i><span id="h-pv-txt"></span></div>
+    <div class="barre xp"><i id="h-xp"></i><span id="h-xp-txt"></span></div>
+    <div class="fiche-bas"><span id="h-vies"></span><span id="h-or"></span></div>
+    <div id="h-effets"></div>
+  </div>
+
+  <div id="h-boss" hidden>
+    <div class="boss-nom" id="h-boss-nom"></div>
+    <div class="barre boss"><i id="h-boss-pv"></i></div>
+  </div>
+
+  <div id="h-avance" hidden>AVANCE ➜</div>
+  <div id="h-annonce" hidden><b></b><span></span></div>
+  <div id="h-intro" hidden></div>
+  <div id="h-conseil" hidden></div>
+
+  <div id="t-zone"><div id="t-socle"><i id="t-pouce"></i></div></div>
+
+  <div class="actions">
+    <div class="action" id="a-frapper"><kbd>J</kbd><span>Frapper</span></div>
+    <div class="action" id="a-special"><i class="recharge"></i><kbd>K</kbd><span>Spéciale</span><em></em></div>
+    <div class="action" id="a-garde"><kbd>L</kbd><span>Parade</span><em></em></div>
+    <div class="action" id="a-arme"><kbd>A</kbd> <kbd>E</kbd><span></span><em></em></div>
+    <div class="action" id="a-potion"><kbd>I</kbd><span>Potion</span><em id="h-potions"></em></div>
+  </div>
+</div>
+
+<div id="ecran" class="ecran" hidden><div id="panneau" class="panneau"></div></div>
+
+<div id="tourner"><div>⟳</div><p>Tourne ton téléphone<br>à l’horizontale pour jouer.</p></div>
+
+<div class="coin">
+  <button id="b-musique" class="petit" type="button">Musique : oui</button>
+  <button id="b-son" class="petit" type="button">Bruitages : oui</button>
+  <button id="b-pause" class="petit" type="button" hidden>Pause (Échap)</button>
+</div>
+
+<script src="js/donnees.js"></script>
+<script src="js/jeu.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/son.js"></script>
+<script src="js/musique.js"></script>
+<script src="js/principal.js"></script>
+</body>
+</html>
