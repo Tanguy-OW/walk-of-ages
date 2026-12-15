@@ -714,7 +714,7 @@
       const x = i % w, y = (i / w) | 0;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    if (x1 < 0) return;
+    if (x1 < 0) return null;
     if (relief) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const i = y * w + x;
@@ -736,11 +736,16 @@
       for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(w - 1, x1 + 1); x++) {
         const i = y * w + x;
         if (m[i]) continue;
-        if ((x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (y > 0 && m[i - w]) || (y < h - 1 && m[i + w])) {
-          const p = i * 4; d[p] = 20; d[p + 1] = 15; d[p + 2] = 13; d[p + 3] = 255;
+        // Le contour prend une teinte très sombre de la couleur qu'il borde (un rouge sombre contre la tunique,
+        // un brun contre la peau) : plus fin qu'un noir uniforme, comme dans le pixel art soigné.
+        const v = x > 0 && m[i - 1] ? i - 1 : x < w - 1 && m[i + 1] ? i + 1 : y > 0 && m[i - w] ? i - w : y < h - 1 && m[i + w] ? i + w : -1;
+        if (v >= 0) {
+          const p = i * 4, q = v * 4;
+          d[p] = 14 + d[q] * 0.2; d[p + 1] = 10 + d[q + 1] * 0.16; d[p + 2] = 10 + d[q + 2] * 0.16; d[p + 3] = 255;
         }
       }
     }
+    return [Math.max(0, x0 - 1), Math.max(0, y0 - 1), Math.min(w - 1, x1 + 1), Math.min(h - 1, y1 + 1)];
   }
   const cacheDecor = new Map(), DW = 320, DH = 340, DAX = 140, DAY = 300;
   function decorCuit(cle, dessiner, contour) {
@@ -2008,8 +2013,17 @@
     ctx = ctxSpr;
     try { dessiner(); } finally { ctx = ctxBas; }
     const im = ctxSpr.getImageData(0, 0, SPR, SPR);
-    pixeliser(im.data, SPR, SPR, true, 2);
+    const bd = pixeliser(im.data, SPR, SPR, true, 2);
     ctxSpr.putImageData(im, 0, 0);
+    // On note où sont les personnages : la lumière les traitera à part, pour qu'ils ressortent du décor.
+    if (bd) {
+      const w = bas.width, h = bas.height, ox = ax - cx, oy = ay - cy, dd = im.data;
+      if (!persos || persos.length !== w * h) persos = new Uint8Array(w * h);
+      for (let y = bd[1]; y <= bd[3]; y++) {
+        const Y = y + oy; if (Y < 0 || Y >= h) continue;
+        for (let x = bd[0]; x <= bd[2]; x++) { const X = x + ox; if (X >= 0 && X < w && dd[(y * SPR + x) * 4 + 3]) persos[Y * w + X] = 1; }
+      }
+    }
     ctxBas.save();
     ctxBas.setTransform(1, 0, 0, 1, 0, 0);
     ctxBas.drawImage(spr, ax - cx, ay - cy);
@@ -2017,7 +2031,7 @@
   }
 
   // La lumière, appliquée à toute l'image : ambiance, sources chaudes, bords plus sombres ; en paliers tramés, comme sur les vieilles consoles.
-  let lum = null, chaud = null;
+  let lum = null, chaud = null, persos = null;
   function eclairer(tx, ty, danger, tps) {
     const w = bas.width, h = bas.height, n = w * h;
     if (!lum || lum.length !== n) { lum = new Float32Array(n); chaud = new Float32Array(n); }
@@ -2050,7 +2064,7 @@
         }
       }
     }
-    const im = ctxBas.getImageData(0, 0, w, h), d = im.data, G = T.grade, vig = T.vig;
+    const im = ctxBas.getImageData(0, 0, w, h), d = im.data, G = T.grade, vig = T.vig, pm = persos && persos.length === n ? persos : null;
     const cx = w / 2, cy = h / 2, iv = 1 / (cx * cx + cy * cy);
     for (let y = 0; y < h; y++) {
       const dy = y - cy, o = y * w, bl = (y & 3) * 4;
@@ -2058,9 +2072,13 @@
         const i = o + x, q = i * 4, dx = x - cx, by = BAYER[bl + (x & 3)];
         const e = (dx * dx + dy * dy) * iv;
         let l = Math.min(1.45, lum[i]) * (1 - vig * e * e * 1.6);
+        const pe = pm && pm[i];
+        // Un personnage n'est jamais plus sombre que la lumière du lieu : ni l'ombre d'un nuage, ni le bord de l'écran ne l'éteignent.
+        if (pe) l = Math.max(l, T.amb * 0.97 + 0.03);
         l = Math.floor(l * 7 + by) / 7;
         const c = Math.floor(Math.min(1, chaud[i]) * 4 + by) / 4;
         let r = d[q] * l * G[0] * (1 + c * 0.5) + G[3], g = d[q + 1] * l * G[1] * (1 + c * 0.16) + G[4], b = d[q + 2] * l * G[2] * (1 - c * 0.3) + G[5];
+        if (pe) { const mo = (r + g + b) / 3; r = mo + (r - mo) * 1.18; g = mo + (g - mo) * 1.18; b = mo + (b - mo) * 1.18; } // des couleurs un peu plus vives
         if (danger > 0 && e > 0.25 && by < danger * (e - 0.25) * 3) { r = r * 0.6 + 90; g *= 0.4; b *= 0.4; }
         d[q] = r; d[q + 1] = g; d[q + 2] = b;
       }
@@ -2086,6 +2104,7 @@
     const tx = Math.round(ox - (cs[0] + Math.round(sx))), ty = Math.round(oy - (cs[1] + Math.round(sy)));
     ctx.setTransform(1, 0, 0, 1, tx, ty);
     lumieres.length = 0;
+    if (persos) persos.fill(0);
     const vue = { x0: -tx, x1: -tx + bas.width, y0: -ty, y1: -ty + bas.height };
     vue.aMin = vue.x0 / TW; vue.aMax = vue.x1 / TW; vue.bMin = vue.y0 / TH; vue.bMax = vue.y1 / TH;
 
