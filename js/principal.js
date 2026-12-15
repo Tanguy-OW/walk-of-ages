@@ -103,6 +103,12 @@
     if (ecran === 'titre' || ecran === 'pause') $('panneau').querySelectorAll('.touches').forEach((el) => { el.outerHTML = aide(); });
   }
   addEventListener('touchstart', () => modeTactile(true), { passive: true });
+  // Sur iPhone, Safari agrandit la page quand on touche deux fois de suite (trois coups de « Frapper »)
+  // ou quand on pince l'écran : on l'en empêche partout, sauf sur les écrans du camp, qu'on fait défiler du doigt.
+  const libre = (e) => e.target.closest && e.target.closest('#ecran, button');
+  document.addEventListener('touchend', (e) => { if (!libre(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !libre(e)) e.preventDefault(); }, { passive: false });
+  for (const g of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
   addEventListener('keydown', (e) => { if (JEU.includes(e.code)) modeTactile(false); });
   const BOUTONS = { 'a-frapper': 'KeyJ', 'a-special': 'KeyK', 'a-garde': 'KeyL', 'a-potion': 'KeyI', 'a-arme': 'KeyE' };
   for (const id in BOUTONS) {
