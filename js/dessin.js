@@ -53,6 +53,8 @@
     // Le bois sacré : chênes serrés, mousse, brume verte au ras du sol, des lucioles qui flottent.
     nemeton: { fond: '#141c17', rocHaut: '#9aa497', rocCorps: '#5d665c', flocons: 34, flocon: 'rgba(200,245,170,.7)', voile: 'rgba(70,130,100,.09)' },
     // La Trébie : herbe d'hiver sous la neige, une rivière grise et glacée qui coupe le chemin, la neige qui tombe dru.
+    // Le lac Trasimène : un matin d'été noyé de brouillard, des collines d'oliviers, le lac gris et lisse.
+    trasimene: { fond: '#59605e', rocHaut: '#c9c6b4', rocCorps: '#7a7766', flocons: 0, flocon: 'rgba(0,0,0,0)', voile: 'rgba(215,220,214,.2)', brouillard: true },
     trebie: { fond: '#2f3740', rocHaut: '#dfe6ea', rocCorps: '#6a7078', flocons: 110, flocon: 'rgba(245,249,252,.85)', voile: 'rgba(150,175,200,.08)' },
   };
   // Le pixel art : chaque surface a une rampe de couleurs, du plus sombre au plus clair ; le tramage passe de l'une à l'autre.
@@ -80,6 +82,10 @@
       herbe: ['#22331b', '#33492a', '#486232', '#628041', '#86a05a'], neige: ['#553518', '#774b1f', '#9a6727', '#b98837', '#d4aa58'],
       terre: ['#33271b', '#4a3927', '#624c35', '#7b6347', '#957c5d'], falaise: ['#26251f', '#38362d', '#4d4a3d', '#646050', '#7e7966'],
       berge: ['#2a2419', '#3d3424', '#524732', '#685b41'], eau: ['#0d1a17', '#142823', '#1c3830', '#2e5245', '#5b8572'] },
+    trasimene: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.45, 4], amb: 0.95, vig: 0.5, grade: [0.97, 1.0, 1.0, 10, 11, 10],
+      herbe: ['#4a5234', '#5f6a40', '#77834f', '#929d66', '#b1b987'], neige: ['#7a7a52', '#929266', '#aaa97c', '#c1bf96', '#d6d4b2'],
+      terre: ['#4a3f30', '#5f5240', '#776852', '#8f8068', '#a99a82'], falaise: ['#3a3a32', '#4c4c42', '#605f53', '#767466', '#8e8b7c'],
+      berge: ['#55554a', '#6d6d60', '#878778', '#a3a394'], eau: ['#3e4c50', '#4c5c60', '#5d6f72', '#768a8c', '#a3b4b3'] },
     trebie: { sol: 'herbe', haut: 'neige', eau: 'eau', brins: [0.25, 3], amb: 0.95, vig: 0.58, grade: [0.94, 0.99, 1.06, 0, 2, 8],
       herbe: ['#3a4434', '#4e5a45', '#66725a', '#808b72', '#a0a892'], neige: ['#8d9fab', '#aebfc9', '#cbd8df', '#e2eaee', '#f5f8fa'],
       terre: ['#3a3128', '#51453a', '#6a5c4e', '#837565', '#9e917f'], falaise: ['#262a31', '#363b44', '#4a5059', '#5f666f', '#787f89'],
@@ -101,8 +107,12 @@
   let T = THEMES.vallee, gap0 = 0, gap1 = 0; // gap : l'ouverture du défilé au bout du niveau
 
   const PAL_BRISEUR = { torseNu: true, botte: '#6a4527', cuir: '#5a3a22', peau: '#bf7a4a', jambe: '#bf7a4a', fourrure: '#4a2e1c', bord: '#e2c99a', col: '#3a2416', cheveux: '#1e1612', arme: '#e9dcc0', pointe: '#e9dcc0', peinture: '#b8261c', collier: '#efe6d0', boucle: '#efe6d0', masque: '#ece0c6', cornes: '#e2d3b0' };
+  const PAL_ELEPHANT = { corps: '#7d7a76', clair: '#9c9893', sombre: '#5a5754', patte: '#6a6763', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
+  // Hannibal : cuirasse de bronze, manteau pourpre, barbe noire, un bandeau sur l'œil perdu.
+  const PAL_HANNIBAL_CHEF = { style: 'celte', sansCol: true, sandale: true, botte: '#4a3a28', cuir: '#5a3a22', peau: '#b07a52', jambe: '#b07a52', braies: '#6e1f3a',
+    fourrure: '#b8892e', bord: '#c9a24a', cheveux: '#17120f', barbe: '#17120f', arme: '#6b4a2c', pointe: '#d0d4d8', boucle: '#c9a24a', torque: '#e0b040', borgne: true };
   const PAL_MAMMOUTH = { corps: '#7f3c22', clair: '#a8582f', sombre: '#4f2214', patte: '#652e19', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
-  const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, hannibal: 178, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -272,6 +282,20 @@
       // Les enseignes de la cohorte, plantées là où elle s'est battue.
       for (const z of N.zones.slice(1)) props.push({ k: 'enseigne', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'enseigne', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
     };
+    DECORS.trasimene = () => {
+      for (let ix = -18; ix < L; ix++) {
+        for (let iy = -12; iy < 0; iy++) {
+          const r = h2(ix + 83, iy);
+          if (r < (iy === -1 ? 0.05 : 0.17)) props.push({ k: 'olivier', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.5 });
+          else if (r > 0.94) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+          else if (r > 0.6 && r < 0.7) props.push({ k: 'touffe', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix, iy + 5) * 0.8 });
+        }
+        const rb = h2(ix, 77);
+        if (rb < 0.45) props.push({ k: 'roseaux', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.9 + rb * 1.4 });
+        else if (rb > 0.93) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.55 });
+      }
+      for (const z of N.zones.slice(1)) props.push({ k: 'enseigne', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'enseigne', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
+    };
     DECORS.trebie = () => {
       for (let ix = -18; ix < L; ix++) {
         for (let iy = -12; iy < 0; iy++) {
@@ -335,7 +359,7 @@
       if (rc && p.y < 0 && p.y > rc.h - 0.6) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
-    const pousse = { vallee: 'pin', fleuve: 'pin', trebie: 'pin', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
+    const pousse = { vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
     for (const r of rel) {
       if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.h + 0.45, z: 0, s: 0.55 }); continue; }
       for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = 0; iy < r.h - 0.3; iy++) {
@@ -346,7 +370,7 @@
       }
     }
     // Les massifs : des amas de gros rochers au milieu du chemin, avec un arbre ou des broussailles selon le lieu.
-    const coiffe = { trebie: 'pin', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
+    const coiffe = { trebie: 'pin', trasimene: 'touffe', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
     for (const s of N.massifs || []) {
       // Un bras d'eau : des roseaux sur les bords, rien au milieu (l'eau est peinte avec le sol).
       if (s.eau) {
@@ -786,6 +810,17 @@
     ctx.fillStyle = F[1]; for (const [bx, by, r] of B) disque(x + (bx + 2.5) * s, y + (by - 2.5) * s, r * 0.78 * s);
     ctx.fillStyle = F[2]; for (const [bx, by, r] of B) disque(x + (bx + 5) * s, y + (by - 5.5) * s, r * 0.4 * s);
     ctx.fillStyle = F[0]; for (const [bx, by, r] of B) { ctx.fillRect(x + (bx - r * 0.3) * s, y + (by + r * 0.35) * s, 3 * s, 1.5 * s); ctx.fillRect(x + (bx + r * 0.2) * s, y + (by + r * 0.1) * s, 2 * s, 1.5 * s); }
+  }
+  // Un olivier : tronc tordu, feuillage gris-vert en touffes.
+  function dOlivier(x, y, s) {
+    ctx.strokeStyle = '#4a3e30'; ctx.lineCap = 'round'; ctx.lineWidth = 5 * s;
+    ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.quadraticCurveTo(x - 6 * s, y - 14 * s, x + 2 * s, y - 26 * s); ctx.stroke();
+    ctx.lineWidth = 3 * s; ligne(x + 1 * s, y - 22 * s, x - 12 * s, y - 34 * s); ligne(x + 2 * s, y - 25 * s, x + 14 * s, y - 36 * s);
+    ctx.lineCap = 'butt';
+    const B = [[-13, -38, 11], [13, -40, 12], [0, -46, 13], [-6, -54, 9], [8, -55, 9]];
+    ctx.fillStyle = '#56623f'; for (const [bx, by, r] of B) ovale(x + bx * s, y + by * s, r * s, r * 0.75 * s);
+    ctx.fillStyle = '#76845a'; for (const [bx, by, r] of B) ovale(x + (bx + 2) * s, y + (by - 2) * s, r * 0.7 * s, r * 0.5 * s);
+    ctx.fillStyle = '#a3ae86'; for (const [bx, by, r] of B) ctx.fillRect(x + (bx + 3) * s, y + (by - 4) * s, 2.5 * s, 1.5 * s);
   }
   // Un menhir : une pierre levée, plus haute que large, gravée de spirales, mousse au pied.
   function dMenhir(x, y, s) {
@@ -1382,6 +1417,7 @@
           if (vu(0.85, sd * 0.5) < -0.05) continue;
           const e = surTete(6.2, sd * 2.7, -0.4), ex = Math.round(e[0]), ey = Math.round(e[1]);
           if (pal.masque) { ctx.fillStyle = '#1a1412'; ctx.fillRect(ex - 1.3, ey - 1.2, 2.8, 3); continue; }
+          if (pal.borgne && sd > 0) { ctx.fillStyle = '#1a1412'; ctx.fillRect(ex - 1.8, ey - 1.6, 3.6, 3.2); const q0 = surTete(5, sd * 7.4, 1.6); ctx.fillRect(Math.min(ex, q0[0]), ey - 2.2, Math.abs(q0[0] - ex) + 1, 0.9); continue; }
           ctx.fillStyle = c('cheveux'); ctx.fillRect(ex - 1.6, ey - 2.8, 3.4, 1.3); // le sourcil épais, froncé
           ctx.fillStyle = '#f2ece0'; ctx.fillRect(ex - 1, ey - 1, 2.4, 1.8);
           ctx.fillStyle = '#20314a'; ctx.fillRect(ex - 1 + (gx > 0.2 ? 1.2 : gx < -0.2 ? 0 : 0.6), ey - 1, 1.2, 1.8);
@@ -1594,7 +1630,8 @@
 
   // o : { miroir, marche, pose, p, flash, alpha, tps, s, teinte }. teinte : une seule couleur, pour les silhouettes au loin.
   function dMammouth(sx, sy, o) {
-    const c = (k) => o.teinte || (o.flash ? '#ffffff' : PAL_MAMMOUTH[k]);
+    const PAL = o.elephant ? PAL_ELEPHANT : PAL_MAMMOUTH;
+    const c = (k) => o.teinte || (o.flash ? '#ffffff' : PAL[k]);
     const s = o.s || 1;
     ctx.save();
     ctx.translate(sx, sy);
@@ -1614,11 +1651,22 @@
     ctx.strokeStyle = c('sombre'); ctx.lineWidth = 16;
     ligne(-30 + rec, -40, -33 + pas * 7 + rec, -4); ligne(26 + rec, -40, 29 - pas * 7 + rec, -4);
     ctx.lineWidth = 4; ligne(-50 + rec, -70, -57 + rec, -48);
+    if (o.elephant) {
+      // L'éléphant : peau grise et lisse, dos rond, une housse pourpre bordée d'or sur le dos.
+      ctx.fillStyle = c('corps'); ovale(-6 + rec, -62, 47, 30);
+      ctx.fillStyle = c('sombre'); ovale(-6 + rec, -44, 42, 12);
+      ctx.fillStyle = c('clair'); ovale(-2 + rec, -80, 30, 11);
+      ctx.strokeStyle = c('sombre'); ctx.lineWidth = 1; for (const x of [-34, -24, 22, 30]) ligne(x + rec, -60, x + 2 + rec, -48);
+      ctx.fillStyle = o.flash ? '#ffffff' : '#6e1f3a'; poly([-26 + rec, -90, 16 + rec, -92, 22 + rec, -62, -30 + rec, -60]);
+      ctx.fillStyle = o.flash ? '#ffffff' : '#c9a24a'; poly([-30 + rec, -62, 22 + rec, -64, 22 + rec, -59, -30 + rec, -57]);
+      for (let i = 0; i < 5; i++) disque(-24 + i * 11 + rec, -55, 2);
+    } else {
     ctx.fillStyle = c('corps'); ovale(-6 + rec, -62, 48, 31); disque(12 + rec, -80, 27);
     ctx.fillStyle = c('sombre');
     poly([-50 + rec, -52, -40 + rec, -30, -30 + rec, -40, -20 + rec, -27, -8 + rec, -38, 4 + rec, -26, 16 + rec, -38, 28 + rec, -28, 38 + rec, -44, 40 + rec, -56]);
     ctx.fillStyle = c('clair'); ovale(2 + rec, -84, 30, 13);
-    if (!o.teinte) {
+    }
+    if (!o.teinte && !o.elephant) {
       // L'épaisse toison : le bas du flanc dans l'ombre, des mèches qui pendent, la lumière sur la bosse.
       ctx.fillStyle = c('corps', -0.22); poly([-54 + rec, -60, -40 + rec, -82, -26 + rec, -88, -34 + rec, -66, -44 + rec, -44]);
       ctx.fillStyle = c('clair', 0.15); poly([-6 + rec, -94, 18 + rec, -104, 30 + rec, -96, 12 + rec, -92]);
@@ -1630,24 +1678,33 @@
     ctx.strokeStyle = c('patte'); ctx.lineWidth = 17;
     ligne(-18 + rec, -38, -16 - pas * 7 + rec, -4); ligne(38 + rec, -38, 40 + pas * 7 + rec, -4);
     const hx = 48 + rec, hy = -76 + tete;
-    ctx.fillStyle = c('corps'); disque(hx, hy, 21); disque(hx - 3, hy - 19, 13);
-    ctx.fillStyle = c('sombre'); ovale(hx - 13, hy + 1, 7, 12);
+    ctx.fillStyle = c('corps'); disque(hx, hy, 21); disque(hx - 3, hy - 19, o.elephant ? 9 : 13);
+    if (o.elephant) {
+      // La grande oreille qui bat.
+      const bat = Math.sin(o.tps * 3) * 3;
+      ctx.fillStyle = c('sombre'); poly([hx - 8, hy - 18, hx - 28 - bat, hy - 14, hx - 30 - bat, hy + 12, hx - 14, hy + 22, hx - 6, hy + 6]);
+      ctx.fillStyle = c('clair'); poly([hx - 10, hy - 14, hx - 25 - bat, hy - 10, hx - 26 - bat, hy + 9, hx - 14, hy + 16]);
+    } else { ctx.fillStyle = c('sombre'); ovale(hx - 13, hy + 1, 7, 12); }
     ctx.strokeStyle = c('ivoire2'); ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(hx + 9, hy + 14); ctx.quadraticCurveTo(hx + 24, hy + 62, hx + 58, hy + 36); ctx.stroke();
+    if (!o.elephant) { ctx.beginPath(); ctx.moveTo(hx + 9, hy + 14); ctx.quadraticCurveTo(hx + 24, hy + 62, hx + 58, hy + 36); ctx.stroke(); }
     ctx.strokeStyle = c('corps'); ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(hx + 16, hy + 4);
     if (levee) ctx.quadraticCurveTo(hx + 42, hy - 8, hx + 30, hy - 44 - Math.sin(o.tps * 9) * 3);
     else ctx.quadraticCurveTo(hx + 30, hy + 22, hx + 20 + pas * 3, hy + 56);
     ctx.stroke();
-    ctx.strokeStyle = c('ivoire'); ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(hx + 4, hy + 15); ctx.quadraticCurveTo(hx + 16, hy + 68, hx + 52, hy + 44); ctx.stroke();
+    ctx.strokeStyle = c('ivoire'); ctx.lineWidth = o.elephant ? 5 : 7;
+    ctx.beginPath(); ctx.moveTo(hx + 4, hy + 15);
+    if (o.elephant) ctx.quadraticCurveTo(hx + 14, hy + 36, hx + 32, hy + 30); else ctx.quadraticCurveTo(hx + 16, hy + 68, hx + 52, hy + 44);
+    ctx.stroke();
     if (!o.teinte) {
       ctx.fillStyle = '#17100c'; disque(hx + 8, hy - 5, 2.3);
       ctx.fillStyle = '#f0e2b4'; ctx.fillRect(hx + 8.4, hy - 6.4, 1, 1);
       ctx.strokeStyle = c('corps', -0.35); ctx.lineWidth = 1; ligne(hx + 4, hy - 9, hx + 11, hy - 8.5); // le sourcil froncé
       // La lumière sur la défense.
       ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(hx + 7, hy + 22); ctx.quadraticCurveTo(hx + 16, hy + 60, hx + 46, hy + 42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hx + 7, hy + 22);
+      if (o.elephant) ctx.quadraticCurveTo(hx + 14, hy + 34, hx + 28, hy + 29); else ctx.quadraticCurveTo(hx + 16, hy + 60, hx + 46, hy + 42);
+      ctx.stroke();
     }
     if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 5; i++) { const a = o.tps * 5 + i * 1.257; disque(hx + Math.cos(a) * 22, hy - 36 + Math.sin(a) * 6, 2.8); } }
     ctx.restore();
@@ -1715,6 +1772,21 @@
       else if (e.etat === 'charge') po = 'charge';
       else if (e.etat === 'recup' || e.etat === 'touche') po = 'repos';
       dMammouth(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, tps });
+    } else if (e.type === 'hannibal') {
+      let po = pose;
+      if (e.etat === 'rugit') po = 'barrit';
+      else if (e.etat === 'prep') po = e.att === 'trompe' ? 'prepDef' : e.att === 'charge' ? 'prepCharge' : e.att === 'pietine' ? 'cabre' : 'repos';
+      else if (e.etat === 'frappe') po = e.att === 'trompe' ? 'frappeDef' : 'repos';
+      else if (e.etat === 'charge') po = 'charge';
+      else if (e.etat === 'recup' || e.etat === 'touche') po = 'repos';
+      // Hannibal d'abord, assis sur le dos : l'éléphant et sa housse cachent ses jambes.
+      const s0 = 1, dxr = (o.miroir ? 6 : -6) * s0;
+      let rp = 'repos', rpp = 0;
+      if (e.etat === 'prep' && e.att === 'javelots') { rp = 'prep'; rpp = pp; }
+      else if (e.etat === 'frappe' && e.att === 'javelots') { rp = 'frappe'; rpp = pp; }
+      else if (e.etat === 'mort') { rp = 'mort'; rpp = pp; }
+      if (e.etat !== 'mort' || pp < 0.3) dHumain(p[0] + dxr, p[1] - 66 * s0, { pal: PAL_HANNIBAL_CHEF, ...regard(e, e.fx, e.fy), marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'sagaie', bouge: false, flash, s: 0.82, alpha, tps });
+      dMammouth(p[0], p[1], { elephant: true, miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, tps });
     } else if (ia === 'briseur') {
       // Après son coup, l'arme reste plantée : c'est le moment de frapper.
       if (e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
@@ -1855,6 +1927,13 @@
     } else if (b.k === 'arme') {
       ctx.fillStyle = 'rgba(255,225,140,.35)'; disque(x, y - 14, 22);
       dArme(b.id, x - 8, y - 2, -0.95, (k) => PAL_HEROS[k]);
+    } else if (b.k === 'fin' && b.id === 'anneau') {
+      // L'anneau d'or d'Hannibal, tombé dans l'herbe : il tourne doucement sur lui-même.
+      lueur(x, p[1], 110, 0.45 + Math.sin(tps * 4) * 0.1);
+      const k = Math.abs(Math.cos(tps * 1.6)), yy = p[1] - 18 + Math.sin(tps * 2.4) * 2;
+      ctx.strokeStyle = '#8a6a1e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, yy, Math.max(1.5, 10 * k), 10, 0, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = '#f0cc62'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(x, yy, Math.max(1.2, 10 * k), 10, 0, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = '#b8243a'; disque(x + 10 * k * 0.1, yy - 10, 3.2); ctx.fillStyle = '#ff8a9a'; ctx.fillRect(x - 1, yy - 12, 1.5, 1.5);
     } else if (b.k === 'fin' && b.id === 'aigle') {
       lueur(x, p[1], 120, 0.42 + Math.sin(tps * 4) * 0.08);
       dAigle(x, p[1], tps);
@@ -2050,6 +2129,7 @@
         case 'chene': { const s0 = it.s, v0 = it.v || 0; poserDecor('chene' + v0 + Math.round(s0 * 12), it.x, it.y, it.z, () => dChene(0, 0, s0 * 1.5, v0), true); break; }
         case 'fougere': { const s0 = it.s; poserDecor('fougere' + Math.round(s0 * 12), it.x, it.y, it.z, () => dTouffe(0, 0, s0 * 1.2, '#5f8a45', '#2f5228'), false); break; }
         case 'enseigne': poserDecor('enseigne', it.x, it.y, it.z, () => dEnseigne(0, 0), true); break;
+        case 'olivier': { const s0 = it.s; poserDecor('olivier' + Math.round(s0 * 12), it.x, it.y, it.z, () => dOlivier(0, 0, s0 * 1.5), true); break; }
         case 'menhir': { const s0 = it.s; poserDecor('menhir' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMenhir(0, 0, s0 * 1.3), true); break; }
         case 'colonne': dColonne(it, tps); break;
         case 'coffre': { const p = proj(it.ref.x, it.ref.y, 0); dCoffre(p[0], p[1], it.ref.ouvert, tps, styleCoffre); break; }
@@ -2143,8 +2223,20 @@
       ctx.globalAlpha = 1;
     }
 
-    // Neige ou braises qui volent, par-dessus tout.
+    // Le brouillard du lac : un voile pâle, et de grands bancs de brume qui dérivent lentement devant tout.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (T.brouillard) {
+      const Wb = bas.width, Hb = bas.height;
+      ctx.fillStyle = 'rgba(214,220,214,.14)'; ctx.fillRect(0, 0, Wb, Hb);
+      for (let i = 0; i < 7; i++) {
+        const u = ((i * 0.37 + tps * (0.012 + i * 0.002)) % 1.4) - 0.2, yy = (0.15 + ((i * 0.53) % 1) * 0.8) * Hb, rx = Wb * (0.22 + (i % 3) * 0.06);
+        const g = ctx.createRadialGradient(u * Wb, yy, 0, u * Wb, yy, rx);
+        g.addColorStop(0, 'rgba(226,230,224,.32)'); g.addColorStop(1, 'rgba(226,230,224,0)');
+        ctx.fillStyle = g; ctx.save(); ctx.translate(u * Wb, yy); ctx.scale(1, 0.35); ctx.translate(-u * Wb, -yy);
+        ctx.beginPath(); ctx.arc(u * Wb, yy, rx, 0, 6.2832); ctx.fill(); ctx.restore();
+      }
+    }
+    // Neige ou braises qui volent, par-dessus tout.
     ctx.fillStyle = T.flocon;
     for (let i = 0; i < T.flocons; i++) {
       const f = flocons[i];

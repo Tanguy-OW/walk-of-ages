@@ -54,6 +54,8 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Court et vif : il frappe vite, et un coup sur sept est critique.' },
     pilum: { heros: 'rome', nom: 'Pilum', degats: 13, portee: 2.5, arc: 0.45, cadence: 1, recul: 1.3, fente: 2.2,
       texte: 'Le javelot lourd des légions : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans une amphore de la forêt des Boïens' },
+    falcata: { heros: 'rome', nom: 'Falcata d’Hannibal', degats: 17, portee: 1.4, arc: 1.2, cadence: 1.25, recul: 1.8, fort: true,
+      texte: 'L’épée courbe des Ibères, lourde vers la pointe : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Hannibal, au lac Trasimène' },
   };
 
 
@@ -207,6 +209,9 @@ globalThis.OA = globalThis.OA || {};
     // Le Libyen : grand bouclier, longue lance. Il tient les gués et pique loin, en ligne droite.
     libyen: { nom: 'Lancier libyen', ia: 'piquier', pv: 95, vitesse: 2.0, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.7, larg: 0.9 },
+    // Hannibal sur Surus, son dernier éléphant. L'éléphant charge, balaie de la trompe et piétine ; Hannibal, borgne, lance ses javelots d'en haut.
+    hannibal: { nom: 'Hannibal sur Surus', boss: true, pv: 1600, vitesse: 1.8, degats: 24, xp: 30, or: [70, 70], rayon: 1.45,
+      recup: 0.9, arme: 'falcata', fragile: 1.5 },
     druide: { nom: 'Le Druide aux corbeaux', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
@@ -727,5 +732,89 @@ globalThis.OA = globalThis.OA || {};
     ],
   };
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE];
+  // Niveau 4, fin de l'acte II : le lac Trasimène, juin 217 av. J.-C. Une rive étroite entre les collines et le lac, noyée de brouillard.
+  // Des anses du lac mordent sur le chemin, des rochers tombés des collines ; deux voies presque partout. Au bout, Hannibal sur Surus.
+  const TRASIMENE = {
+    id: 'trasimene',
+    heros: 'rome',
+    titre: 'Le lac Trasimène',
+    epoque: 'Antiquité',
+    decor: 'trasimene',
+    fin: { type: 'defile', objet: 'anneau' },
+    bout: 'Hannibal sur Surus',
+    musique: { ton: -2 },
+    textes: {
+      boss: 'Hannibal a perdu un œil dans les marais. Il ne lui reste qu’un éléphant : Surus. Ils suffiront.',
+      bossTombe: ['Surus s’effondre', 'Hannibal s’enfuit dans le brouillard. Il a laissé tomber son anneau.'],
+      victoire: ['Le brouillard se lève', 'Rome a perdu la bataille du lac. Mais Hannibal s’est enfui à pied, et Jean-Christophe garde son anneau d’or. Le deuxième âge s’achève.'],
+      defaite: 'Le lac te garde',
+    },
+    longueur: 120,
+    largeur: 13,
+    depart: { x: 2.5, y: 4.5 },
+    intro: [
+      'Juin 217 avant notre ère. Hannibal a traversé les marais de l’Arno ; il y a perdu un œil, et presque tous ses éléphants.',
+      'Au bord du lac Trasimène, le brouillard monte de l’eau. Dans les collines, son armée attend l’armée romaine.',
+      'Avance sur la rive. Trouve Hannibal dans le brouillard.',
+    ],
+    zones: [
+      // La rive : une anse du lac coupe le chemin en deux voies. Les Numides surgissent du brouillard.
+      { x: 8, x0: 4, x1: 22, vagues: [
+        [{ t: 'numide', de: 'avant', y: 2.5 }, { t: 'numide', de: 'avant', y: 10.5 }, { t: 'gaulois', de: 'avant', y: 6.5 }],
+        [{ t: 'gaulois', de: 'haut', x: 14 }, { t: 'ibere', de: 'avant', y: 3 }, { t: 'ibere', de: 'avant', y: 10 }, { t: 'numide', de: 'arriere', y: 6 }]] },
+      // L'éboulis : des rochers tombés des collines, trois passages. Les Gaulois d'Hannibal dévalent la pente.
+      { x: 27, x0: 23, x1: 42, vagues: [
+        [{ t: 'gaulois', de: 'haut', x: 30 }, { t: 'gaulois', de: 'haut', x: 36 }, { t: 'baleare', de: 'avant', y: 2 }, { t: 'baleare', de: 'avant', y: 11 }],
+        [{ t: 'gesate', de: 'avant', y: 6.5 }, { t: 'molosse', de: 'arriere', y: 3 }, { t: 'molosse', de: 'arriere', y: 10 }, { t: 'numide', de: 'haut', x: 39 }]] },
+      // Les anses : le lac s'avance en trois langues ; on se bat sur les pointes de terre.
+      { x: 47, x0: 43, x1: 64, vagues: [
+        [{ t: 'libyen', de: 'avant', y: 4 }, { t: 'libyen', de: 'avant', y: 9 }, { t: 'baleare', de: 'haut', x: 58 }],
+        [{ t: 'ibere', de: 'avant', y: 2 }, { t: 'ibere', de: 'avant', y: 11 }, { t: 'gaulois', de: 'arriere', y: 6.5 }, { t: 'numide', de: 'bas', x: 52 }, { t: 'baleare', de: 'avant', y: 6.5 }]] },
+      // Le défilé de Malpasso : une langue de terre entre le lac et la colline, coupée de rochers.
+      { x: 70, x0: 66, x1: 88, vagues: [
+        [{ t: 'gesate', de: 'avant', y: 3 }, { t: 'libyen', de: 'avant', y: 10 }, { t: 'numide', de: 'haut', x: 80 }],
+        [{ t: 'baleare', de: 'avant', y: 2 }, { t: 'baleare', de: 'avant', y: 11 }, { t: 'ibere', de: 'arriere', y: 4 }, { t: 'ibere', de: 'arriere', y: 9 }],
+        [{ t: 'libyen', de: 'avant', y: 5 }, { t: 'libyen', de: 'avant', y: 8 }, { t: 'gaulois', de: 'haut', x: 75 }, { t: 'gesate', de: 'arriere', y: 6.5 }]] },
+      { x: 100, x0: 95, x1: 118.4, boss: true, vagues: [[{ t: 'hannibal', de: 'fond' }]] },
+    ],
+    // Ce que fait venir Hannibal, à 75 %, 50 % et 25 % de la vie de Surus : trois troupes, trois façons de se battre.
+    appels: [
+      { texte: 'Hannibal lève son javelot : les Numides sortent du brouillard.', qui: [{ t: 'numide', de: 'haut', dx: -5 }, { t: 'numide', de: 'bas', dx: 5 }] },
+      { texte: 'Hannibal crie un ordre : les Libyens ferment le cercle.', qui: [{ t: 'libyen', de: 'arriere', y: 4 }, { t: 'libyen', de: 'arriere', y: 9 }] },
+      { texte: 'Surus barrit : les Gaulois d’Hannibal dévalent la colline.', qui: [{ t: 'gaulois', de: 'haut', dx: -3 }, { t: 'gaulois', de: 'haut', dx: 3 }, { t: 'baleare', de: 'bas', dx: 0 }] },
+    ],
+    coffres: [
+      // Au fond de la voie du lac, derrière l'anse.
+      { x: 21, y: 12.2, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
+      { x: 22.6, y: -1.5, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+      // Sur une pointe de terre, entre deux langues du lac.
+      { x: 55.5, y: 12, contenu: [{ k: 'potion' }, { k: 'objet', id: 'posca' }, { k: 'or', n: 18 }] },
+      { x: 64.8, y: -1.5, contenu: [{ k: 'potion' }, { k: 'or', n: 16 }] },
+      // Juste avant Hannibal.
+      { x: 92, y: 12, contenu: [{ k: 'potion' }, { k: 'objet', id: 'bouclier' }, { k: 'or', n: 25 }] },
+      { x: 91.5, y: -1.5, contenu: [{ k: 'potion' }, { k: 'objet', id: 'ration' }] },
+    ],
+    massifs: [
+      // L'anse de la rive : deux voies.
+      { x0: 10, x1: 19, y0: 6, y1: 9, eau: true },
+      // L'éboulis : trois rochers en quinconce.
+      { x0: 28, x1: 31, y0: 3, y1: 5 }, { x0: 33, x1: 36, y0: 8, y1: 10 }, { x0: 38, x1: 40, y0: 4, y1: 6 },
+      // Les trois langues du lac, qui montent depuis la rive basse.
+      { x0: 46, x1: 49, y0: 8, y1: 13, eau: true }, { x0: 52, x1: 54, y0: 6, y1: 13, eau: true }, { x0: 57, x1: 60, y0: 9, y1: 13, eau: true },
+      { x0: 49, x1: 51, y0: 2, y1: 4 },
+      // Le défilé : des rochers au pied de la colline et une anse au bord du lac, qui laissent deux couloirs.
+      { x0: 70, x1: 76, y0: 4, y1: 6 }, { x0: 78, x1: 83, y0: 8, y1: 11, eau: true }, { x0: 84, x1: 86, y0: 2, y1: 5 },
+      // L'arène d'Hannibal : deux mares, de quoi faire s'assommer l'éléphant... ou se faire coincer.
+      { x0: 103, x1: 106, y0: 2, y1: 4, eau: true }, { x0: 108, x1: 111, y0: 9, y1: 11, eau: true },
+    ],
+    reliefs: [{ x0: 21.5, x1: 24, h: -3 }, { x0: 63.5, x1: 66.2, h: -3 }, { x0: 90.6, x1: 93.6, h: -3 }],
+    feux: [{ x: 23, y: 12.9 }, { x: 65, y: 12.9 }, { x: 93, y: 6.5 }],
+    conseils: [
+      { x: 0, id: 'brouillard', texte: 'Le brouillard cache les collines. L’armée d’Hannibal y attend : guette les flancs.' },
+      { x: 43, id: 'anses', texte: 'Le lac s’avance en langues d’eau : passe par les pointes de terre, ou fais le tour par la colline.' },
+      { x: 94, id: 'hannibal', texte: 'Surus charge droit devant : écarte-toi, il s’assomme contre les rochers et le bord. Quand Hannibal lève le bras, trois javelots arrivent en éventail.' },
+    ],
+  };
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE];
 })(globalThis.OA);

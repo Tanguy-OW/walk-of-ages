@@ -347,7 +347,7 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
-      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II commencé : Rome, trois niveaux.</p>', 'nu');
+      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II jouable : Rome, en quatre niveaux.</p>', 'nu');
   }
 
   function ecranDifficulte() {
@@ -429,7 +429,7 @@
         + (ok ? '<button' + (i === save.niveau ? ' class="principal"' : '') + ' data-a="partir" data-v="' + i + '">Partir au combat</button>' : '') + '</div>';
     });
     h += '</div>';
-    if (save.heros === 'rome') h += '<p class="note">La suite de l’acte II (Hannibal) n’est pas encore faite.</p>';
+    if (save.heros === 'rome') h += '<p class="note">L’acte II est complet. L’acte III, le haut Moyen Âge, n’est pas encore fait.</p>';
     h += '</div>';
 
     h += '<div class="carte tout"><h2>La frise des combattants</h2><div class="frise">';

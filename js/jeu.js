@@ -17,6 +17,8 @@
   const OURS = { porteePatte: 2.7, arcPatte: 1.15, rayonEcrase: 3.2, vitesseCharge: 10.5 };
   const PREP_MAMMOUTH = { defenses: 0.9, charge: 1.2, pietine: 1.25, roc: 1.15 };
   const MAMMOUTH = { porteeDef: 3.7, arcDef: 1.1, rayonPietine: 3.9, vitesseCharge: 11.5, rayonRoc: 1.7 };
+  const PREP_HANNIBAL = { trompe: 0.75, charge: 0.85, pietine: 1.05, javelots: 0.9 };
+  const HANNIBAL = { porteeTrompe: 3.6, arcTrompe: 1.1, rayonPietine: 3.8, vitesseCharge: 12, ecart: 0.24 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
   const DRUIDE = { rayonFoudre: 1.15, rayonSouffle: 2.7, porteeBaton: 2.1, arcBaton: 1.0, seuilFuite: 75 };
 
@@ -892,6 +894,91 @@
         }
         case 'charge':
           foncer(P, e, dt, dist, MAMMOUTH.vitesseCharge, 30, 2.2, 14);
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; e.nAtt++; }
+          break;
+      }
+    },
+
+    // Hannibal sur Surus : l'éléphant balaie de la trompe (parable), charge et s'assomme contre les bords et les rochers,
+    // piétine quand il est blessé ; de loin, Hannibal lance trois javelots en éventail.
+    hannibal(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 10; evt(P, 'barrit'); break; }
+          const appels = P.N.appels || [];
+          e.nAppels = e.nAppels || 0;
+          if (e.nAppels < appels.length && e.pv < e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) {
+            const ap = appels[e.nAppels++];
+            for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            e.etat = 'rugit'; e.t = 0; P.secousse = 10;
+            evt(P, 'barrit'); evt(P, 'renfort', { texte: ap.texte });
+            break;
+          }
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            let att = null;
+            if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist < 5) att = 'pietine';
+            else if (dist > 5.5 && e.nAtt % 2 === 0) att = 'javelots';
+            else if (dist > 5 || e.nAtt % 4 === 3) att = 'charge';
+            else if (dist < 4.4) att = 'trompe';
+            if (att) {
+              const forme = att === 'trompe' ? { k: 'secteur', r: HANNIBAL.porteeTrompe, arc: HANNIBAL.arcTrompe, parable: true }
+                : att === 'pietine' ? { k: 'cercle', r: HANNIBAL.rayonPietine }
+                  : att === 'javelots' ? { k: 'couloir', lon: 11, larg: 2.4, fige: 0.6 }
+                    : { k: 'couloir', lon: 14, larg: 3.9, fige: 0.55 };
+              annoncer(e, att, PREP_HANNIBAL[att], forme, dx, dy, dist);
+              evt(P, att === 'charge' ? 'barrit' : 'grogne');
+              break;
+            }
+          }
+          if (dist > 3.1) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.2) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            if (e.att === 'trompe') {
+              e.etat = 'frappe'; e.t = 0;
+              evt(P, 'coupEnnemi');
+              if (dist - j.rayon <= HANNIBAL.porteeTrompe && (dx * e.ax + dy * e.ay) / dist >= Math.cos(HANNIBAL.arcTrompe)) blesserJoueur(P, d.degats, e, e, { recul: 10 });
+            } else if (e.att === 'pietine') {
+              e.etat = 'frappe'; e.t = 0;
+              secouerSol(P, e.x, e.y, HANNIBAL.rayonPietine, 18, 13);
+              evt(P, 'ecrase');
+              if (dist - j.rayon <= HANNIBAL.rayonPietine) blesserJoueur(P, 26, e, e, { imparable: true, recul: 9 });
+            } else if (e.att === 'javelots') {
+              // Trois javelots en éventail, lancés du dos de l'éléphant.
+              e.etat = 'frappe'; e.t = 0;
+              const a0 = Math.atan2(e.ay, e.ax);
+              for (const k of [-1, 0, 1]) {
+                const a = a0 + k * HANNIBAL.ecart, ux = Math.cos(a), uy = Math.sin(a);
+                P.projectiles.push({ x: e.x + ux * 1.2, y: e.y + uy * 1.2, z: 2.2, vx: ux * 12, vy: uy * 12, t: 0, vie: 1.1, degats: 12, ami: false, src: e });
+              }
+              evt(P, 'lancer');
+            } else { e.etat = 'charge'; e.t = 0; e.parcouru = 0; e.aTouche = false; }
+          }
+          break;
+        case 'charge':
+          foncer(P, e, dt, dist, HANNIBAL.vitesseCharge, 30, 2.2, 14);
+          // Un rocher ou une mare l'arrête net, comme le bord de l'arène.
+          if (e.etat === 'charge' && e.parcouru > 1.5 && OA.dansMassif(P.N, e.x + e.ax * 1.6, e.y + e.ay * 1.6, 0)) {
+            e.etat = 'etourdi'; e.etourdi = 2.2; e.nAtt++; e.cd = 0.4; P.secousse = 12;
+            poussiere(P, e.x + e.ax, e.y + e.ay, 12); texte(P, e.x, e.y, 2.6, 'SONNÉ', '#ffffff', true); evt(P, 'choc');
+          }
           break;
         case 'frappe':
           e.t += dt;
