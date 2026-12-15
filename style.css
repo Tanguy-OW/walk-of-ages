@@ -183,7 +183,7 @@ body.tactile #a-potion { right: 20px; bottom: 110px; }
 body.tactile #a-arme { right: 170px; bottom: 60px; width: 62px; height: 62px; }
 body.tactile #a-arme em { display: none; }
 body.tactile #a-arme.vide { opacity: .45; }
-body.tactile #h-conseil { bottom: auto; top: 58px; max-width: min(52vw, 520px); font-size: 13.5px; padding: 6px 14px; }
+body.tactile #h-conseil { bottom: max(10px, env(safe-area-inset-bottom)); width: 36vw; max-width: 420px; font-size: 13px; line-height: 1.35; padding: 6px 12px; border-radius: 12px; }
 
 /* Petit écran couché : la fiche du héros et les textes se font plus petits. */
 @media (max-height: 520px) {
