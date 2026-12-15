@@ -131,7 +131,9 @@ globalThis.OA = globalThis.OA || {};
       const C = [[x0 - e, y0 - e], [x1 + e, y0 - e], [x1 + e, y1 + e], [x0 - e, y1 + e]];
       let choix = null, mieux = 1e9;
       // Ce qu'il reste à parcourir depuis chaque coin : en ligne droite si le but est en vue, sinon par un coin voisin.
+      const dehors = (c) => c[1] < OA.yMin(N, c[0], 0.3) || c[1] > N.largeur - 0.3;
       const reste = C.map((c, i) => {
+        if (dehors(c)) return 1e9;
         if (libre(c[0], c[1], bx, by)) return d(c[0], c[1], bx, by);
         let r = 1e6;
         for (const k of [(i + 1) % 4, (i + 3) % 4]) { const c2 = C[k]; if (libre(c2[0], c2[1], bx, by)) r = Math.min(r, d(c[0], c[1], c2[0], c2[1]) + d(c2[0], c2[1], bx, by)); }
@@ -193,6 +195,18 @@ globalThis.OA = globalThis.OA || {};
       prep: 0.5, recup: 0.6, pause: 1.0, invoque: true },
     // Le premier chef de l'acte II. Il garde ses distances, appelle la foudre en salves, lâche ses corbeaux,
     // et s'évanouit dans la brume quand on le serre de trop près. Après une salve, il reste un moment épuisé : c'est là qu'il faut frapper.
+    // L'armée d'Hannibal. Le Numide harcèle : il lance ses javelots en courant et ne se laisse pas approcher.
+    numide: { nom: 'Javelinier numide', ia: 'lanceur', pv: 30, vitesse: 3.3, degats: 10, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 0.75, recup: 0.5, pause: 1.9, tireur: true },
+    // Le Baléare : le meilleur frondeur du monde. Sa pierre frappe plus fort que celle des Boïens.
+    baleare: { nom: 'Frondeur baléare', ia: 'lanceur', pv: 28, vitesse: 2.3, degats: 14, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 0.75, recup: 0.55, pause: 1.9, tireur: true, pierre: true },
+    // L'Ibère : petit bouclier rond, épée courbe ; il frappe vite.
+    ibere: { nom: 'Guerrier ibère', ia: 'chasseur', pv: 60, vitesse: 2.9, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.55, recup: 0.6, pause: 0.8, portee: 1.6, arc: 1.0 },
+    // Le Libyen : grand bouclier, longue lance. Il tient les gués et pique loin, en ligne droite.
+    libyen: { nom: 'Lancier libyen', ia: 'piquier', pv: 95, vitesse: 2.0, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.7, larg: 0.9 },
     druide: { nom: 'Le Druide aux corbeaux', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
@@ -630,5 +644,88 @@ globalThis.OA = globalThis.OA || {};
     ],
   };
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON];
+  // Niveau 3 : le gué de la Trébie, décembre 218 av. J.-C. La rivière n'est pas au bord du chemin : elle le traverse.
+  // Des bras d'eau glacée (massifs « eau ») coupent le terrain en rives et en îlots ; on ne passe qu'aux gués.
+  // On ne marche pas dans l'eau, mais les javelots et les pierres passent par-dessus : les frondeurs tirent d'une rive à l'autre.
+  const TREBIE = {
+    id: 'trebie',
+    heros: 'rome',
+    titre: 'Le gué de la Trébie',
+    epoque: 'Antiquité',
+    decor: 'trebie',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'l’embuscade de Magon',
+    musique: { ton: 3 },
+    textes: {
+      libre: ['Magon est repoussé', 'Remonte la rive : le camp d’Hannibal est là-haut.'],
+      victoire: ['La Trébie est franchie', 'Trempé, gelé, Jean-Christophe gravit la rive. Sur la colline, le camp d’Hannibal s’éveille. On entend barrir des éléphants.'],
+      defaite: 'La Trébie te garde',
+    },
+    longueur: 110,
+    largeur: 13,
+    depart: { x: 2.5, y: 9.5 },
+    intro: [
+      'Décembre 218 avant notre ère. Il neige sur la Trébie.',
+      'À l’aube, les cavaliers numides sont venus provoquer le camp. Le consul a fait sortir l’armée sans manger, et l’a jetée dans la rivière glacée.',
+      'Traverse les bras de la Trébie, de gué en gué. Hannibal attend sur l’autre rive.',
+    ],
+    zones: [
+      // La rive : un ruisseau coupe le chemin en deux voies, un gué au milieu. Les Numides harcèlent.
+      { x: 8, x0: 4, x1: 21, vagues: [
+        [{ t: 'numide', de: 'avant', y: 3 }, { t: 'numide', de: 'avant', y: 10 }, { t: 'ibere', de: 'avant', y: 9 }],
+        [{ t: 'ibere', de: 'avant', y: 3 }, { t: 'ibere', de: 'haut', x: 15 }, { t: 'numide', de: 'arriere', y: 10 }, { t: 'numide', de: 'avant', y: 6 }]] },
+      // Le premier bras : il barre toute la largeur. Deux gués. Les Baléares tirent depuis l'autre rive.
+      { x: 25, x0: 22, x1: 40, vagues: [
+        [{ t: 'baleare', de: 'avant', y: 2 }, { t: 'baleare', de: 'avant', y: 11 }, { t: 'ibere', de: 'avant', y: 4 }, { t: 'ibere', de: 'avant', y: 10 }],
+        [{ t: 'libyen', de: 'avant', y: 6.5 }, { t: 'numide', de: 'haut', x: 35 }, { t: 'numide', de: 'bas', x: 36 }, { t: 'ibere', de: 'arriere', y: 6.5 }]] },
+      // Les îlots : des flaques et des chenaux partout ; on se bat de banc de sable en banc de sable.
+      { x: 44, x0: 41, x1: 60, vagues: [
+        [{ t: 'ibere', de: 'avant', y: 2 }, { t: 'ibere', de: 'avant', y: 7 }, { t: 'ibere', de: 'avant', y: 11 }, { t: 'baleare', de: 'haut', x: 55 }],
+        [{ t: 'libyen', de: 'avant', y: 4 }, { t: 'libyen', de: 'avant', y: 11 }, { t: 'baleare', de: 'bas', x: 51 }, { t: 'numide', de: 'arriere', y: 3 }]] },
+      // Le grand bras : un seul gué, que les Libyens tiennent. Les Baléares tirent de part et d'autre.
+      { x: 64, x0: 61, x1: 82, vagues: [
+        [{ t: 'libyen', de: 'avant', y: 6.5 }, { t: 'baleare', de: 'avant', y: 2 }, { t: 'baleare', de: 'avant', y: 11 }],
+        [{ t: 'libyen', de: 'avant', y: 5.5 }, { t: 'libyen', de: 'avant', y: 7.5 }, { t: 'numide', de: 'haut', x: 78 }, { t: 'ibere', de: 'arriere', y: 3 }, { t: 'ibere', de: 'arriere', y: 10 }]] },
+      // L'embuscade de Magon : ses hommes jaillissent des roseaux, devant, derrière et sur les côtés.
+      { x: 89, x0: 85, x1: 108.4, vagues: [
+        [{ t: 'numide', de: 'avant', y: 3 }, { t: 'numide', de: 'avant', y: 10 }, { t: 'ibere', de: 'avant', y: 6.5 }, { t: 'baleare', de: 'haut', x: 96 }],
+        [{ t: 'ibere', de: 'arriere', y: 3 }, { t: 'ibere', de: 'arriere', y: 10 }, { t: 'libyen', de: 'bas', x: 94 }, { t: 'libyen', de: 'haut', x: 100 }, { t: 'baleare', de: 'avant', y: 6.5 }],
+        [{ t: 'libyen', de: 'avant', y: 4 }, { t: 'libyen', de: 'avant', y: 9 }, { t: 'numide', de: 'arriere', y: 6.5 }, { t: 'baleare', de: 'bas', x: 90 }, { t: 'ibere', de: 'haut', x: 92 }]] },
+    ],
+    coffres: [
+      // Au bout de la voie basse du ruisseau.
+      { x: 19.5, y: 12, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
+      // Entre deux flaques, au milieu des îlots.
+      { x: 53.6, y: 7.5, contenu: [{ k: 'or', n: 18 }, { k: 'objet', id: 'ration' }] },
+      { x: 58.6, y: -1.5, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+      // Sur la rive, derrière le grand bras.
+      { x: 80.5, y: 1.2, contenu: [{ k: 'potion' }, { k: 'objet', id: 'bouclier' }, { k: 'or', n: 18 }] },
+      { x: 83.5, y: -1.5, contenu: [{ k: 'potion' }, { k: 'or', n: 16 }] },
+    ],
+    massifs: [
+      // Le ruisseau de la rive, coupé d'un gué.
+      { x0: 9, x1: 13, y0: 6, y1: 8, eau: true }, { x0: 15, x1: 21, y0: 6, y1: 8, eau: true },
+      // Le premier bras, d'un bord à l'autre : deux gués.
+      { x0: 29, x1: 32, y0: 0, y1: 3, eau: true }, { x0: 29, x1: 32, y0: 5, y1: 9, eau: true }, { x0: 29, x1: 32, y0: 11, y1: 13, eau: true },
+      { x0: 35, x1: 37, y0: 2, y1: 4 },
+      // Les îlots.
+      { x0: 44, x1: 48, y0: 4, y1: 7, eau: true }, { x0: 44, x1: 47, y0: 10, y1: 13, eau: true }, { x0: 50, x1: 53, y0: 0, y1: 2, eau: true },
+      { x0: 50, x1: 52, y0: 6, y1: 9, eau: true }, { x0: 55, x1: 58, y0: 3, y1: 6, eau: true }, { x0: 55, x1: 57, y0: 9, y1: 13, eau: true },
+      // Le grand bras : un seul gué, au milieu.
+      { x0: 70, x1: 74, y0: 0, y1: 5, eau: true }, { x0: 70, x1: 74, y0: 8, y1: 13, eau: true },
+      { x0: 77, x1: 79, y0: 9, y1: 11 },
+      // Le champ de l'embuscade : des mares, et un rocher.
+      { x0: 92, x1: 95, y0: 2, y1: 4, eau: true }, { x0: 99, x1: 102, y0: 9, y1: 11, eau: true }, { x0: 96, x1: 98, y0: 6, y1: 8 },
+    ],
+    reliefs: [{ x0: 21.3, x1: 24.3, h: 2.5 }, { x0: 56.8, x1: 60, h: -3 }, { x0: 81.6, x1: 84.6, h: -3 }],
+    feux: [{ x: 23, y: 12.9 }, { x: 61, y: 12.9 }, { x: 84, y: 12.9 }],
+    conseils: [
+      { x: 0, id: 'eau', texte: 'La Trébie coupe le chemin. On ne marche pas dans l’eau glacée : passe aux gués. Les javelots et les pierres, eux, passent par-dessus.' },
+      { x: 24, id: 'baleare', texte: 'Les frondeurs baléares tirent depuis l’autre rive. Traverse au gué le plus proche, ou mets-toi derrière un rocher.' },
+      { x: 41, id: 'libyen', texte: 'Le Lancier libyen pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa lance. Une parade au bon moment le renverse.' },
+      { x: 84.5, id: 'magon', texte: 'Les roseaux bougent. Magon, le frère d’Hannibal, attend ici avec ses hommes : trois vagues. Bois tes potions avant d’avancer.' },
+    ],
+  };
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE];
 })(globalThis.OA);

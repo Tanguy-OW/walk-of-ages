@@ -52,6 +52,8 @@
     foret: { fond: '#1f2a1c', rocHaut: '#a9a48e', rocCorps: '#6b6657', flocons: 22, flocon: 'rgba(214,138,52,.75)', voile: null },
     // Le bois sacré : chênes serrés, mousse, brume verte au ras du sol, des lucioles qui flottent.
     nemeton: { fond: '#141c17', rocHaut: '#9aa497', rocCorps: '#5d665c', flocons: 34, flocon: 'rgba(200,245,170,.7)', voile: 'rgba(70,130,100,.09)' },
+    // La Trébie : herbe d'hiver sous la neige, une rivière grise et glacée qui coupe le chemin, la neige qui tombe dru.
+    trebie: { fond: '#2f3740', rocHaut: '#dfe6ea', rocCorps: '#6a7078', flocons: 110, flocon: 'rgba(245,249,252,.85)', voile: 'rgba(150,175,200,.08)' },
   };
   // Le pixel art : chaque surface a une rampe de couleurs, du plus sombre au plus clair ; le tramage passe de l'une à l'autre.
   // sol : la matière du chemin ; haut : le plateau ; eau : ce qu'il y a en contrebas ; grade : la couleur de la lumière (multiplier, ajouter) ;
@@ -78,6 +80,10 @@
       herbe: ['#22331b', '#33492a', '#486232', '#628041', '#86a05a'], neige: ['#553518', '#774b1f', '#9a6727', '#b98837', '#d4aa58'],
       terre: ['#33271b', '#4a3927', '#624c35', '#7b6347', '#957c5d'], falaise: ['#26251f', '#38362d', '#4d4a3d', '#646050', '#7e7966'],
       berge: ['#2a2419', '#3d3424', '#524732', '#685b41'], eau: ['#0d1a17', '#142823', '#1c3830', '#2e5245', '#5b8572'] },
+    trebie: { sol: 'herbe', haut: 'neige', eau: 'eau', brins: [0.25, 3], amb: 0.95, vig: 0.58, grade: [0.94, 0.99, 1.06, 0, 2, 8],
+      herbe: ['#3a4434', '#4e5a45', '#66725a', '#808b72', '#a0a892'], neige: ['#8d9fab', '#aebfc9', '#cbd8df', '#e2eaee', '#f5f8fa'],
+      terre: ['#3a3128', '#51453a', '#6a5c4e', '#837565', '#9e917f'], falaise: ['#262a31', '#363b44', '#4a5059', '#5f666f', '#787f89'],
+      berge: ['#4a4a44', '#64655d', '#808279', '#a2a59b'], eau: ['#16232c', '#1f3240', '#2c4556', '#47677a', '#8aa6b6'] },
     nemeton: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.45, 4], amb: 0.82, vig: 0.68, grade: [0.94, 1.02, 0.98, 0, 4, 3],
       herbe: ['#16251a', '#213624', '#2f4a2f', '#41613b', '#5f7f4e'], neige: ['#2c3a26', '#3c4f31', '#51683f', '#6a8450', '#8aa068'],
       terre: ['#2a241b', '#3b3226', '#4e4333', '#635643', '#7b6d57'], falaise: ['#1f2420', '#2d332d', '#3f4740', '#555e55', '#6f786d'],
@@ -109,6 +115,21 @@
   const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, rayures: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d9a680', jambe: '#d9a680', braies: '#7a3a2a',
     fourrure: '#7a3a2a', bord: '#d9c27a', cheveux: '#c8622a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a' };
   const PAL_MOLOSSE = { corps: '#6a4a32', clair: '#a8825a', patte: '#4a3424' };
+  // L'armée d'Hannibal. Le Numide : peau brune, cheveux noirs bouclés, tunique courte claire, javelots.
+  const PAL_NUMIDE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#8a5a3a', jambe: '#8a5a3a', braies: '#d8cdb0',
+    fourrure: '#d8cdb0', bord: '#b8893a', cheveux: '#17120f', arme: '#6b4a2c', pointe: '#c9ccd0', boucle: '#b8893a' };
+  // Le Baléare : torse nu, bandeau, fronde de jonc.
+  const PAL_BALEARE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#c08a5e', jambe: '#c08a5e', braies: '#9a8a6a',
+    fourrure: '#9a8a6a', bord: '#d9c27a', cheveux: '#2a1c14', arme: '#8b8257', pointe: '#b9b2a4', bandeau: '#e8e0cc', boucle: '#d9c27a' };
+  // L'Ibère : tunique blanche bordée de pourpre, petit bouclier rond (la caetra), épée courbe (la falcata).
+  const PAL_IBERE = { style: 'celte', sansCol: true, sandale: true, botte: '#4a3a28', cuir: '#3a2a1c', peau: '#c9956a', jambe: '#c9956a', braies: '#ece4d2',
+    fourrure: '#ece4d2', bord: '#8f1f38', cheveux: '#1e1612', arme: '#4a3423', pointe: '#d0d4d8', boucle: '#c9a24a', bandeau: '#8f1f38',
+    bouclier: { w: 5.6, h: 5.6, c: '#6b3f22', bord: '#c9a24a', dos: '#4a2e1a' } };
+  // Le Libyen : tunique de lin, grand bouclier rond de bronze, longue lance.
+  const PAL_LIBYEN = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#5a3a22', peau: '#9a6a46', jambe: '#9a6a46', braies: '#cdbf9a',
+    fourrure: '#cdbf9a', bord: '#b8892e', cheveux: '#17120f', arme: '#6b4a2c', pointe: '#d0d4d8', boucle: '#b8892e', bandeau: '#ece4d2',
+    bouclier: { w: 8.5, h: 9, c: '#b8892e', bord: '#7a5a1e', dos: '#4a3626' } };
+  const PAL_HANNIBAL = { numide: [PAL_NUMIDE, 'sagaie'], baleare: [PAL_BALEARE, 'fronde'], ibere: [PAL_IBERE, 'falcata'], libyen: [PAL_LIBYEN, 'lance'] };
   // Le druide : longue robe blanche, barbe et cheveux blancs, couronne de feuilles de chêne, bâton orné de gui.
   const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#e6e0cf', botte: '#5a4630', cuir: '#6b5a3a', peau: '#d2a07c', jambe: '#e6e0cf', braies: '#e6e0cf',
     fourrure: '#e6e0cf', bord: '#c9a24a', cheveux: '#e9e6de', barbe: '#e9e6de', couronne: '#4f7a3a', arme: '#6b4a2c', pointe: '#cfe8c0', torque: '#e0b040', boucle: '#c9a24a' };
@@ -128,7 +149,7 @@
     spr = document.createElement('canvas'); spr.width = spr.height = SPR; ctxSpr = spr.getContext('2d', { willReadFrequently: true });
     sil = document.createElement('canvas'); sil.width = sil.height = SPR; ctxSil = sil.getContext('2d');
     ctx = ctxBas;
-    for (let i = 0; i < 80; i++) flocons.push({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.05, d: Math.random() * 6.28, r: 0.8 + Math.random() * 1.6 });
+    for (let i = 0; i < 120; i++) flocons.push({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.05, d: Math.random() * 6.28, r: 0.8 + Math.random() * 1.6 });
     taille();
     addEventListener('resize', taille);
   }
@@ -251,6 +272,22 @@
       // Les enseignes de la cohorte, plantées là où elle s'est battue.
       for (const z of N.zones.slice(1)) props.push({ k: 'enseigne', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'enseigne', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
     };
+    DECORS.trebie = () => {
+      for (let ix = -18; ix < L; ix++) {
+        for (let iy = -12; iy < 0; iy++) {
+          const r = h2(ix + 41, iy);
+          if (r < (iy === -1 ? 0.04 : 0.12)) props.push({ k: 'pin', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.7 });
+          else if (r > 0.95) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix, iy + 5) * 0.8 });
+          else if (r > 0.9 && iy < -1) props.push({ k: 'arbre', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix + 9, iy) * 0.5 });
+        }
+        const rb = h2(ix, 77);
+        if (rb < 0.4) props.push({ k: 'roseaux', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.9 + rb * 1.4 });
+        else if (rb > 0.92) props.push({ k: 'roc', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.55 });
+        if (h2(ix, 91) < 0.3) props.push({ k: 'glacon', x: ix + 0.5, y: W + 1.8 + h2(ix, 12) * 7, z: -0.6, s: 0.6 + h2(ix, 13) * 0.9 });
+      }
+      // Les enseignes des légions, plantées à chaque gué franchi.
+      for (const z of N.zones.slice(1)) props.push({ k: 'enseigne', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'enseigne', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
+    };
     DECORS.nemeton = () => {
       for (let ix = -18; ix < L; ix++) {
         for (let iy = -12; iy < 0; iy++) {
@@ -273,7 +310,7 @@
       if (defile && iy >= gap0 && iy < gap1) continue;
       props.push({ k: 'colonne', x: ix, y: iy, ix, iy, z: 0, h: 2.7 + Math.min(9, ix - L) * 0.6 + h2(ix, iy) * 0.9, b: iy - ix });
     }
-    if (N.decor !== 'grotte' && N.decor !== 'foret' && N.decor !== 'nemeton') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
+    if (N.heros !== 'rome' && N.decor !== 'grotte') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
     // Les recoins et les avancées de roche.
     const rel = (N.reliefs || []).slice().sort((u, v) => u.x0 - v.x0);
     REG = []; FLANCS = [];
@@ -298,7 +335,7 @@
       if (rc && p.y < 0 && p.y > rc.h - 0.6) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
-    const pousse = { vallee: 'pin', fleuve: 'pin', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
+    const pousse = { vallee: 'pin', fleuve: 'pin', trebie: 'pin', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
     for (const r of rel) {
       if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.h + 0.45, z: 0, s: 0.55 }); continue; }
       for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = 0; iy < r.h - 0.3; iy++) {
@@ -309,8 +346,13 @@
       }
     }
     // Les massifs : des amas de gros rochers au milieu du chemin, avec un arbre ou des broussailles selon le lieu.
-    const coiffe = { grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
+    const coiffe = { trebie: 'pin', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
     for (const s of N.massifs || []) {
+      // Un bras d'eau : des roseaux sur les bords, rien au milieu (l'eau est peinte avec le sol).
+      if (s.eau) {
+        for (let ix = s.x0; ix < s.x1; ix++) for (const iy of [s.y0, s.y1]) if (h2(ix + 3, iy + 7) < 0.45 && iy > 0.5 && iy < W - 0.5) props.push({ k: 'roseaux', x: ix + 0.5, y: iy + (iy === s.y0 ? -0.1 : 0.1), z: 0, s: 0.8 + h2(ix, iy) * 0.6 });
+        continue;
+      }
       // Une pierre levée : un menhir seul, sur sa case.
       if (s.menhir) { props.push({ k: 'menhir', x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: 0, s: 1.15 }); continue; }
       for (let ix = s.x0; ix < s.x1; ix++) for (let iy = s.y0; iy < s.y1; iy++) {
@@ -457,8 +499,24 @@
     else neige(x, y, by, o, R.haut);
     if (bord) poser(o, R.neige, 0.95, by);
   }
+  // Un bras d'eau posé sur le chemin (massif « eau ») : la berge de galets, puis l'eau froide, plus sombre au pied de la berge.
+  function brasDEau(x, y) {
+    const M = N.massifs;
+    if (M) for (const s of M) if (s.eau && x > s.x0 - 0.16 && x < s.x1 + 0.16 && y > s.y0 - 0.16 && y < s.y1 + 0.16) return s;
+    return null;
+  }
   function chemin(x, y, px, py, by, o) {
     const R = T.R, W = N.largeur;
+    const be = y < W ? brasDEau(x, y) : null;
+    if (be) {
+      const dm = Math.min(x - be.x0, be.x1 - x, y - be.y0, be.y1 - y) + (fbm(x * 3, y * 3) - 0.5) * 0.18;
+      if (dm < 0.05) { poser(o, R.berge, 0.5 + (hs(Math.floor(x * 9), Math.floor(y * 9)) - 0.5) * 0.7, by); return; }
+      let v = 0.4 + (fbm(x * 0.5, y * 0.5) - 0.5) * 0.3 - 0.28 * Math.max(0, 1 - dm / 0.6);
+      const w = vn(px * 0.07, py * 0.42);
+      if (w > 0.8) v += 0.42; else if (w > 0.74) v += 0.18;
+      if (hs(Math.floor(x * 3), Math.floor(y * 3)) > 0.97) v = 0.9; // un bloc de glace qui dérive
+      poser(o, R.eau, v, by); return;
+    }
     if (y >= W) { // le rebord, côté eau
       poser(o, R.berge, 0.55 + (fbm(x * 2, y * 2) - 0.5) * 0.5 + (y > W + 0.8 ? -0.25 : 0), by); return;
     }
@@ -974,6 +1032,12 @@
       ctx.strokeStyle = '#efe6cf'; ctx.lineWidth = 3.4; ligne(hx - dx * 14, hy - dy * 14, hx + dx * 33, hy + dy * 33);
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 4; ligne(hx - dx * 3, hy - dy * 3, hx + dx * 5, hy + dy * 5);
       ctx.fillStyle = c('pointe'); poly([hx + dx * 46, hy + dy * 46, hx + dx * 33 - dy * 4.2, hy + dy * 33 + dx * 4.2, hx + dx * 33 + dy * 4.2, hy + dy * 33 - dx * 4.2]);
+    } else if (type === 'falcata') {
+      // L'épée courbe des Ibères : la lame s'élargit et se recourbe vers la pointe.
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 2, hy + dy * 2);
+      ctx.fillStyle = c('pointe'); const nx = -dy, ny = dx;
+      poly([hx + dx * 2 - nx * 1.2, hy + dy * 2 - ny * 1.2, hx + dx * 12 - nx * 1.4, hy + dy * 12 - ny * 1.4, hx + dx * 20 + nx * 1.5, hy + dy * 20 + ny * 1.5,
+        hx + dx * 15 + nx * 3.6, hy + dy * 15 + ny * 3.6, hx + dx * 2 + nx * 1.2, hy + dy * 2 + ny * 1.2]);
     } else if (type === 'baton') {
       // Le bâton du druide : long, noueux, une boule de gui qui luit au bout.
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.2; ligne(hx - dx * 22, hy - dy * 22, hx + dx * 26, hy + dy * 26);
@@ -1656,6 +1720,13 @@
       if (e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
       const g = e.type === 'gesate';
       dHumain(p[0], p[1], { pal: g ? PAL_GESATE : PAL_BRISEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: g ? 'grandeEpee' : 'femur', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 1.22, alpha, tps });
+    } else if (PAL_HANNIBAL[e.type]) {
+      // L'armée d'Hannibal : le Numide jette ses javelots et en reprend un, le Libyen pique de sa lance.
+      const [pal, arme] = PAL_HANNIBAL[e.type];
+      if (ia === 'lanceur' && e.etat === 'prep') pose = 'viser';
+      const sansArme = e.type === 'numide' && (e.etat === 'frappe' || e.etat === 'recup');
+      dHumain(p[0], p[1], { pal, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: sansArme ? null : arme,
+        blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: e.type === 'libyen' ? 1.0 : 0.92, alpha, tps });
     } else if (e.type === 'druide') {
       if (e.etat === 'cache') return;
       // Il lève le bâton pour la foudre, le pointe pour les corbeaux, le brandit pour le souffle.

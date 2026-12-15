@@ -700,6 +700,37 @@
       }
     },
 
+    // Le Lancier libyen : il s'arrête à longueur de lance et pique tout droit, loin. Parable ; après le coup, la lance est longue à ramener.
+    piquier(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        if (j.etat === 'mort') { orbiter(e, dx, dy, dist, 3.8, d.vitesse * 0.5, dt); return; }
+        const peut = e.jeton || jetonsPris(P) < P.diff.attaquants;
+        if (!peut || e.cd > 0.6) orbiter(e, dx, dy, dist, 3.4, d.vitesse * 0.7, dt);
+        else if (dist - j.rayon > d.portee * 0.85) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else if (e.cd <= 0 && prendreJeton(P, e)) {
+          annoncer(e, 'pique', d.prep, { k: 'couloir', lon: d.portee, larg: d.larg, fige: 0.5, parable: true }, dx, dy, dist);
+          evt(P, 'grogne');
+        }
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        suivre(e, dx, dy, dist);
+        if (e.t >= e.dur) {
+          e.etat = 'frappe'; e.t = 0;
+          evt(P, 'coupEnnemi');
+          const along = dx * e.ax + dy * e.ay, cote = Math.abs(dx * -e.ay + dy * e.ax);
+          if (along > -0.3 && along - j.rayon <= d.portee && cote <= d.larg / 2 + j.rayon) blesserJoueur(P, d.degats, e, e, { recul: 7 });
+        }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        if (e.t >= 0.22) { e.etat = 'recup'; e.t = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
     // Le Porte-braise : il se tient à distance et lance un tison qui retombe là où se tenait le héros.
     braise(P, e, dt, dx, dy, dist) {
       const d = e.d, j = P.joueur;
@@ -1067,7 +1098,7 @@
       const p = P.projectiles[i];
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
       let fini = p.t >= p.vie || p.y < -1 || p.y > W + 1;
-      if (!fini && OA.dansMassif(P.N, p.x, p.y, 0)) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
+      if (!fini && OA.dansMassif(P.N, p.x, p.y, 0) && !OA.dansMassif(P.N, p.x, p.y, 0).eau) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
       if (!fini && !p.ami && hyp(p.x - j.x, p.y - j.y) < 0.6 && j.z < 0.6) {
         const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null);
         if (r === 'parade') { p.ami = true; p.vx *= -1.2; p.vy *= -1.2; p.t = 0; }

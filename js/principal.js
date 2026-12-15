@@ -347,7 +347,7 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
-      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II commencé : Rome, deux niveaux.</p>', 'nu');
+      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II commencé : Rome, trois niveaux.</p>', 'nu');
   }
 
   function ecranDifficulte() {
