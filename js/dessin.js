@@ -10,7 +10,9 @@
   // Les personnages passent par une petite image à part (spr) : bords nets, puis contour sombre (sil).
   let spr = null, ctxSpr = null, sil = null, ctxSil = null;
   const SPR = 300, CONTOUR = '#140f0d';
-  let N = null, props = [], flocons = [];
+  let N = null, props = [], flocons = [], reflets = [];
+  // La taille de l'ombre portée de chaque élément du décor (en cases, multipliée par sa taille).
+  const OMBRE_PROP = { pin: 0.9, chene: 1.2, olivier: 1.0, arbre: 1.0, roc: 0.45, menhir: 0.5, enseigne: 0.25, totem: 0.35, hutte: 1.1, tente: 1.1, portique: 0.4, squelette: 0.5 };
   const cam = { x: 0, y: 0 };
 
   const proj = (x, y, z) => [(x + y) * TW, (y - x) * TH - (z || 0) * TZ];
@@ -103,6 +105,34 @@
     if (!R.glace) R.glace = R.herbe;
     Object.assign(THEMES[k], { R, sol: r.sol, solHaut: Array.isArray(r.haut) ? 'pierre' : r.haut, eau: r.eau, brins: r.brins, amb: r.amb, vig: r.vig, grade: r.grade });
   }
+  // La lumière du jour qui bouge : ombres de nuages qui glissent, ou taches de soleil sous les feuilles ;
+  // des rayons de soleil obliques dans les bois et la brume. (nuage, feuilles : force de l'ombre ; rayons : couleur, force.)
+  const AMBIANCE = {
+    vallee: { nuage: 0.15, rayons: ['230,240,255', 0.05] },
+    fleuve: { nuage: 0.14, rayons: ['230,240,255', 0.05] },
+    steppe: { nuage: 0.2, rayons: ['255,214,150', 0.07] },
+    foret: { nuage: 0.06, feuilles: 0.34, rayons: ['255,214,140', 0.13] },
+    nemeton: { feuilles: 0.4, rayons: ['200,255,190', 0.12] },
+    trebie: { nuage: 0.12 },
+    trasimene: { nuage: 0.07, rayons: ['255,248,226', 0.12] },
+  };
+  // Deux motifs de 128 × 128 qui se raccordent sur les bords : de gros nuages doux, et des feuillages découpés.
+  let TEX_NUAGE = null, TEX_FEUILLES = null;
+  function texturesOmbre() {
+    if (TEX_NUAGE) return;
+    const n = 128, bruit = (x, y, P, g) => {
+      const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      const v = (i, j) => hs(((i % P) + P) % P + g, ((j % P) + P) % P + g * 3);
+      return (v(ix, iy) * (1 - fx) + v(ix + 1, iy) * fx) * (1 - fy) + (v(ix, iy + 1) * (1 - fx) + v(ix + 1, iy + 1) * fx) * fy;
+    };
+    TEX_NUAGE = new Float32Array(n * n); TEX_FEUILLES = new Float32Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const c = bruit(x / 32, y / 32, 4, 11) * 0.65 + bruit(x / 16, y / 16, 8, 17) * 0.35;
+      TEX_NUAGE[y * n + x] = Math.max(0, Math.min(1, (c - 0.45) * 3.2));
+      const f = bruit(x / 16, y / 16, 8, 23) * 0.65 + bruit(x / 8, y / 8, 16, 29) * 0.35;
+      TEX_FEUILLES[y * n + x] = f > 0.52 ? 1 : f > 0.47 ? 0.55 : 0;
+    }
+  }
   let REG = [], FLANCS = []; // les tronçons du bord haut du chemin, et les flancs de roche tournés vers nous
   let T = THEMES.vallee, gap0 = 0, gap1 = 0; // gap : l'ouverture du défilé au bout du niveau
 
@@ -178,7 +208,7 @@
 
   // Le décor fixe du niveau, généré une fois.
   function preparer(niv, depart) {
-    N = niv; props = [];
+    N = niv; props = []; reflets = [];
     T = THEMES[N.decor] || THEMES.vallee;
     morceaux.clear(); cacheDecor.clear(); motifs = null;
     const L = N.longueur, W = N.largeur, defile = N.fin.type === 'defile';
@@ -390,6 +420,12 @@
       if (s.x1 - s.x0 > 2) props.push({ k: coiffe === 'pin' || coiffe === 'chene' ? 'roc' : coiffe, x: s.x0 + 0.8, y: s.y1 - 0.7, z: 0.8, s: 0.9, b: s.y1 - 0.7 - s.x0 - 0.8 + 0.5 });
     }
     for (const p of props) if (p.b === undefined) p.b = p.y - p.x;
+    // Les éclats de lumière sur l'eau : sur le lac en contrebas et sur les bras d'eau du chemin.
+    for (let i = 0; i < L * 3; i++) reflets.push({ x: -10 + h2(i, 401) * (L + 10), y: W + 1.6 + h2(i, 402) * 8, z: -0.6, ph: h2(i, 403) * 6.28, v: 0.8 + h2(i, 404) * 1.6, l: 1 + Math.floor(h2(i, 405) * 3) });
+    for (const s of N.massifs || []) if (s.eau) {
+      const nb = Math.round((s.x1 - s.x0) * (s.y1 - s.y0) * 1.5);
+      for (let i = 0; i < nb; i++) reflets.push({ x: s.x0 + 0.2 + h2(i + s.x0, s.y0 + 7) * (s.x1 - s.x0 - 0.4), y: s.y0 + 0.2 + h2(s.y1, i + 9) * (s.y1 - s.y0 - 0.4), z: 0, ph: h2(i, s.x1) * 6.28, v: 0.8 + h2(s.x0, i) * 1.6, l: 1 + Math.floor(h2(i, 77) * 2) });
+    }
     cam.x = (depart ? depart.x : 2) + 1.6; cam.y = W / 2;
   }
 
@@ -1982,10 +2018,24 @@
 
   // La lumière, appliquée à toute l'image : ambiance, sources chaudes, bords plus sombres ; en paliers tramés, comme sur les vieilles consoles.
   let lum = null, chaud = null;
-  function eclairer(tx, ty, danger) {
+  function eclairer(tx, ty, danger, tps) {
     const w = bas.width, h = bas.height, n = w * h;
     if (!lum || lum.length !== n) { lum = new Float32Array(n); chaud = new Float32Array(n); }
     lum.fill(T.amb); chaud.fill(0);
+    const A = AMBIANCE[N.decor];
+    if (A && (A.nuage || A.feuilles) && !globalThis.OA_SANS_AMBIANCE) {
+      // Les nuages glissent lentement vers la droite ; les feuilles frémissent sur place.
+      texturesOmbre();
+      const kn = A.nuage || 0, kf = A.feuilles || 0, nu0 = tps * 5, fl = Math.sin(tps * 0.9) * 1.2 + Math.sin(tps * 2.3) * 0.5;
+      // 128 est une puissance de deux : « & 127 » fait le tour du motif, même pour les nombres négatifs.
+      const amb = T.amb, dn = -tx * 0.125 - nu0, df = -tx * 0.25 + fl;
+      for (let y = 0; y < h; y++) {
+        const wy = y - ty, o = y * w, vn0 = (Math.floor(wy * 0.25 + tps * 1.5) & 127) << 7, vf0 = (Math.floor(wy * 0.5) & 127) << 7;
+        if (kn && kf) for (let x = 0; x < w; x++) lum[o + x] = amb * (1 - kn * TEX_NUAGE[vn0 + (Math.floor(x * 0.125 + dn) & 127)] - kf * TEX_FEUILLES[vf0 + (Math.floor(x * 0.25 + df) & 127)]);
+        else if (kn) for (let x = 0; x < w; x++) lum[o + x] = amb * (1 - kn * TEX_NUAGE[vn0 + (Math.floor(x * 0.125 + dn) & 127)]);
+        else for (let x = 0; x < w; x++) lum[o + x] = amb * (1 - kf * TEX_FEUILLES[vf0 + (Math.floor(x * 0.25 + df) & 127)]);
+      }
+    }
     for (let i = 0; i < lumieres.length; i += 5) {
       const lx = lumieres[i] + tx, ly = lumieres[i + 1] + ty, r = lumieres[i + 2] * (T.amb < 1 ? 1 : 0.6), a = lumieres[i + 3] * (T.amb < 1 ? 1 : 0.28), c = lumieres[i + 4];
       const x0 = Math.max(0, Math.floor(lx - r)), x1 = Math.min(w - 1, Math.ceil(lx + r)), y0 = Math.max(0, Math.floor(ly - r * 0.6)), y1 = Math.min(h - 1, Math.ceil(ly + r * 0.6));
@@ -2040,6 +2090,7 @@
     vue.aMin = vue.x0 / TW; vue.aMax = vue.x1 / TW; vue.bMin = vue.y0 / TH; vue.bMax = vue.y1 / TH;
 
     dessinerSol(vue, tps);
+    vue.aMin0 = vue.x0 / TW; vue.aMax0 = vue.x1 / TW; vue.bMin0 = vue.y0 / TH - 3; vue.bMax0 = vue.y1 / TH + 4;
 
     // Les pieux qui ferment l'arène pendant un combat.
     if (P.zone) {
@@ -2072,6 +2123,29 @@
       ctx.setLineDash([]); ctx.lineDashOffset = 0;
     }
 
+    // Les reflets sur l'eau : de petits éclats qui s'allument et s'éteignent.
+    if (T.eau !== 'glace') {
+      for (const g of reflets) {
+        const a = Math.sin(tps * g.v + g.ph);
+        if (a < 0.55) continue;
+        const p = proj(g.x, g.y, g.z);
+        if (p[0] < vue.x0 || p[0] > vue.x1 || p[1] < vue.y0 || p[1] > vue.y1) continue;
+        ctx.fillStyle = 'rgba(235,245,250,' + ((a - 0.55) * 2 * (T.amb < 1 ? 0.45 : 0.85)).toFixed(2) + ')';
+        ctx.fillRect(Math.round(p[0]) - g.l, Math.round(p[1]), g.l * 2, 1);
+      }
+    }
+    // Les ombres portées des arbres, des rochers et des pierres levées, vers le bas à droite (le soleil est en haut à gauche).
+    if (T.amb >= 0.8 && !globalThis.OA_SANS_AMBIANCE) {
+      ctx.fillStyle = 'rgba(10,14,8,.3)';
+      for (const pr of props) {
+        const r = OMBRE_PROP[pr.k];
+        if (!r || pr.b < vue.bMin0 || pr.b > vue.bMax0) continue;
+        const a = pr.x + pr.y;
+        if (a < vue.aMin0 - 3 || a > vue.aMax0 + 3) continue;
+        const p = proj(pr.x + 0.15, pr.y + 0.5 * r * (pr.s || 1), pr.z);
+        ovale(p[0], p[1], r * 30 * (pr.s || 1), r * 12 * (pr.s || 1));
+      }
+    }
     // Ombres.
     ctx.fillStyle = 'rgba(14,12,14,.34)';
     const ombre = (x, y, r) => { const p = proj(x, y, 0); ovale(p[0], p[1], r * 30, r * 15); };
@@ -2163,7 +2237,27 @@
       }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    eclairer(tx, ty, j.pv / j.pvMax < 0.3 && j.etat !== 'mort' ? 0.5 + Math.sin(tps * 6) * 0.25 : 0);
+    eclairer(tx, ty, j.pv / j.pvMax < 0.3 && j.etat !== 'mort' ? 0.5 + Math.sin(tps * 6) * 0.25 : 0, tps);
+    // Les rayons de soleil, obliques, qui passent entre les arbres ou percent la brume : des bandes claires qui respirent.
+    const AR = AMBIANCE[N.decor];
+    if (AR && AR.rayons && !globalThis.OA_SANS_AMBIANCE) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      const Wb = bas.width, Hb = bas.height, [rc, ra] = AR.rayons;
+      for (let i = 0; i < 5; i++) {
+        const base = ((i * 173 + tx * 0.35) % (Wb + 300) + Wb + 300) % (Wb + 300) - 150, lg = 26 + (i % 3) * 18;
+        const a = ra * (0.6 + 0.4 * Math.sin(tps * 0.45 + i * 1.7));
+        // Trois bandes emboîtées : le cœur du rayon est plus clair, ses bords se fondent.
+        for (const [m, k] of [[0, 0.4], [lg * 0.2, 0.35], [lg * 0.38, 0.35]]) {
+          const g = ctx.createLinearGradient(0, 0, 0, Hb), ak = a * k;
+          g.addColorStop(0, 'rgba(' + rc + ',' + ak.toFixed(3) + ')'); g.addColorStop(0.75, 'rgba(' + rc + ',' + (ak * 0.35).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + rc + ',0)');
+          ctx.fillStyle = g;
+          poly([base + m, 0, base + lg - m, 0, base + lg - m - Hb * 0.55, Hb, base + m - Hb * 0.55, Hb]);
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.setTransform(1, 0, 0, 1, tx, ty);
+    }
     ctx.setTransform(1, 0, 0, 1, tx, ty);
 
     // Effets par-dessus.
