@@ -45,17 +45,15 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Très longue portée, en ligne droite : tiens-les à distance. Le 3e coup est une fente.', origine: 'Dans un ballot de la vallée gelée' },
     hache: { nom: 'Hache de pierre', degats: 19, portee: 1.3, arc: 1.15, cadence: 1.4, recul: 2, fort: true,
       texte: 'Lente mais terrible : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Slip Lip, l’ours des cavernes' },
-    silex: { nom: 'Lames de silex', degats: 6, portee: 1.15, arc: 1.0, cadence: 0.55, recul: 0.5, critique: 0.25, saigne: 4,
-      texte: 'Une pluie de coups : les plaies saignent, un coup sur quatre est critique.', origine: 'Dans un ballot de la steppe des géants' },
-    epieu: { nom: 'Épieu d’ivoire', degats: 15, portee: 2.3, arc: 0.6, cadence: 1.12, recul: 1.7, assomme: true, fente: 1.8,
-      texte: 'L’allonge de la lance, la force de la hache : le 3e coup, une fente, assomme.', origine: 'Sur Vieux-Père, le mammouth' },
+    // Règle de Tanguy : trois armes par époque, pas une de plus (celle du départ, et deux à trouver).
+    // Les lames de silex et l'épieu d'ivoire ont été retirés ; leur dessin reste dans dessin.js, au cas où.
     // Les armes du légionnaire (heros : à qui elles appartiennent ; sans rien, c'est Dominique).
     glaive: { heros: 'rome', nom: 'Glaive', degats: 9, portee: 1.3, arc: 1.1, cadence: 0.8, recul: 1, critique: 0.15,
       texte: 'Court et vif : il frappe vite, et un coup sur sept est critique.' },
     pilum: { heros: 'rome', nom: 'Pilum', degats: 13, portee: 2.5, arc: 0.45, cadence: 1, recul: 1.3, fente: 2.2,
       texte: 'Le javelot lourd des légions : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans une amphore de la forêt des Boïens' },
-    falcata: { heros: 'rome', nom: 'Falcata d’Hannibal', degats: 17, portee: 1.4, arc: 1.2, cadence: 1.25, recul: 1.8, fort: true,
-      texte: 'L’épée courbe des Ibères, lourde vers la pointe : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Hannibal, au lac Trasimène' },
+    falcata: { heros: 'rome', nom: 'Falcata ibère', degats: 17, portee: 1.4, arc: 1.2, cadence: 1.25, recul: 1.8, fort: true,
+      texte: 'L’épée courbe des Ibères, lourde vers la pointe : chaque coup brise les attaques et fait plier les colosses.', origine: 'Dans un coffre carthaginois, sur la Trébie' },
   };
 
 
@@ -183,7 +181,7 @@ globalThis.OA = globalThis.OA || {};
       recup: 0.9, arme: 'hache' },
     // fragile : dégâts multipliés quand il est sonné.
     mammouth: { nom: 'Vieux-Père, le mammouth', boss: true, pv: 1500, vitesse: 1.7, degats: 24, xp: 25, or: [60, 60], rayon: 1.45,
-      recup: 0.9, arme: 'epieu', fragile: 1.5 },
+      recup: 0.9, fragile: 1.5 },
     // Acte II. ia : la façon de se battre, reprise d'un ennemi du premier acte.
     molosse: { nom: 'Molosse de guerre', ia: 'loup', pv: 26, vitesse: 3.6, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
       prep: 0.55, recup: 0.75, pause: 1.3 },
@@ -491,7 +489,7 @@ globalThis.OA = globalThis.OA || {};
     ],
     coffres: [
       { x: 20.5, y: 7.6, contenu: [{ k: 'or', n: 20 }, { k: 'potion' }] },
-      { x: 55.9, y: -1.2, contenu: [{ k: 'arme', id: 'silex' }, { k: 'or', n: 15 }] },
+      { x: 55.9, y: -1.2, contenu: [{ k: 'objet', id: 'herbe' }, { k: 'or', n: 20 }] },
       { x: 92.5, y: 7.6, contenu: [{ k: 'potion' }, { k: 'objet', id: 'peau' }, { k: 'or', n: 25 }] },
       { x: 19.6, y: -1.2, contenu: [{ k: 'soin' }, { k: 'or', n: 12 }] },
     ],
@@ -714,7 +712,7 @@ globalThis.OA = globalThis.OA || {};
       { x: 19.5, y: 12, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
       // Entre deux flaques, au milieu des îlots.
       { x: 53.6, y: 7.5, contenu: [{ k: 'or', n: 18 }, { k: 'objet', id: 'ration' }] },
-      { x: 58.6, y: -1.5, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+      { x: 58.6, y: -1.5, contenu: [{ k: 'arme', id: 'falcata' }, { k: 'soin' }, { k: 'or', n: 12 }] },
       // Sur la rive, derrière le grand bras.
       { x: 80.5, y: 1.2, contenu: [{ k: 'potion' }, { k: 'objet', id: 'bouclier' }, { k: 'or', n: 18 }] },
       { x: 83.5, y: -1.5, contenu: [{ k: 'potion' }, { k: 'or', n: 16 }] },

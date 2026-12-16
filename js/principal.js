@@ -45,6 +45,12 @@
           r.niveau = i;
         }
         if (!OA.PERSOS[r.heros]) r.heros = 'cro';
+        // Les armes retirées du jeu (lames de silex, épieu d'ivoire) disparaissent aussi des anciennes sauvegardes.
+        for (const b of [r, ...Object.values(r.banc || {})]) {
+          if (!Array.isArray(b.armes)) continue;
+          b.armes = b.armes.filter((a) => OA.ARMES[a]);
+          if (!OA.ARMES[b.arme]) b.arme = b.armes[0];
+        }
         if (!NIVEAUX[r.niveau] || NIVEAUX[r.niveau].heros !== r.heros) r.niveau = premierNiveau(r.heros);
         return r;
       }
