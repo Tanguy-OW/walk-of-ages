@@ -844,7 +844,7 @@
       const a = d[p];
       if (!a) continue;
       if (a < 110) { d[p] = 0; continue; }
-      if (a < 255) { const k = 255 / a; d[p - 3] = Math.min(255, d[p - 3] * k); d[p - 2] = Math.min(255, d[p - 2] * k); d[p - 1] = Math.min(255, d[p - 1] * k); }
+      // (getImageData rend déjà les couleurs sans la transparence : les multiplier encore blanchissait les pixels du bord.)
       d[p] = 255; m[i] = 1;
       const x = i % w, y = (i / w) | 0;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -857,7 +857,7 @@
         const p = i * 4;
         const haut = y > 0 && m[i - w], droite = x < w - 1 && m[i + 1], bas = y < h - 1 && m[i + w], gauche = x > 0 && m[i - 1];
         let f = 1, add = 0;
-        if (!haut || !droite) { f = 1.18; add = 14; }
+        if (!haut || !droite) { f = 1.1; add = 4; } // la lumière sur l'arête : douce, pour ne pas semer de pixels blancs
         else if (!bas || !gauche) f = 0.7;
         else if (relief > 1) {
           // Un trait sombre là où deux matières de clarté très différente se touchent.
