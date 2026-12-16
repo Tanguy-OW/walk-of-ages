@@ -144,9 +144,9 @@
   const PAL_MAMMOUTH = { corps: '#7f3c22', clair: '#a8582f', sombre: '#4f2214', patte: '#652e19', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
   const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, hannibal: 178, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
-  const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
+  const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
-    bouclier: { w: 8.5, h: 15, c: '#a52a1f', bord: '#c9a24a', dos: '#5a3d26' } };
+    bouclier: { w: 8.5, h: 15, c: '#a52a1f', bord: '#d9d4c6', umbo: '#c9a24a', dos: '#6b4528' } };
   const PAL_GAULOIS = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#3f5f8a', braies: '#3f5f8a',
     fourrure: '#3f5f8a', bord: '#d9c27a', cheveux: '#d8b45a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a',
     bouclier: { w: 7, h: 12.5, c: '#3f7a4a', bord: '#d9c27a', dos: '#4a3626' } };
@@ -1265,6 +1265,18 @@
       }
     }
 
+    // Une cotte de mailles : des rangées d'anneaux en quinconce, sombres et clairs, sur une facette.
+    function maille(q, f, haut) {
+      const rangs = Math.max(2, Math.round(haut / 1.7));
+      for (let i = 0; i < rangs; i++) {
+        const v = (i + 0.5) / rangs;
+        for (const u of i % 2 ? [0.0, 0.5] : [0.25, 0.75]) {
+          const p = surFace(q, u + 0.12, v);
+          ctx.fillStyle = c('fourrure', f - 0.34); ctx.fillRect(p[0] - 0.5, p[1], 1, 0.9);
+          ctx.fillStyle = c('fourrure', f + 0.22); ctx.fillRect(p[0] - 0.5, p[1] - 0.9, 1, 0.8);
+        }
+      }
+    }
     // ---- Les jambes : cuisse et genou, botte de fourrure lacée à revers crème (ou sandale lacée).
     for (const cote of [-1, 1]) {
       const dec = cote > 0 ? Math.PI : 0;
@@ -1278,8 +1290,15 @@
         trait([mix(hanche, genou, 0.2).map((v, i) => v + (i ? -0.6 : 1.3)), mix(genou, pied, 0.3).map((v, i) => v + (i ? -0.4 : 1.3))], 1.2, c('jambe', f + 0.2));
         const hb = pal.sandale ? 6 : 8.5;
         const b0 = P3(fa + 0.6, cote * 4.6, lev + 1.5), b1 = P3(fa * 0.85 + 0.9, cote * 4.5, lev + hb);
-        trait([b0, b1], pal.sandale ? 6.4 : 7.4, c('botte', f));
-        trait([P3(fa - 2.2, cote * 4.6, lev + 1.2), P3(fa + 4.4, cote * 4.6, lev + 1.2)], pal.sandale ? 4.4 : 5.2, c('botte', f - 0.18));
+        if (pal.sandale && pal.maille) {
+          // La sandale cloutée (caliga) : un pied nu sur une semelle, des lanières fines jusqu'à la cheville.
+          trait([b0, b1], 5.6, c('jambe', f));
+          trait([P3(fa - 2.2, cote * 4.6, lev + 1.6), P3(fa + 4.4, cote * 4.6, lev + 1.6)], 3.8, c('jambe', f));
+          trait([P3(fa - 2.4, cote * 4.6, lev + 0.4), P3(fa + 4.6, cote * 4.6, lev + 0.4)], 1.6, c('botte', f - 0.25));
+        } else {
+          trait([b0, b1], pal.sandale ? 6.4 : 7.4, c('botte', f));
+          trait([P3(fa - 2.2, cote * 4.6, lev + 1.2), P3(fa + 4.4, cote * 4.6, lev + 1.2)], pal.sandale ? 4.4 : 5.2, c('botte', f - 0.18));
+        }
         ctx.strokeStyle = c('botte', f - 0.4); ctx.lineWidth = 0.9;
         for (const hh of pal.sandale ? [3, 5] : [3.5, 5.5, 7.5]) { const q0 = P3(fa + 0.8, cote * 4.6 - 2.4, lev + hh), q1 = P3(fa + 0.8, cote * 4.6 + 2.4, lev + hh + 1.2); ligne(q0[0], q0[1], q1[0], q1[1]); }
         if (pal.sandale) return;
@@ -1297,8 +1316,22 @@
         const f = teinte(fc.n[0], fc.n[1]); facette(fc.q, c('robe', f));
         ctx.strokeStyle = c('robe', f - 0.18); ctx.lineWidth = 0.8; const m0 = surFace(fc.q, 0.5, 0.15), m1 = surFace(fc.q, 0.5, 0.95); ligne(m0[0], m0[1], m1[0], m1[1]);
       }
-      for (const fc of tube(6, 8.6, 16.5 - bas, 5.2, 7.4, 26 - bas, pench * 0.25)) {
+      if (pal.maille) {
+        // La tunique rouge plissée qui dépasse sous la cotte de mailles.
+        for (const fc of tube(6.6, 9.2, 15.5 - bas, 5.7, 8, 21 - bas, pench * 0.25, 16)) {
+          const f = teinte(fc.n[0], fc.n[1]);
+          facette(fc.q, c('tunique', f));
+          ctx.strokeStyle = c('tunique', f - 0.25); ctx.lineWidth = 0.8; const m0 = surFace(fc.q, 0.5, 0.2), m1 = surFace(fc.q, 0.5, 1); ligne(m0[0], m0[1], m1[0], m1[1]);
+          ctx.strokeStyle = c('tunique', f - 0.32); ctx.lineWidth = 0.9; const n0 = surFace(fc.q, 0, 0.97), n1 = surFace(fc.q, 1, 0.97); ligne(n0[0], n0[1], n1[0], n1[1]);
+        }
+      }
+      for (const fc of tube(pal.maille ? 5.9 : 6, pal.maille ? 8.4 : 8.6, (pal.maille ? 20 : 16.5) - bas, 5.2, 7.4, 26 - bas, pench * 0.25)) {
         const f = teinte(fc.n[0], fc.n[1]), q = fc.q;
+        if (pal.maille) {
+          facette(q, c('fourrure', f)); maille(q, f, 6);
+          ctx.strokeStyle = c('fourrure', f - 0.4); ctx.lineWidth = 0.9; const n0 = surFace(q, 0, 0.98), n1 = surFace(q, 1, 0.98); ligne(n0[0], n0[1], n1[0], n1[1]);
+          continue;
+        }
         facette(q, c(bas0, f));
         if (style === 'cro') {
           ctx.strokeStyle = c('fourrure', f - 0.3); ctx.lineWidth = 1;
@@ -1314,6 +1347,7 @@
         const k = pal.torseNu && (pal.gilet === false || fc.n[0] > 0.5) ? 'peau' : 'fourrure';
         facette(q, c(k, f));
         if (k === 'fourrure' && style === 'cro') { ctx.strokeStyle = c('fourrure', f - 0.3); ctx.lineWidth = 1; for (const v of [0.25, 0.6]) { const m0 = surFace(q, 0.55, v), m1 = surFace(q, 0.4, v + 0.16); ligne(m0[0], m0[1], m1[0], m1[1]); } }
+        else if (pal.maille) maille(q, f, H1 - 25 + bas);
         else if (style === 'rome') { ctx.strokeStyle = c('fourrure', f - 0.24); ctx.lineWidth = 0.8; for (const v of [0.2, 0.4, 0.6, 0.8]) { const m0 = surFace(q, 0, v), m1 = surFace(q, 1, v); ligne(m0[0], m0[1], m1[0], m1[1]); } }
       }
       // Le dessus des épaules.
@@ -1321,7 +1355,20 @@
       for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.2832, q = P3(Math.cos(a) * TD1 + pench, Math.sin(a) * TW1, H1); dessus.push(q[0], q[1]); }
       ctx.fillStyle = c(pal.torseNu ? 'peau' : 'fourrure', 0.1); poly(dessus);
       // La ceinture de cuir.
-      for (const fc of tube(TD0 + 0.3, TW0 + 0.3, 24.4 - bas, TD0 + 0.4, TW0 + 0.5, 27.4 - bas, pench * 0.3)) facette(fc.q, c('cuir', teinte(fc.n[0], fc.n[1])));
+      for (const fc of tube(TD0 + 0.3, TW0 + 0.3, 24.4 - bas, TD0 + 0.4, TW0 + 0.5, 27.4 - bas, pench * 0.3)) {
+        const f = teinte(fc.n[0], fc.n[1]);
+        facette(fc.q, c('cuir', f));
+        if (pal.maille) { const p = surFace(fc.q, 0.5, 0.5); ctx.fillStyle = c('bronze', f + 0.1); ctx.fillRect(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6); } // les plaques de bronze du ceinturon
+      }
+      if (pal.maille && vu(1, 0) > -0.2) {
+        // Les lanières de cuir cloutées de bronze qui pendent devant le ventre.
+        for (let k = -2; k <= 2; k++) {
+          const b = k * 1.75, t0 = P3(TD0 + 0.8 + pench * 0.3, b, 24.6 - bas), t1 = P3(TD0 + 1.4 + pench * 0.2, b * 1.08, 16.8 - bas);
+          ctx.strokeStyle = c('cuir', teinte(1, k * 0.15) - 0.05); ctx.lineWidth = 1.5; ligne(t0[0], t0[1], t1[0], t1[1]);
+          ctx.fillStyle = c('bronze', 0.15);
+          for (const u of [0.35, 0.7, 0.97]) { const p = mix(t0, t1, u); ctx.fillRect(p[0] - 0.6, p[1] - 0.6, 1.2, 1.2); }
+        }
+      }
       // Les détails du devant, quand on le voit : muscles, peinture, plaque de bronze, boucle.
       const devant = boite(TD0, TW0 * 0.66, 25 - bas, TD1, TW1 * 0.66, H1, pench).find((fc) => fc.n[0] === 1);
       if (devant) {
@@ -1333,7 +1380,7 @@
           for (const v of [0.58, 0.72]) { const a0 = surFace(q, 0.32, v), a1 = surFace(q, 0.68, v); ctx.fillRect(a0[0], a0[1], a1[0] - a0[0], 0.9); }
           ctx.fillStyle = c('peau', f + 0.2); const lu = surFace(q, 0.78, 0.2); ctx.fillRect(lu[0] - 2, lu[1], 3, 1.2);
           if (pal.peinture) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2; for (const dv of pal.col || pal.rayures ? [-0.14, 0, 0.14] : [0]) { const p0 = surFace(q, 0.08, 0.18 + dv), p1 = surFace(q, 0.92, 0.5 + dv); ligne(p0[0], p0[1], p1[0], p1[1]); } }
-        } else if (style === 'rome') {
+        } else if (style === 'rome' && !pal.maille) {
           // La plaque de bronze qui protège le cœur.
           quad([surFace(q, 0.22, 0.14), surFace(q, 0.78, 0.14), surFace(q, 0.78, 0.5), surFace(q, 0.22, 0.5)], c('bronze', -0.2));
           quad([surFace(q, 0.3, 0.18), surFace(q, 0.74, 0.18), surFace(q, 0.74, 0.44), surFace(q, 0.3, 0.44)], c('bronze', 0.1));
@@ -1385,6 +1432,10 @@
       trait([ep, cd], 7.2, c('peau', f)); trait([cd, mn], 6.2, c('peau', f));
       trait([[ep[0] + 1.2, ep[1] - 1.4], [cd[0] + 1, cd[1] - 1.4]], 1.6, c('peau', f + 0.22));
       trait([[ep[0] - 1.6, ep[1] + 1.6], [cd[0] - 1.4, cd[1] + 1.6]], 1.4, c('peau', f - 0.22));
+      if (pal.manches) {
+        // La manche courte de la tunique rouge, qui dépasse sous la maille de l'épaule.
+        const m1 = mix(ep, cd, 0.5); trait([ep, m1], 8.6, c('tunique', f)); trait([mix(ep, cd, 0.42), m1], 8.8, c('tunique', f - 0.18));
+      }
       const br0 = mix(cd, mn, 0.55), br1 = mix(cd, mn, 0.8); trait([br0, br1], 6.8, c('cuir', f));
     };
     const fD = teinte(0, 1);
@@ -1413,11 +1464,19 @@
       morceaux.push({ d: ctr[2] + (face ? 3 : -3), f: () => {
         ctx.fillStyle = cc(B.bord, -0.25); ovale(ctr[0], ctr[1], rx + 1.2, ry + 1.2);
         ctx.fillStyle = cc(face ? B.c : B.dos, face ? -0.15 : 0); ovale(ctr[0], ctr[1], rx, ry);
-        if (!face) { ctx.fillStyle = cc(B.dos, -0.3); ctx.fillRect(ctr[0] - 0.8, ctr[1] - ry * 0.7, 1.6, ry * 1.4); return; }
+        const U = B.umbo || B.bord;
+        if (!face) {
+          // Le dos du bouclier : des planches de bois, deux traverses et la poignée.
+          ctx.fillStyle = cc(B.dos, -0.25); for (const dx of [-0.45, 0.45]) ctx.fillRect(ctr[0] + rx * dx - 0.4, ctr[1] - ry * 0.85, 0.8, ry * 1.7);
+          ctx.fillStyle = cc(B.dos, 0.18); for (const dy of [-0.42, 0.42]) ctx.fillRect(ctr[0] - rx * 0.9, ctr[1] + ry * dy - 1, rx * 1.8, 2);
+          ctx.fillStyle = cc(B.dos, -0.35); ctx.fillRect(ctr[0] - 0.8, ctr[1] - ry * 0.25, 1.6, ry * 0.5);
+          return;
+        }
         ctx.fillStyle = cc(B.c, 0.12); ovale(ctr[0] + rx * 0.18, ctr[1] - ry * 0.12, rx * 0.72, ry * 0.8);
-        ctx.fillStyle = cc(B.bord); ctx.fillRect(ctr[0] - 0.9, ctr[1] - ry * 0.82, 1.8, ry * 1.64);
-        ovale(ctr[0], ctr[1], Math.min(rx * 0.55, 3.2), 3.6);
-        ctx.fillStyle = cc(B.bord, 0.4); ctx.fillRect(ctr[0], ctr[1] - 2, 1.2, 1.6);
+        ctx.fillStyle = cc(U, -0.1); ctx.fillRect(ctr[0] - 0.5, ctr[1] - ry * 0.85, 1, ry * 1.7);
+        ctx.fillStyle = cc(U, -0.25); ovale(ctr[0], ctr[1], Math.min(rx * 0.55, 3.4), 3.8);
+        ctx.fillStyle = cc(U); ovale(ctr[0] + 0.4, ctr[1] - 0.4, Math.min(rx * 0.45, 2.7), 3);
+        ctx.fillStyle = cc(U, 0.45); ctx.fillRect(ctr[0] + 0.4, ctr[1] - 2, 1.2, 1.4);
       } });
     }
     // Les épaules : de grosses boules de muscle sous le col.
@@ -1426,6 +1485,7 @@
       morceaux.push({ d: e[2] * 0.6 + (sd > 0 ? 0.1 : -0.1), f: () => {
         ctx.fillStyle = c(style === 'cro' || pal.torseNu ? 'peau' : 'fourrure', f); disque(e[0], e[1], 4.8);
         ctx.fillStyle = c(style === 'cro' || pal.torseNu ? 'peau' : 'fourrure', f + 0.2); disque(e[0] + 1, e[1] - 1.2, 2.2);
+        if (pal.maille) { ctx.fillStyle = c('fourrure', f - 0.34); for (const [dx, dy] of [[-2.5, 0], [0, 1.5], [2.5, 0], [-1.2, -1.5], [1.4, 2.8], [-1.4, 2.8]]) ctx.fillRect(e[0] + dx - 0.5, e[1] + dy, 1, 0.9); }
         if (pal.peinture && (pal.col || pal.rayures)) { ctx.fillStyle = c('peinture'); ctx.fillRect(e[0] - 3.6, e[1] + 1, 7.2, 1.3); ctx.fillRect(e[0] - 3.6, e[1] + 3, 7.2, 1.1); }
         if (!pal.sansCol) { ctx.fillStyle = c(pal.col ? 'col' : 'bord', f); poly([e[0] - 5, e[1] - 3, e[0] + 5, e[1] - 3.5, e[0] + 3.2, e[1] + 0.5, e[0] - 3.2, e[1] + 1]); }
       } });
@@ -1506,10 +1566,14 @@
         }
         const cim = [];
         for (let k = 0; k <= 6; k++) cim.push(surTete(-6.5 + k * 2.1, 0, 7));
-        for (let k = 6; k >= 0; k--) cim.push(surTete(-7.5 + k * 2.4, 0, 12.5 - Math.abs(k - 3) * 0.7));
+        // Le cimier : un haut éventail de crin rouge, en mèches.
+        for (let k = 6; k >= 0; k--) cim.push(surTete(-9 + k * 2.9, 0, 16 - Math.abs(k - 3) * 0.9));
         ctx.fillStyle = c('tunique', -0.05); poly(cim.flatMap((v) => [v[0], v[1]]));
-        ctx.strokeStyle = c('tunique', -0.05); ctx.lineWidth = 2.6; const c0 = surTete(-2, 0, 7), c1 = surTete(-2.4, 0, 12.5); ligne(c0[0], c0[1], c1[0], c1[1]);
-        ctx.strokeStyle = c('tunique', 0.25); ctx.lineWidth = 1; const c2 = surTete(1, 0, 8), c3 = surTete(1, 0, 12); ligne(c2[0], c2[1], c3[0], c3[1]);
+        ctx.strokeStyle = c('tunique', -0.05); ctx.lineWidth = 2.6; const c0 = surTete(-2, 0, 7), c1 = surTete(-2.4, 0, 15.5); ligne(c0[0], c0[1], c1[0], c1[1]);
+        for (let k = 0; k <= 6; k++) {
+          const b0 = surTete(-6.2 + k * 2.05, 0, 7.6), b1 = surTete(-8.4 + k * 2.75, 0, 15.4 - Math.abs(k - 3) * 0.9);
+          ctx.strokeStyle = c('tunique', k % 2 ? -0.28 : 0.2); ctx.lineWidth = 0.9; ligne(b0[0], b0[1], b1[0], b1[1]);
+        }
       }
       // Les mèches qui encadrent le visage.
       ctx.fillStyle = c('cheveux');
