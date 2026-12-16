@@ -166,8 +166,10 @@
   const PAL_SONNEUR = { style: 'celte', sansCol: true, sandale: true, botte: '#6a4a2e', cuir: '#5a3a22', peau: '#c98e60', jambe: '#6a3a2a', braies: '#6a3a2a', carreaux: '#a8823a',
     fourrure: '#7a2e22', cape: true, bord: '#d9c27a', cheveux: '#cfc2a0', barbe: '#cfc2a0', moustache: true, arme: '#e8dcc0', pointe: '#c9a24a', peinture: null, torque: '#e0b040', boucle: '#c9a24a' };
   const PAL_SANGLIER = { corps: '#4a3a2e', clair: '#7a6450', sombre: '#2e241c', patte: '#3a2e24', groin: '#b88a74', defense: '#efe6cf' };
-  const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, rayures: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d9a680', jambe: '#d9a680', braies: '#7a3a2a',
-    fourrure: '#7a3a2a', bord: '#d9c27a', cheveux: '#c8622a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a' };
+  // Le Gésate d'après la planche de Tanguy (graphisme/references/ennemis-gaulois-2.webp) : torse nu couvert de spirales bleues,
+  // cheveux blonds chaulés en épis, longue moustache, gros torque d'or, pagne de laine rouille, longue épée.
+  const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, spirales: true, botte: '#7a4a26', cuir: '#5a3a22', peau: '#d9a680', jambe: '#d9a680', braies: '#9a4428',
+    fourrure: '#9a4428', bord: '#d9c27a', cheveux: '#e2c886', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#4a5aa8', courts: true, torque: '#e0b040', grosTorque: true, moustache: true, boucle: '#d9c27a' };
   const PAL_MOLOSSE = { corps: '#a2602f', clair: '#c98a56', patte: '#8a4e26', collier: true };
   // L'armée d'Hannibal. Le Numide : peau brune, cheveux noirs bouclés, tunique courte claire, javelots.
   // Le Numide et le Baléare d'après la planche de Tanguy (graphisme/references/ennemis-carthage-1.webp) :
@@ -197,8 +199,10 @@
     fourrure: '#4c5a2c', cape: 1.5, frange: true, broche: '#d6a640', serpe: '#d6a640', corbeau: true, cheveuxLongs: true,
     bord: '#c9a24a', cheveux: '#e8e1cf', barbe: '#e8e1cf', couronne: '#4f7a3a', arme: '#8a5a2c', pointe: '#eef0e0', boucle: '#c9a24a' };
   // L'Eubage : tunique écrue et manteau vert, crâne rasé sur le devant.
-  const PAL_EUBAGE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#6f7f52', braies: '#6f7f52',
-    fourrure: '#cfc7ad', bord: '#d9c27a', cheveux: '#9a6a3a', arme: '#4a3423', pointe: '#ece5d3', peinture: null, moustache: true, boucle: '#d9c27a', barbe: '#9a6a3a' };
+  // L'Eubage d'après la même planche : jeune, imberbe, robe de laine bise à capuchon, ceinture de cuir, une touffe de gui à la hanche,
+  // un encensoir de bronze plein de braises pendu à sa chaîne (c'est de là qu'il tire ses tisons).
+  const PAL_EUBAGE = { style: 'celte', sansCol: true, sandale: true, robe: '#a8946e', botte: '#7a4a26', cuir: '#6b4426', peau: '#d6a37c', jambe: '#a8946e', braies: '#a8946e',
+    fourrure: '#a8946e', bord: '#6b4426', cheveux: '#a8946e', capuche: true, cheveuxLongs: true, gui: true, arme: '#4a3423', pointe: '#ece5d3', peinture: null, boucle: '#c9a24a' };
   const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
   // Le Chasseur de la Dent et le lanceur, d'après la planche de Tanguy (graphisme/references/ennemis-prehistoire-1.webp) :
   // l'un torse nu sous une cape de loup gris, un crâne de loup pour masque ; l'autre en peau claire, demi-masque d'os, carquois au dos.
@@ -1650,6 +1654,14 @@
       for (const [a, b, r] of [[-2.4, 0, 0.5], [2.2, -0.6, -0.5], [-1, 2.4, 0.3], [1.4, 2.6, -0.3]]) { ctx.fillStyle = r > 0 ? '#5f8a3a' : '#7aa24a'; ctx.beginPath(); ctx.ellipse(G[0] + a, G[1] + b, 2.4, 1.1, r, 0, 6.2832); ctx.fill(); }
       ctx.fillStyle = c('pointe'); for (const [a, b] of [[-0.6, 0.6], [0.9, 1.4], [0, 3], [-1.6, 2.2], [1.8, 0]]) disque(G[0] + a, G[1] + b, 0.95);
       }
+    } else if (type === 'encensoir') {
+      // L'encensoir de bronze de l'Eubage : pendu à sa chaîne sous la main, quoi qu'il fasse, plein de braises qui rougeoient.
+      const bx = hx + 1, by = hy + 11, lu = 0.6 + Math.sin(performance.now() / 110) * 0.25;
+      ctx.strokeStyle = '#8a6a2a'; ctx.lineWidth = 0.9; ligne(hx, hy, bx - 3.5, by - 2); ligne(hx, hy, bx + 3.5, by - 2);
+      ctx.fillStyle = '#7a5a22'; ovale(bx, by + 1, 5, 3.4);
+      ctx.fillStyle = '#c9a24a'; ovale(bx, by - 0.4, 5, 2.4); ctx.fillStyle = '#e8c870'; ctx.fillRect(bx - 3.5, by + 0.2, 2, 1);
+      ctx.fillStyle = '#e2561e'; ovale(bx, by - 1.2, 3.8, 1.5);
+      ctx.fillStyle = 'rgba(255,210,106,' + lu.toFixed(2) + ')'; disque(bx - 1, by - 1.6, 1.2); disque(bx + 1.4, by - 1.3, 0.9);
     } else if (type === 'tison') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 17, hy + dy * 17);
       ctx.fillStyle = '#e2561e'; disque(hx + dx * 20, hy + dy * 20, 5.5);
@@ -1726,6 +1738,13 @@
       ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - l * 0.5 * sens, y + l * 0.4, x - l * 0.7 * sens, y + l); ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // Une spirale peinte (les tatouages du Gésate) : deux tours qui s'enroulent depuis le centre.
+  function spirale(x, y, r, sens) {
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 4, rr = r * (0.15 + 0.85 * i / 24); const px = x + Math.cos(a) * rr * sens, py = y + Math.sin(a) * rr * 0.8; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.stroke();
   }
 
   // La toison en mèches étagées, d'après les planches de l'ours et du mammouth : des rangs de mèches en écailles
@@ -1962,7 +1981,8 @@
           for (const u of [0.24, 0.76]) { const pq = surFace(q, u, 0.4); ctx.fillRect(pq[0] - 3, pq[1], 6, 1); }
           for (const v of [0.58, 0.72]) { const a0 = surFace(q, 0.32, v), a1 = surFace(q, 0.68, v); ctx.fillRect(a0[0], a0[1], a1[0] - a0[0], 0.9); }
           ctx.fillStyle = c('peau', f + 0.2); const lu = surFace(q, 0.78, 0.2); ctx.fillRect(lu[0] - 2, lu[1], 3, 1.2);
-          if (pal.peinture) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2; for (const dv of pal.col || pal.rayures ? [-0.14, 0, 0.14] : [0]) { const p0 = surFace(q, 0.08, 0.18 + dv), p1 = surFace(q, 0.92, 0.5 + dv); ligne(p0[0], p0[1], p1[0], p1[1]); } }
+          if (pal.spirales) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 1.1; for (const u of [0.27, 0.73]) { const pq = surFace(q, u, 0.28); spirale(pq[0], pq[1], 3.4, u < 0.5 ? 1 : -1); } }
+          else if (pal.peinture) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2; for (const dv of pal.col || pal.rayures ? [-0.14, 0, 0.14] : [0]) { const p0 = surFace(q, 0.08, 0.18 + dv), p1 = surFace(q, 0.92, 0.5 + dv); ligne(p0[0], p0[1], p1[0], p1[1]); } }
         } else if (pal.musclee) {
           // La cuirasse sculptée : pectoraux, ligne du ventre et abdominaux en relief, un reflet sur l'épaule.
           ctx.fillStyle = c('fourrure', f - 0.28);
@@ -1977,6 +1997,13 @@
           quad([surFace(q, 0.22, 0.14), surFace(q, 0.78, 0.14), surFace(q, 0.78, 0.5), surFace(q, 0.22, 0.5)], c('bronze', -0.2));
           quad([surFace(q, 0.3, 0.18), surFace(q, 0.74, 0.18), surFace(q, 0.74, 0.44), surFace(q, 0.3, 0.44)], c('bronze', 0.1));
         } else if (pal.peinture) { const p0 = surFace(q, 0.1, 0.1), p1 = surFace(q, 0.9, 0.55); ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2.2; ligne(p0[0], p0[1], p1[0], p1[1]); }
+        if (pal.gui) {
+          // La touffe de gui pendue à la ceinture : feuilles vert tendre, baies blanches.
+          const b = P3(TD0 + 0.6 + pench * 0.3, 4.5, 21 - bas);
+          ctx.fillStyle = '#6f8a3a'; for (const [dx, dy] of [[-2, 1], [1.6, 1.4], [0, 3]]) ovale(b[0] + dx, b[1] + dy, 1.6, 2.4);
+          ctx.fillStyle = '#9fb85a'; ovale(b[0] - 1.6, b[1] + 0.6, 0.8, 1.4);
+          ctx.fillStyle = '#f2efe2'; for (const [dx, dy] of [[-0.6, 1.2], [0.9, 0.6], [0.2, 2.2]]) disque(b[0] + dx, b[1] + dy, 0.9);
+        }
         if (pal.sacoche) {
           // La sacoche de cuir pleine de pierres, pendue à la hanche.
           const b = P3(TD0 + 0.6 + pench * 0.3, 5, 21.5 - bas);
@@ -2006,7 +2033,13 @@
           poly([q[0] - 3, q[1] - 1.5, q[0] + 3, q[1] - 1.8, q[0] + 1, q[1] + 3.8, q[0] - 1.2, q[1] + 2.4]);
         }
       } else if (style === 'rome') { ctx.fillStyle = c('tunique', -0.1); ovale(cou[0], cou[1] - 0.5, 6, 3); } // le foulard noué au cou
-      if (pal.torque) { ctx.strokeStyle = c('torque'); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(cou[0], cou[1] - 1, 5.2, 2.6, 0, 0, 6.2832); ctx.stroke(); }
+      if (pal.torque) {
+        ctx.strokeStyle = c('torque', -0.2); ctx.lineWidth = pal.grosTorque ? 3.2 : 1.8; ctx.beginPath(); ctx.ellipse(cou[0], cou[1] - 1, 5.6, 2.8, 0, 0, 6.2832); ctx.stroke();
+        if (pal.grosTorque) {
+          ctx.strokeStyle = c('torque', 0.15); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(cou[0], cou[1] - 1.6, 5.6, 2.6, 0, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+          ctx.fillStyle = c('torque'); for (const sd of [-1, 1]) { const b = P3(pench + 4.5, sd * 2.6, H1 + 1); disque(b[0], b[1], 1.9); } // les deux boules d'or sur la gorge
+        }
+      }
       if (pal.broche && vu(1, -0.6) > 0.05) {
         // La fibule d'or ronde qui ferme le manteau, gravée d'un triskèle.
         const q = P3(pench + 5.2, -6.5, H1 - 4);
@@ -2182,7 +2215,8 @@
         ctx.fillStyle = c(style === 'cro' || pal.torseNu ? 'peau' : 'fourrure', f); disque(e[0], e[1], 4.8);
         ctx.fillStyle = c(style === 'cro' || pal.torseNu ? 'peau' : 'fourrure', f + 0.2); disque(e[0] + 1, e[1] - 1.2, 2.2);
         if (pal.maille) { ctx.fillStyle = c('fourrure', f - 0.34); for (const [dx, dy] of [[-2.5, 0], [0, 1.5], [2.5, 0], [-1.2, -1.5], [1.4, 2.8], [-1.4, 2.8]]) ctx.fillRect(e[0] + dx - 0.5, e[1] + dy, 1, 0.9); }
-        if (pal.peinture && (pal.col || pal.rayures)) { ctx.fillStyle = c('peinture'); ctx.fillRect(e[0] - 3.6, e[1] + 1, 7.2, 1.3); ctx.fillRect(e[0] - 3.6, e[1] + 3, 7.2, 1.1); }
+        if (pal.spirales) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 1; spirale(e[0], e[1] + 0.5, 3, sd); }
+        else if (pal.peinture && (pal.col || pal.rayures)) { ctx.fillStyle = c('peinture'); ctx.fillRect(e[0] - 3.6, e[1] + 1, 7.2, 1.3); ctx.fillRect(e[0] - 3.6, e[1] + 3, 7.2, 1.1); }
         if (!pal.sansCol) { ctx.fillStyle = c(pal.col ? 'col' : 'bord', f); poly([e[0] - 5, e[1] - 3, e[0] + 5, e[1] - 3.5, e[0] + 3.2, e[1] + 0.5, e[0] - 3.2, e[1] + 1]); }
       } });
     }
@@ -2191,7 +2225,7 @@
     const T0 = [pench * 1.25, 55.5 - bas], tete = P3(T0[0], 0, T0[1]);
     const surTete = (a, b, h) => P3(T0[0] + a, b, T0[1] + h);
     // La crinière qui tombe dans le dos, large et dentelée.
-    if (!pal.casque) morceaux.push({ tete: true, d: -5 * gy, f: () => {
+    if (!pal.casque && !pal.courts) morceaux.push({ tete: true, d: -5 * gy, f: () => {
       const pts = [surTete(-4.5, -7, 1), surTete(-5, 7, 1)];
       for (let k = 0; k <= 6; k++) { const b = 7.5 - k * 2.5; pts.push(surTete(-6.5, b, -14 - (k % 2) * 3.5)); }
       ctx.fillStyle = c('cheveux'); poly(pts.flatMap((v) => [v[0], v[1]]));
@@ -2208,8 +2242,14 @@
       ctx.fillStyle = pal.casque ? 'rgba(0,0,0,0)' : c('cheveux');
       const pic = [];
       for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283, r = k % 2 ? 7.6 : 10.2; pic.push(bx + Math.cos(a) * r, by + Math.sin(a) * r * 0.85); }
-      poly(pic);
-      ctx.fillStyle = pal.casque ? 'rgba(0,0,0,0)' : c('cheveux', 0.22);
+      if (pal.capuche) {
+        // Le capuchon de laine : une coque ronde, plus large que la tête, qui encadre le visage ; le creux d'ombre autour de la face.
+        ctx.fillStyle = c('cheveux', -0.12); ovale(bx + gx * 0.8, by + 3, 9.4, 9.6);
+        ctx.fillStyle = c('cheveux'); ovale(bx + gx * 0.5, by + 2, 8.6, 8.8);
+        ctx.fillStyle = c('cheveux', 0.14); ovale(bx - 1, by - 4, 5, 3);
+        if (gy > -0.4) { ctx.fillStyle = c('cheveux', -0.45); ovale(hx + gx * 2.7, hy + 0.5 * gy * 2.7 + 1.2, 6.2 - Math.abs(gx) * 1.4, 7.2); }
+      } else poly(pic);
+      ctx.fillStyle = pal.casque || pal.capuche ? 'rgba(0,0,0,0)' : c('cheveux', 0.22);
       for (const [dx, dy] of [[-3, -6], [1, -7.5], [4, -5]]) poly([bx + dx, by + dy, bx + dx + 3, by + dy - 2, bx + dx + 1.5, by + dy + 1.5]);
       const face = gy > -0.4;
       if (face) {
@@ -2787,7 +2827,7 @@
       // Il lève son tison, puis le lance : ensuite il a les mains vides jusqu'à ce qu'il en rallume un.
       const lance = (e.etat === 'prep' && pp > 0.35) || e.etat === 'frappe' || e.etat === 'recup';
       if (e.etat === 'prep') { pose = pp > 0.35 ? 'frappe' : 'prep'; pp = pp > 0.35 ? 1 : pp / 0.35; }
-      dHumain(p[0], p[1], { pal: e.type === 'eubage' ? PAL_EUBAGE : PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
+      dHumain(p[0], p[1], { pal: e.type === 'eubage' ? PAL_EUBAGE : PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: e.type === 'eubage' ? 'encensoir' : lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
     } else if (e.type === 'cavalier') {
       // Le cavalier d'abord, assis : le loup, dessiné ensuite, cache ses jambes. Abattu, le loup tombe seul (le cavalier se relève à pied).
       if (e.etat !== 'mort') {
