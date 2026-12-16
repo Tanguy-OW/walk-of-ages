@@ -3131,10 +3131,29 @@
         case 'ennemi': enPixels(() => dessinerEnnemi(P, it.ref, tps), it.ref.x, it.ref.y, it.ref.z); break;
         case 'proj': {
           const pr = it.ref, m = Math.hypot(pr.vx, pr.vy) || 1, ux = pr.vx / m, uy = pr.vy / m;
-          if (pr.pierre) { const q = proj(pr.x, pr.y, pr.z); ctx.fillStyle = pr.ami ? '#ffe9b0' : '#5d564b'; disque(q[0], q[1], 3.6); ctx.fillStyle = pr.ami ? '#ffffff' : '#a39a8a'; disque(q[0] - 1, q[1] - 1, 1.6); break; }
+          // D'après la planche des effets : des traits de vitesse derrière, la pierre à facettes, le javelot lié de corde.
+          const vit = (q, l) => {
+            const t0 = proj(pr.x - ux * l, pr.y - uy * l, pr.z), sx = q[0] - t0[0], sy = q[1] - t0[1], n = Math.hypot(sx, sy) || 1;
+            ctx.lineWidth = 1;
+            for (const [d, a, k] of [[-2.2, 0.35, 0.7], [0, 0.55, 1], [2.2, 0.35, 0.8]]) { ctx.strokeStyle = 'rgba(236,226,200,' + a + ')'; ligne(q[0] - sx * k - sy / n * d, q[1] - sy * k + sx / n * d, q[0] - sx * 0.25 - sy / n * d, q[1] - sy * 0.25 + sx / n * d); }
+          };
+          if (pr.pierre) {
+            const q = proj(pr.x, pr.y, pr.z); vit(q, 0.9);
+            ctx.fillStyle = pr.ami ? '#c8a860' : '#4a443c'; poly([q[0] - 3.8, q[1] + 0.5, q[0] - 2.4, q[1] - 3, q[0] + 1.6, q[1] - 3.6, q[0] + 4, q[1] - 0.4, q[0] + 2.4, q[1] + 3, q[0] - 1.6, q[1] + 3.2]);
+            ctx.fillStyle = pr.ami ? '#ffe9b0' : '#8e877a'; poly([q[0] - 2.4, q[1] - 0.2, q[0] - 1.4, q[1] - 2.6, q[0] + 1.6, q[1] - 2.8, q[0] + 2.6, q[1] - 0.4, q[0] + 0.4, q[1] + 0.8]);
+            ctx.fillStyle = pr.ami ? '#ffffff' : '#c4beb0'; ctx.fillRect(q[0] - 0.8, q[1] - 2.4, 1.6, 1);
+            break;
+          }
           const p1 = proj(pr.x - ux * 0.7, pr.y - uy * 0.7, pr.z), p2 = proj(pr.x + ux * 0.5, pr.y + uy * 0.5, pr.z);
-          ctx.strokeStyle = pr.ami ? '#ffe9b0' : '#7b6248'; ctx.lineWidth = 2.4; ligne(p1[0], p1[1], p2[0], p2[1]);
-          ctx.fillStyle = '#ece5d3'; disque(p2[0], p2[1], 2.6);
+          vit(p1, 0.6);
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = pr.ami ? '#c8a060' : '#5e4026'; ctx.lineWidth = 2.6; ligne(p1[0], p1[1], p2[0], p2[1]);
+          ctx.strokeStyle = pr.ami ? '#ffe9b0' : '#9a6e44'; ctx.lineWidth = 1; ligne(p1[0], p1[1] - 0.6, p2[0], p2[1] - 0.6);
+          ctx.lineCap = 'butt';
+          const dxp = p2[0] - p1[0], dyp = p2[1] - p1[1], lp = Math.hypot(dxp, dyp) || 1, ex = dxp / lp, ey = dyp / lp;
+          ctx.strokeStyle = '#e2cc94'; ctx.lineWidth = 1.1; for (const u of [0.8, 0.86]) { const cx = p1[0] + dxp * u, cy = p1[1] + dyp * u; ligne(cx - ey * 2, cy + ex * 2, cx + ey * 2, cy - ex * 2); }
+          ctx.fillStyle = '#8a8478'; poly([p2[0] + ex * 6, p2[1] + ey * 6, p2[0] - ey * 2.4, p2[1] + ex * 2.4, p2[0] - ex * 1.5, p2[1] - ey * 1.5, p2[0] + ey * 2.4, p2[1] - ex * 2.4]);
+          ctx.fillStyle = '#e8e4d8'; poly([p2[0] + ex * 6, p2[1] + ey * 6, p2[0] + ey * 2.4, p2[1] - ex * 2.4, p2[0] - ex * 1, p2[1] - ey * 1]);
           break;
         }
         case 'joueur': enPixels(() => dessinerJoueur(P, tps), j.x, j.y, j.z); break;
@@ -3182,10 +3201,30 @@
     // Effets par-dessus.
     for (const f of P.effets) {
       const r = f.t / f.vie;
-      if (f.type === 'part') {
-        const p = proj(f.x, f.y, f.z);
-        ctx.globalAlpha = Math.max(0, 1 - r) * (f.doux ? 0.6 : 1);
-        ctx.fillStyle = f.c; disque(p[0], p[1], f.taille * (f.doux ? 1 + r : 1 - r * 0.5));
+      if (f.type === 'part' && f.doux) {
+        // Un petit nuage de poussière : trois boules, claires dessus, ombrées dessous ; il gonfle puis s'efface.
+        const p = proj(f.x, f.y, f.z), t = f.taille * (0.8 + r * 1.1);
+        const c = f.c === '#e4e9ec' && clarte(T.rocHaut) < 0.82 ? '#b9a27e' : f.c;
+        ctx.globalAlpha = Math.max(0, 1 - r * r) * 0.8;
+        ctx.fillStyle = nuance(c, -0.25); disque(p[0] - t * 0.5, p[1] + t * 0.25, t * 0.75); disque(p[0] + t * 0.55, p[1] + t * 0.2, t * 0.7); disque(p[0], p[1] + t * 0.1, t * 0.85);
+        ctx.fillStyle = c; disque(p[0] - t * 0.55, p[1], t * 0.6); disque(p[0] + t * 0.5, p[1] - t * 0.05, t * 0.55); disque(p[0], p[1] - t * 0.2, t * 0.72);
+        ctx.fillStyle = nuance(c, 0.25); disque(p[0] - t * 0.25, p[1] - t * 0.5, t * 0.3);
+        ctx.globalAlpha = 1;
+      } else if (f.type === 'part') {
+        // Une étincelle : une traînée fine dans le sens de sa course, le bout clair.
+        const p = proj(f.x, f.y, f.z), p0 = proj(f.x - f.vx * 0.035, f.y - f.vy * 0.035, f.z - f.vz * 0.035), w = f.taille * (1 - r * 0.6);
+        ctx.globalAlpha = Math.max(0, 1 - r);
+        ctx.lineCap = 'round'; ctx.strokeStyle = f.c; ctx.lineWidth = w * 0.8; ligne(p0[0], p0[1], p[0], p[1]);
+        ctx.strokeStyle = nuance(f.c, 0.45); ctx.lineWidth = Math.max(1, w * 0.35); ligne((p0[0] + p[0]) / 2, (p0[1] + p[1]) / 2, p[0], p[1]);
+        ctx.lineCap = 'butt';
+        ctx.globalAlpha = 1;
+      } else if (f.type === 'impact') {
+        // L'éclat du coup : une étoile à huit branches, longues et courtes, qui s'ouvre et s'éteint aussitôt.
+        const p = proj(f.x, f.y, f.z), k = Math.sin(Math.min(1, r * 1.6) * Math.PI), R0 = (f.gros ? 24 : 17) * (0.6 + r * 0.7);
+        ctx.globalAlpha = k;
+        ctx.fillStyle = f.c === '#ffffff' ? '#ffd27a' : f.c;
+        for (let i = 0; i < 8; i++) { const a = i * 0.785 + f.x * 3, l = R0 * (i % 2 ? 0.55 : 1), ca = Math.cos(a), sa = Math.sin(a) * 0.8; poly([p[0] + ca * l, p[1] + sa * l, p[0] - sa * 2.6, p[1] + ca * 2.6, p[0] + sa * 2.6, p[1] - ca * 2.6]); }
+        ctx.fillStyle = '#fff8e0'; disque(p[0], p[1], R0 * 0.28);
         ctx.globalAlpha = 1;
       } else if (f.type === 'arc' && (f.arme === 'lance' || f.arme === 'epieu' || f.arme === 'pilum')) {
         // Un coup d'estoc : une traînée droite et longue.
@@ -3212,18 +3251,34 @@
         for (let i = 0; i <= 12; i++) { const a = f.ang - f.demi + (i / 12) * f.demi * 2, p = proj(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r, 0.7); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
         ctx.stroke();
       } else if (f.type === 'eclair') {
-        // La foudre du druide : un trait brisé qui tombe du ciel, une lueur au sol.
-        const k = 1 - r, b0 = proj(f.x, f.y, 0);
-        ctx.fillStyle = 'rgba(200,235,255,' + (0.35 * k).toFixed(2) + ')'; cercleSol(f.x, f.y, 1.2 * (0.6 + r)); ctx.fill();
-        for (const [w, c] of [[7, 'rgba(150,210,255,' + (0.5 * k).toFixed(2) + ')'], [2.6, 'rgba(255,255,255,' + k.toFixed(2) + ')']]) {
-          ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
-          let px = b0[0], py = b0[1]; ctx.moveTo(px, py);
-          for (let i = 1; i <= 7; i++) { py -= 34; px = b0[0] + Math.sin(f.x * 7 + i * 2.3) * (i < 7 ? 12 : 0); ctx.lineTo(px, py); }
-          ctx.stroke();
+        // La foudre du druide : un éclair bleu, brisé et ramifié, qui tombe du ciel et gicle en étincelles au sol.
+        const k = 1 - r, b0 = proj(f.x, f.y, 0), fl = Math.floor(f.t * 30) % 2 ? 0.7 : 1; // il vacille
+        ctx.fillStyle = 'rgba(90,160,255,' + (0.3 * k).toFixed(2) + ')'; cercleSol(f.x, f.y, 1.2 * (0.6 + r)); ctx.fill();
+        const tronc = [[b0[0], b0[1]]];
+        for (let i = 1; i <= 7; i++) tronc.push([b0[0] + Math.sin(f.x * 7 + i * 2.3) * (i < 7 ? 12 : 0), b0[1] - i * 34]);
+        const branches = [tronc];
+        for (const i of [2, 4, 5]) { const [bx, by] = tronc[i], sd = Math.sin(f.y * 5 + i) > 0 ? 1 : -1; branches.push([[bx, by], [bx + sd * 12, by + 10], [bx + sd * 18, by + 24]]); }
+        for (const [w, c] of [[8, 'rgba(60,130,255,' + (0.45 * k * fl).toFixed(2) + ')'], [3.6, 'rgba(140,200,255,' + (0.9 * k * fl).toFixed(2) + ')'], [1.4, 'rgba(255,255,255,' + (k * fl).toFixed(2) + ')']]) {
+          ctx.strokeStyle = c; ctx.lineJoin = 'round';
+          branches.forEach((B, bi) => { ctx.lineWidth = bi ? w * 0.55 : w; ctx.beginPath(); B.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); });
         }
+        ctx.lineJoin = 'miter';
+        // Les éclats bleus au point d'impact.
+        ctx.strokeStyle = 'rgba(170,220,255,' + k.toFixed(2) + ')'; ctx.lineWidth = 1.4;
+        for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6) * Math.PI, l = 8 + (i % 2) * 7 + r * 8; ligne(b0[0] + Math.cos(a) * 3, b0[1] + Math.sin(a) * 1.5, b0[0] + Math.cos(a) * l, b0[1] + Math.sin(a) * l * 0.5); }
       } else if (f.type === 'onde') {
+        // L'onde de choc : un anneau lumineux qui s'élargit, des pointes de terre soulevées, puis un cercle de poussière.
+        const rr = f.r0 + (f.r1 - f.r0) * r;
         ctx.strokeStyle = 'rgba(' + f.c + ',' + (0.9 * (1 - r)).toFixed(2) + ')'; ctx.lineWidth = 5 * (1 - r) + 1;
-        cercleSol(f.x, f.y, f.r0 + (f.r1 - f.r0) * r); ctx.stroke();
+        cercleSol(f.x, f.y, rr); ctx.stroke();
+        const terre = clarte(T.rocHaut) > 0.82 ? '#dfe6ea' : '#a89070';
+        ctx.globalAlpha = Math.max(0, 1 - r);
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * 6.2832 + f.x, q = proj(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, 0);
+          if (r < 0.45) { const hh = (6 + (i % 3) * 3) * (1 - r * 2); ctx.fillStyle = terre; poly([q[0] - 2.5, q[1], q[0] + Math.cos(a) * 2, q[1] - hh, q[0] + 2.5, q[1]]); }
+          const t = 3 + r * 5 + (i % 2) * 1.5; ctx.fillStyle = nuance(terre, -0.18); disque(q[0], q[1] + 1, t); ctx.fillStyle = terre; disque(q[0] - 0.5, q[1] - t * 0.3, t * 0.7);
+        }
+        ctx.globalAlpha = 1;
       }
     }
     ctx.textAlign = 'center';

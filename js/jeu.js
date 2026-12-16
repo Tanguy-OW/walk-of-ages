@@ -73,6 +73,7 @@
 
   // ---------- Effets visuels (lus par l'affichage) ----------
   function etincelles(P, x, y, z, n, c) {
+    P.effets.push({ type: 'impact', x, y, z, t: 0, vie: 0.16, c, gros: n >= 8 }); // l'éclat en étoile au point du coup
     for (let i = 0; i < n; i++) {
       const a = R() * 6.283, v = 1.5 + R() * 3;
       P.effets.push({ type: 'part', x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 2 + R() * 3, t: 0, vie: 0.3 + R() * 0.25, c, taille: 2 + R() * 2 });
