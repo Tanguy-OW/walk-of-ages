@@ -186,9 +186,12 @@
     tunique: '#e6dcc4', fourrure: '#b8843a', bord: '#c9a24a', cheveux: '#17120f', barbe: '#17120f', arme: '#b8863a', pointe: '#d0d4d8', boucle: '#c9a24a', bronze: '#d9b04a',
     bouclier: { w: 8.5, h: 9, c: '#b8892e', bord: '#d9b04a', umbo: '#d9b04a', dos: '#6b4528' } };
   const PAL_HANNIBAL = { numide: [PAL_NUMIDE, 'sagaie'], baleare: [PAL_BALEARE, 'fronde'], ibere: [PAL_IBERE, 'falcata'], libyen: [PAL_LIBYEN, 'lance'] };
-  // Le druide : longue robe blanche, barbe et cheveux blancs, couronne de feuilles de chêne, bâton orné de gui.
-  const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#e6e0cf', botte: '#5a4630', cuir: '#6b5a3a', peau: '#d2a07c', jambe: '#e6e0cf', braies: '#e6e0cf',
-    fourrure: '#e6e0cf', bord: '#c9a24a', cheveux: '#e9e6de', barbe: '#e9e6de', couronne: '#4f7a3a', arme: '#6b4a2c', pointe: '#cfe8c0', torque: '#e0b040', boucle: '#c9a24a' };
+  // Le Druide aux corbeaux, d'après la planche de Tanguy (graphisme/references/boss-druide.webp) : robe de laine crème, grand manteau
+  // vert olive frangé, fibule d'or au triskèle, serpe d'or à la ceinture, longs cheveux blancs dans le dos, couronne de chêne,
+  // bâton noueux recourbé en crosse où pend le gui, et un corbeau sur l'épaule.
+  const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#e0d3b2', botte: '#7a4a26', cuir: '#6b4426', peau: '#d2a07c', jambe: '#e0d3b2', braies: '#e0d3b2',
+    fourrure: '#5c6a36', cape: 1.5, frange: true, broche: '#d6a640', serpe: '#d6a640', corbeau: true, cheveuxLongs: true,
+    bord: '#c9a24a', cheveux: '#e8e1cf', barbe: '#e8e1cf', couronne: '#4f7a3a', arme: '#8a5a2c', pointe: '#eef0e0', boucle: '#c9a24a' };
   // L'Eubage : tunique écrue et manteau vert, crâne rasé sur le devant.
   const PAL_EUBAGE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#6f7f52', braies: '#6f7f52',
     fourrure: '#cfc7ad', bord: '#d9c27a', cheveux: '#9a6a3a', arme: '#4a3423', pointe: '#ece5d3', peinture: null, moustache: true, boucle: '#d9c27a', barbe: '#9a6a3a' };
@@ -950,16 +953,54 @@
     const vol = mort ? Math.min(30, o.p * 40) : 0;
     ctx.translate(0, -30 + vol + (mort ? 0 : Math.sin(o.tps * 3 + o.marche) * 2));
     ctx.rotate(o.pose === 'frappe' ? 0.5 : o.pose === 'prep' ? -0.3 : mort ? 1.2 : 0);
-    const n = o.flash ? '#ffffff' : '#17161b', n2 = o.flash ? '#ffffff' : '#2c2a35';
-    ctx.fillStyle = n2; poly([-2, -2, -14, -6 - bat * 12, -20, -2 - bat * 14, -6, 3]);
-    ctx.fillStyle = n; ovale(0, 0, 9, 4.6); poly([-8, -1, -16, -4, -17, 3, -8, 2]);
-    ctx.fillStyle = n; disque(8, -3, 3.8);
-    ctx.fillStyle = o.flash ? '#ffffff' : '#7d7a72'; poly([11, -4, 17, -2.4 + plonge * 0.05, 11, -1.5]);
-    ctx.fillStyle = '#e8d27a'; ctx.fillRect(8.6, -4.6, 1.4, 1.4);
-    ctx.fillStyle = n; poly([0, -1, 8 + bat * 4, -10 - bat * 13, 14, -4 - bat * 10, 4, 3]);
-    ctx.fillStyle = n2; poly([3, 0, 9 + bat * 4, -7 - bat * 11, 11, -3 - bat * 8]);
+    // Le grand corbeau d'après la planche de Tanguy : noir à reflets bleutés, rémiges écartées en doigts au bout des ailes,
+    // queue en losange, gros bec gris, plumes hérissées sous la gorge.
+    const fl = !!o.flash, n = fl ? '#ffffff' : '#16151c', n2 = fl ? '#ffffff' : '#262535', lu = fl ? '#ffffff' : '#46506e', bec = fl ? '#ffffff' : '#55555c';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // Une aile : du bord d'attaque à la pointe, cinq rémiges écartées en doigts, puis le bord de fuite festonné.
+    const aile = (R, T, W, col, reflet) => {
+      const wx = T[0] - R[0], wy = T[1] - R[1], L = Math.hypot(wx, wy) || 1, ux = wx / L, uy = wy / L;
+      let px = -uy, py = ux; if (px > 0) { px = -px; py = -py; }
+      const at = (a, b) => [R[0] + ux * a + px * b, R[1] + uy * a + py * b];
+      const pts = [at(0, -1.2), at(L * 0.5, -2), at(L * 0.86, -1.2)];
+      for (let k = 0; k < 5; k++) { pts.push(at(L - k * 1.1, k * 1.5)); pts.push(at(L - k * 1.1 - 2.4, k * 1.5 + 0.7)); }
+      for (let m = 0; m <= 4; m++) pts.push(at(L * 0.62 - m * L * 0.15, W - (m % 2) * 1.1));
+      pts.push(at(0, W * 0.75));
+      ctx.fillStyle = col; poly(pts.flat());
+      if (fl) return;
+      // Les couvertures, plus claires, et le reflet bleuté sur le dessus.
+      ctx.fillStyle = reflet; poly([...at(0, -1), ...at(L * 0.48, -1.6), ...at(L * 0.44, W * 0.5), ...at(0, W * 0.55)]);
+      ctx.strokeStyle = n; ctx.lineWidth = 0.6;
+      for (let k = 0; k < 5; k++) { const a = at(L - k * 1.1 - 0.4, k * 1.5 + 0.2), b = at(L * 0.55 - k * 0.6, k * 0.9 + 1.4); ligne(a[0], a[1], b[0], b[1]); }
+      for (let m = 0; m < 4; m++) { const a = at(L * 0.45 - m * L * 0.12, W * 0.5), b = at(L * 0.5 - m * L * 0.12, W - 0.8); ligne(a[0], a[1], b[0], b[1]); }
+    };
+    // L'aile du fond, plus sombre.
+    aile([-1, -1.5], [-8 - bat * 2, -10 - bat * 13], 6, n2, n);
+    // La queue en losange, les plumes en éventail.
+    ctx.fillStyle = n; poly([-7, -2.2, -14, -4.2, -18.5, -0.4, -14, 3.6, -7, 2.2]);
+    if (!fl) { ctx.strokeStyle = n2; ctx.lineWidth = 0.6; for (const y of [-2.4, -0.4, 1.6]) ligne(-8, y * 0.6, -17, y); }
+    // Le corps fuselé, le ventre plus sombre, le reflet sur le dos.
+    ctx.fillStyle = n; ovale(0, 0, 9.5, 4.4);
+    if (!fl) { ctx.fillStyle = lu; ovale(-0.5, -2.6, 6, 1.2); ctx.fillStyle = '#0e0d12'; ovale(1, 2.4, 6.5, 1.6); }
+    // Les pattes : repliées en vol, serres en avant quand il pique.
+    ctx.strokeStyle = fl ? '#ffffff' : '#2a2a30'; ctx.lineWidth = 0.9;
+    if (o.pose === 'frappe') { ligne(1, 3, 6, 7.5); ligne(3, 3, 8, 6.5); for (const [x, y] of [[6, 7.5], [8, 6.5]]) { ligne(x, y, x + 1.6, y + 0.6); ligne(x, y, x + 0.6, y + 1.6); } }
+    else { ligne(-1, 3.4, -4.5, 4.6); ligne(0.5, 3.4, -3, 5); }
+    // La tête, la gorge hérissée, le gros bec gris, l'œil.
+    ctx.fillStyle = n; disque(8.4, -2.6, 3.7);
+    poly([6.5, 0.4, 9, 3.4, 9.6, 0.8, 11, 2.6, 11.2, 0]); // les plumes de la gorge
+    ctx.fillStyle = bec; poly([10.6, -4.8, 13.6, -4.4, 17.6, -2.2 + plonge * 0.05, 11, -0.9]);
+    if (!fl) {
+      ctx.fillStyle = '#2e2e34'; poly([11, -1.9, 17.2, -2 + plonge * 0.05, 11, -0.9]); // la mandibule
+      ctx.fillStyle = '#8a8a92'; ctx.fillRect(11.4, -4.4, 2.2, 0.7); // le reflet du bec
+      ctx.fillStyle = lu; ovale(7.6, -4.6, 2.4, 0.9);
+      ctx.fillStyle = '#0a0a0c'; disque(9.4, -3.4, 0.95); ctx.fillStyle = '#d8dce6'; ctx.fillRect(9.4, -3.9, 0.7, 0.7);
+    }
+    // L'aile de devant.
+    aile([1.5, -1], [6 + bat * 3, -11 - bat * 13], 6.5, n, lu);
     ctx.restore();
   }
+
   // L'aigle de la légion : une hampe, l'aigle d'or aux ailes levées sur sa couronne.
   function dAigle(x, y, tps) {
     ctx.strokeStyle = '#5a3d26'; ctx.lineWidth = 3.4; ligne(x, y + 2, x, y - 58);
@@ -1244,11 +1285,30 @@
       forme([[3, -1.3], [10, -1.8], [16, -1], [21.5, 1.6], [19, 4], [14, 4.4], [8, 2.6], [3, 1.3]]);
       ctx.fillStyle = c('pointe', 0.25); forme([[4, -1], [10, -1.4], [16, -0.6], [20, 1.4], [15, 1.2], [9, 0.2]]);
     } else if (type === 'baton') {
-      // Le bâton du druide : long, noueux, une boule de gui qui luit au bout.
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.2; ligne(hx - dx * 22, hy - dy * 22, hx + dx * 26, hy + dy * 26);
-      ctx.fillStyle = c('arme', -0.2); disque(hx + dx * 8, hy + dy * 8, 2.3); disque(hx - dx * 10, hy - dy * 10, 2.1);
-      ctx.fillStyle = '#4f7a3a'; disque(hx + dx * 29, hy + dy * 29, 4.6);
-      ctx.fillStyle = c('pointe'); for (const [a, b] of [[-2, -1], [1.6, 0.8], [0, 2.2], [-0.6, -3]]) disque(hx + dx * 29 + a, hy + dy * 29 + b, 1.3);
+      // Le bâton du druide : long, tordu et noueux, recourbé en crosse au sommet ; une touffe de gui aux baies blanches pend sous la crosse.
+      // Le bâton se tient crosse en haut : si l'arme pointe vers le sol, on le retourne dans la main.
+      // Au repos (bâton pointé vers le sol), il le plante presque droit, comme un appui.
+      const repos = dy > 0.2, rn = Math.hypot(dx * 0.25, 1), vx = repos ? -dx * 0.25 / rn : dx, vy = repos ? -1 / rn : dy;
+      { const dx = vx, dy = vy;
+      const px = -dy, py = dx, ond = (u) => Math.sin(u * 0.45) * 0.9;
+      const pts = []; for (let u = -22; u <= 26; u += 4) pts.push([hx + dx * u + px * ond(u), hy + dy * u + py * ond(u)]);
+      const tracer = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = c('arme', -0.25); ctx.lineWidth = 3.4; tracer();
+      ctx.strokeStyle = c('arme'); ctx.lineWidth = 2.2; tracer();
+      ctx.strokeStyle = c('arme', 0.25); ctx.lineWidth = 0.8; ligne(hx - dx * 20 + px * 0.6, hy - dy * 20 + py * 0.6, hx + dx * 20 + px * 0.6, hy + dy * 20 + py * 0.6);
+      ctx.fillStyle = c('arme', -0.3); for (const u of [-12, 4, 16]) disque(hx + dx * u + px * (ond(u) - 1.2), hy + dy * u + py * (ond(u) - 1.2), 1.4); // les nœuds
+      // La crosse : le bois s'enroule vers l'avant.
+      const T = [hx + dx * 26 + px * ond(26), hy + dy * 26 + py * ond(26)], sg = 1;
+      ctx.strokeStyle = c('arme', -0.25); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(T[0], T[1]); ctx.bezierCurveTo(T[0] + dx * 6, T[1] + dy * 6, T[0] + dx * 6 + px * 6 * sg, T[1] + dy * 6 + py * 6 * sg, T[0] + dx * 1 + px * 5 * sg, T[1] + dy * 1 + py * 5 * sg); ctx.stroke();
+      ctx.strokeStyle = c('arme', 0.05); ctx.lineWidth = 1.8; ctx.stroke();
+      // Le gui qui pend de la crosse : des feuilles vert tendre et des baies blanches.
+      const G = [T[0] + px * 5 * sg - dx * 1, T[1] + py * 5 * sg - dy * 1 + 4];
+      ctx.strokeStyle = '#6b5a2c'; ctx.lineWidth = 0.7; ligne(T[0] + px * 4.6 * sg + dx, T[1] + py * 4.6 * sg + dy, G[0], G[1] - 2);
+      for (const [a, b, r] of [[-2.4, 0, 0.5], [2.2, -0.6, -0.5], [-1, 2.4, 0.3], [1.4, 2.6, -0.3]]) { ctx.fillStyle = r > 0 ? '#5f8a3a' : '#7aa24a'; ctx.beginPath(); ctx.ellipse(G[0] + a, G[1] + b, 2.4, 1.1, r, 0, 6.2832); ctx.fill(); }
+      ctx.fillStyle = c('pointe'); for (const [a, b] of [[-0.6, 0.6], [0.9, 1.4], [0, 3], [-1.6, 2.2], [1.8, 0]]) disque(G[0] + a, G[1] + b, 0.95);
+      }
     } else if (type === 'tison') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 17, hy + dy * 17);
       ctx.fillStyle = '#e2561e'; disque(hx + dx * 20, hy + dy * 20, 5.5);
@@ -1571,6 +1631,21 @@
         }
       } else if (style === 'rome') { ctx.fillStyle = c('tunique', -0.1); ovale(cou[0], cou[1] - 0.5, 6, 3); } // le foulard noué au cou
       if (pal.torque) { ctx.strokeStyle = c('torque'); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.ellipse(cou[0], cou[1] - 1, 5.2, 2.6, 0, 0, 6.2832); ctx.stroke(); }
+      if (pal.broche && vu(1, -0.6) > 0.05) {
+        // La fibule d'or ronde qui ferme le manteau, gravée d'un triskèle.
+        const q = P3(pench + 5.2, -6.5, H1 - 4);
+        ctx.fillStyle = c('broche', -0.3); disque(q[0], q[1] + 0.4, 2.7); ctx.fillStyle = c('broche'); disque(q[0], q[1], 2.4);
+        ctx.strokeStyle = c('broche', -0.45); ctx.lineWidth = 0.7;
+        for (let k = 0; k < 3; k++) { const a = k * 2.094; ctx.beginPath(); ctx.arc(q[0] + Math.cos(a) * 0.9, q[1] + Math.sin(a) * 0.9, 0.9, a, a + 3.6); ctx.stroke(); }
+        ctx.fillStyle = c('broche', 0.4); ctx.fillRect(q[0] - 1.4, q[1] - 1.6, 1, 0.8);
+      }
+      if (pal.serpe && vu(1, 0.5) > -0.1) {
+        // La serpe d'or pendue à la ceinture, en croissant.
+        const q = P3(pench * 0.3 + 5.4, 6, 24 - bas);
+        ctx.strokeStyle = c('cuir', -0.15); ctx.lineWidth = 1.4; ligne(q[0], q[1] - 3.5, q[0], q[1] + 1.5); // le manche
+        ctx.strokeStyle = c('serpe'); ctx.lineWidth = 1.7; ctx.beginPath(); ctx.arc(q[0] + 2.6, q[1] + 1.5, 3.4, 1.9, 4.4); ctx.stroke();
+        ctx.strokeStyle = c('serpe', 0.4); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(q[0] + 2.6, q[1] + 1.5, 2.6, 2.2, 3.8); ctx.stroke();
+      }
       if (pal.collier && vu(1, 0) > 0) {
         // Le collier de dents.
         ctx.fillStyle = c('collier');
@@ -1582,7 +1657,7 @@
     // De dos, elle passe devant le torse ; sinon, derrière tout le corps, jambes comprises.
     const dosVu = vu(-1, 0) > 0.15;
     if (pal.cape) morceaux.push({ d: dosVu ? 0.4 : -101, f: () => {
-      const f = teinte(-1, 0), ond = marche ? Math.sin(ph * 2) * 0.8 : 0, H = 46 - bas, L = pal.cape === 'large' ? 1.25 : 1;
+      const f = teinte(-1, 0), ond = marche ? Math.sin(ph * 2) * 0.8 : 0, H = 46 - bas, L = typeof pal.cape === 'number' ? pal.cape : pal.cape === 'large' ? 1.25 : 1;
       const pts = [P3(pench - 5, -11.5 * L, H + 1), P3(pench - 6.6, 0, H + 2), P3(pench - 5, 11.5 * L, H + 1)];
       for (let k = 8; k >= 0; k--) { const b = (-12.5 + k * (25 / 8)) * L, h = (k % 2 ? 15 : 12) - bas + (k % 2 ? 0 : ond); pts.push(P3(pench * 0.3 - 9, b, h)); }
       ctx.fillStyle = c('fourrure', f - 0.08); poly(pts.flatMap((q) => [q[0], q[1]]));
@@ -1590,7 +1665,38 @@
       for (let k = 0; k < 7; k++) { const b = (-10 + k * 3.3) * L, q0 = P3(pench - 6, b, H - 3 - (k % 2) * 4), q1 = P3(pench * 0.4 - 8, b + 0.8, H - 13 - (k % 3) * 3); ligne(q0[0], q0[1], q1[0], q1[1]); }
       ctx.strokeStyle = c('fourrure', f - 0.3);
       for (let k = 0; k < 6; k++) { const b = (-8.5 + k * 3.4) * L, q0 = P3(pench - 7, b, H - 10 - (k % 2) * 3), q1 = P3(pench * 0.3 - 8.6, b - 0.6, 17 - bas + (k % 2) * 3); ligne(q0[0], q0[1], q1[0], q1[1]); }
+      if (pal.frange) {
+        // La frange de laine au bas du manteau.
+        ctx.strokeStyle = c('fourrure', f - 0.2); ctx.lineWidth = 0.9;
+        for (let k = 0; k <= 16; k++) { const b = (-12.5 + k * (25 / 16)) * L, h = (Math.floor(k / 2) % 2 ? 15 : 12) - bas + 0.5, q0 = P3(pench * 0.3 - 9, b, h), q1 = P3(pench * 0.3 - 9, b, h - 2.6); ligne(q0[0], q0[1], q1[0], q1[1]); }
+      }
     } });
+    if (pal.cheveuxLongs) morceaux.push({ d: dosVu ? 0.6 : -100.5, f: () => {
+      // Les longs cheveux blancs, ondulés, qui tombent dans le dos.
+      const pts = [P3(pench - 5, -6.5, 57 - bas), P3(pench - 5, 6.5, 57 - bas)];
+      for (let k = 6; k >= 0; k--) pts.push(P3(pench - 7.5, -7.5 + k * 2.5, 33 - bas + (k % 2) * 3));
+      ctx.fillStyle = c('cheveux', -0.08); poly(pts.flatMap((q) => [q[0], q[1]]));
+      ctx.lineWidth = 0.9;
+      for (let k = 0; k < 6; k++) {
+        const b = -6 + k * 2.4, q0 = P3(pench - 5.6, b, 55 - bas), q1 = P3(pench - 7, b + Math.sin(k * 2) * 1.2, 46 - bas), q2 = P3(pench - 7.4, b, 36 - bas + (k % 2) * 3);
+        ctx.strokeStyle = c('cheveux', k % 2 ? -0.28 : 0.12); ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.quadraticCurveTo(q1[0], q1[1], q2[0], q2[1]); ctx.stroke();
+      }
+    } });
+    if (pal.corbeau && o.pose !== 'mort') {
+      // Le corbeau perché sur l'épaule, tourné dans le même sens que son maître.
+      const q = P3(pench - 0.5, 10, 47.5 - bas), qa = P3(pench + 4, 10, 47.5 - bas);
+      morceaux.push({ d: q[2] * 0.6 + 0.3, f: () => {
+        const sx = qa[0] - q[0] < -0.5 ? -1 : 1, x = q[0], y = q[1], n = o.flash ? '#ffffff' : '#1c1b24', n2 = o.flash ? '#ffffff' : '#3c3d52';
+        const bat = Math.sin((o.tps || 0) * 2.3) > 0.93 ? 1.4 : 0; // de temps en temps, il gonfle les ailes
+        ctx.fillStyle = n; poly([x - sx * 3, y - 2, x - sx * 7.5, y + 1.2, x - sx * 6.6, y + 2.2, x - sx * 2, y + 0.4]); // la queue
+        ovale(x, y - 2.6, 4 + bat * 0.5, 2.6 + bat * 0.4);
+        ctx.fillStyle = n2; poly([x - sx * 3, y - 3.6 - bat, x + sx * 1.6, y - 3.8 - bat, x + sx * 0.4, y - 1.4, x - sx * 4.4, y - 1]); // l'aile
+        ctx.fillStyle = n; disque(x + sx * 3, y - 5.4, 2);
+        ctx.fillStyle = o.flash ? '#ffffff' : '#4a4a52'; poly([x + sx * 4.4, y - 6.2, x + sx * 7.6, y - 4.9, x + sx * 4.4, y - 4.4]); // le bec
+        ctx.fillStyle = o.flash ? '#ffffff' : '#c8ccd4'; ctx.fillRect(x + sx * 3.4 - 0.5, y - 6.2, 1, 1);
+        ctx.strokeStyle = n; ctx.lineWidth = 0.8; ligne(x - 0.6, y - 0.6, x - 0.6, y + 1); ligne(x + 0.8, y - 0.6, x + 0.8, y + 1); // les pattes
+      } });
+    }
     if (pal.javelots) morceaux.push({ d: dosVu ? 0.4 : -101, f: () => {
       // Le faisceau de javelots de réserve, porté droit contre l'épaule.
       for (const db of [-1.4, 0, 1.4]) {
