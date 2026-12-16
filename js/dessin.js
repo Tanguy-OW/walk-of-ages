@@ -3137,6 +3137,78 @@
     ctx.restore();
   }
 
+  // Le corbeau en volume : le corps fuselé, la queue en losange, la tête au gros bec et les deux ailes sont placés en 3D,
+  // tournés selon le regard. Les ailes battent vraiment de haut en bas, les rémiges écartées en doigts au bout.
+  function dCorbeauVolume(sx, sy, o) {
+    const { P3, prof } = bete3D(o), fl = !!o.flash;
+    const n = fl ? '#ffffff' : '#16151c', n2 = fl ? '#ffffff' : '#262535', lu = fl ? '#ffffff' : '#46506e', bec = fl ? '#ffffff' : '#55555c';
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(1.45, 1.45);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    const mort = o.pose === 'mort', bat = mort ? 0.2 : Math.sin(o.tps * (o.pose === 'frappe' ? 30 : 16) + o.marche);
+    const vol = mort ? Math.min(30, o.p * 40) : 0;
+    ctx.translate(0, vol + (mort ? 0 : Math.sin(o.tps * 3 + o.marche) * 2));
+    // Le tangage : il pique bec en avant pour frapper, se cabre pour prendre son élan, tombe en vrille quand il meurt.
+    const tg = o.pose === 'frappe' ? 0.5 : o.pose === 'prep' ? -0.3 : mort ? 1.1 : 0;
+    const Q = (a, b, h) => P3(a, b, 30 + h - a * tg);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const M = [];
+    // Une aile : la forme dessinée à plat (s : le long de l'envergure, c : vers l'arrière), puis levée de l'angle du battement.
+    for (const sd of [-1, 1]) {
+      const ang = (sd > 0 ? 1 : 1) * (0.25 + bat * 0.85), L = 15.5, W = 6.5;
+      const A = (s0, c) => Q(1 - c, sd * (1.6 + s0 * Math.cos(ang)), s0 * Math.sin(ang));
+      M.push({ d: prof(-1, sd * 7) + 0.1, f: () => {
+        const pts = [A(0, -1.2), A(L * 0.5, -2), A(L * 0.86, -1.2)];
+        for (let k = 0; k < 5; k++) { pts.push(A(L - k * 1.1, k * 1.5)); pts.push(A(L - k * 1.1 - 2.4, k * 1.5 + 0.7)); }
+        for (let m = 0; m <= 4; m++) pts.push(A(L * 0.62 - m * L * 0.15, W - (m % 2) * 1.1));
+        pts.push(A(0, W * 0.75));
+        const devant = prof(0, sd) > 0;
+        ctx.fillStyle = devant ? n : n2; poly(pts.flat());
+        if (fl) return;
+        // Les couvertures bleutées sur le dessus de l'aile, et les traits des rémiges.
+        const dessus = Math.sin(ang) * 1 + 0.2 > 0;
+        ctx.fillStyle = devant && dessus ? lu : n; poly([...A(0, -1), ...A(L * 0.48, -1.6), ...A(L * 0.44, W * 0.5), ...A(0, W * 0.55)]);
+        ctx.strokeStyle = devant ? n2 : n; ctx.lineWidth = 0.6;
+        for (let k = 0; k < 5; k++) { const a = A(L - k * 1.1 - 0.4, k * 1.5 + 0.2), b = A(L * 0.55 - k * 0.6, k * 0.9 + 1.4); ligne(a[0], a[1], b[0], b[1]); }
+      } });
+    }
+    // La queue en losange, en éventail.
+    M.push({ d: prof(-12, 0), f: () => {
+      ctx.fillStyle = n; poly([...Q(-7, -2, 0), ...Q(-14, -4, 0.4), ...Q(-18.5, 0, 0), ...Q(-14, 4, 0.4), ...Q(-7, 2, 0)]);
+      if (!fl) { ctx.strokeStyle = n2; ctx.lineWidth = 0.6; for (const b of [-2.4, 0, 2.4]) { const a = Q(-8, b * 0.4, 0.2), c = Q(-17, b, 0.2); ligne(a[0], a[1], c[0], c[1]); } }
+    } });
+    // Le corps fuselé : une suite de boules, le reflet bleuté sur le dos, le ventre plus sombre ; les pattes repliées ou les serres en avant.
+    M.push({ d: 0, f: () => {
+      const E = [[-5, 3.4], [-1.5, 4.2], [2.5, 4.4], [5.5, 3.8]].map(([a, r]) => { const q = Q(a, 0, 0); return [q[0], q[1], r * (0.55 + 0.45 * Math.hypot(o.gx, 0.5 * o.gy) + 0.25 * Math.abs(o.gy)), r]; });
+      masse(E, n, { plat: fl, poil: 0, reflet: false });
+      if (!fl) { ctx.strokeStyle = lu; ctx.lineWidth = 1.6; const a = Q(-4, 0, 3.2), b = Q(3, 0, 3.6); ligne(a[0], a[1], b[0], b[1]); }
+      ctx.strokeStyle = fl ? '#ffffff' : '#2a2a30'; ctx.lineWidth = 0.9;
+      for (const sd of [-1, 1]) {
+        const h0 = Q(0.5, sd * 1.2, -3.4);
+        if (o.pose === 'frappe') { const h1 = Q(6, sd * 1.6, -7.5); ligne(h0[0], h0[1], h1[0], h1[1]); const g1 = Q(7.6, sd * 1.6, -8), g2 = Q(6.6, sd * 2.6, -8.6); ligne(h1[0], h1[1], g1[0], g1[1]); ligne(h1[0], h1[1], g2[0], g2[1]); }
+        else { const h1 = Q(-4, sd * 1.4, -4.8); ligne(h0[0], h0[1], h1[0], h1[1]); }
+      }
+    } });
+    // La tête, la gorge hérissée, le gros bec gris, les yeux.
+    M.push({ d: prof(9, 0) + 0.2, f: () => {
+      const avant = prof(1, 0) > -0.2;
+      const lebec = () => {
+        const b0 = Q(10.5, 0, 3), b1 = Q(17.5, 0, 1 - (o.pose === 'frappe' ? 0.6 : 0));
+        ctx.strokeStyle = bec; ctx.lineWidth = 3; ligne(b0[0], b0[1], (b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2);
+        ctx.lineWidth = 1.6; ligne((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, b1[0], b1[1]);
+        if (!fl) { const r = Q(12, 0, 4); ctx.fillStyle = '#8a8a92'; ctx.fillRect(r[0] - 1, r[1] - 0.4, 2, 0.7); }
+      };
+      if (!avant) lebec();
+      const t = Q(8.4, 0, 2.6); ctx.fillStyle = n; disque(t[0], t[1], 3.7);
+      const g = Q(9, 0, -0.6); ctx.fillStyle = n; poly([g[0] - 2.2, g[1] - 1.5, g[0] - 1, g[1] + 2.4, g[0], g[1] + 0.6, g[0] + 1, g[1] + 2.2, g[0] + 2.2, g[1] - 1.5]); // les plumes de la gorge
+      if (!fl) { const r = Q(7.6, 0, 4.6); ctx.fillStyle = lu; ovale(r[0], r[1], 2, 0.8); }
+      if (avant) lebec();
+      if (!fl) for (const sd of [-1, 1]) { if (prof(0.5, sd * 0.86) < 0.05) continue; const e = Q(9.6, sd * 2.2, 3.4); ctx.fillStyle = '#0a0a0c'; disque(e[0], e[1], 0.95); ctx.fillStyle = '#d8dce6'; ctx.fillRect(e[0], e[1] - 0.5, 0.7, 0.7); }
+    } });
+    M.sort((u, v) => u.d - v.d);
+    for (const m of M) m.f();
+    ctx.restore();
+  }
+
   const orient = (fx, fy, e) => {
     const dsx = fx + fy, dsy = (fy - fx) * 0.5;
     if (dsx < -0.08) e._m = true; else if (dsx > 0.08) e._m = false;
@@ -3238,7 +3310,7 @@
       if (lueurBaton) { ctx.fillStyle = 'rgba(190,230,255,' + (0.25 + Math.sin(tps * 25) * 0.15).toFixed(2) + ')'; disque(p[0], p[1] - 140, 21); }
       dHumain(p[0], p[1], { pal: PAL_DRUIDE, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'baton', blesse: false, bouge: e._bouge, flash, s: 1.4, alpha, tps });
     } else if (e.type === 'corbeau') {
-      dCorbeau(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose, p: pp, flash, alpha, tps });
+      dCorbeauVolume(p[0], p[1], { ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, flash, alpha, tps });
     } else if (ia === 'braise') {
       // Il lève son tison, puis le lance : ensuite il a les mains vides jusqu'à ce qu'il en rallume un.
       const lance = (e.etat === 'prep' && pp > 0.35) || e.etat === 'frappe' || e.etat === 'recup';
