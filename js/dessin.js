@@ -2565,6 +2565,121 @@
     ctx.restore();
   }
 
+  // L'ours en volume, sur le modèle de la marionnette des humains : chaque morceau (croupe, ventre, bosse, tête, pattes)
+  // a une place en 3D (a : vers l'avant, b : sur le côté, h : hauteur), tournée selon le regard (gx, gy) puis projetée.
+  // Les morceaux se dessinent du plus loin au plus proche : il tourne vraiment, de profil, de face, de dos, de trois quarts.
+  // La silhouette de profil reste celle de l'ancien ours (croupe, gros ventre, bosse des épaules, tête basse).
+  function dOursVolume(sx, sy, o) {
+    const plat = !!o.flash;
+    const c = (k, f) => (plat ? '#ffffff' : f ? nuance(PAL_OURS[k], f) : PAL_OURS[k]);
+    const gx = o.gx, gy = o.gy, Rx = -gy, Ry = gx;
+    const P3 = (a, b, h) => [a * gx + b * Rx, 0.5 * (a * gy + b * Ry) - h];
+    const prof = (a, b) => a * gy + b * Ry; // plus c'est grand, plus c'est près de nous
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(1.18, 1.18);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    if (o.pose === 'mort') ctx.rotate((gx >= 0 ? -1 : 1) * 1.35 * Math.min(1, o.p * 1.6));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const pas = o.pose === 'marche' || o.pose === 'charge' ? Math.sin(pasNet(o.marche * (o.pose === 'charge' ? 3.4 : 2.6))) : 0;
+    const morceaux = [];
+    const boule = (a, b, h, r) => { const q = P3(a, b, h); return [q[0], q[1], r, r * 0.93]; };
+    // Une patte : la cuisse épaisse, l'avant-bras plus fin, le pied large, trois griffes claires au bout tournées vers l'avant.
+    const patte = (a0, b, h0, a1, h1, f) => {
+      const ma = (a0 + a1) / 2, mh = (h0 + h1) / 2;
+      const E = [boule(a0 + (a1 - a0) * 0.2, b, h0 - (h0 - h1) * 0.25, 8.4), boule(ma + (a1 - ma) * 0.4, b, mh - (mh - h1) * 0.3, 6.6), boule(a1, b, h1 + 4, 6.2)];
+      masse(E, c('patte', f), { plat, poil: 10, graine: Math.round(a0 * 7 + b), reflet: false });
+      if (!plat) meches(E.slice(0, 1), c('patte', f), { pas: 5, haut: 0.1, graine: Math.round(a0 + b) });
+      const pied = P3(a1 + 1.5, b, h1);
+      ctx.fillStyle = c('patte', f - 0.12); ovale(pied[0], pied[1] - 1.6, 6.6, 3);
+      for (let i = -1; i <= 1; i++) {
+        const g0 = P3(a1 + 4, b + i * 2.6, h1 + 0.6), g1 = P3(a1 + 8.5, b + i * 3, h1);
+        ctx.fillStyle = c('griffe'); poly([g0[0] - 1.1, g0[1] - 1.2, g0[0] + 1.1, g0[1] - 1.2, g1[0], g1[1]]);
+        if (!plat) { ctx.fillStyle = '#cdbfa6'; disque(g1[0], g1[1] - 0.4, 0.8); }
+      }
+    };
+    // Une patte avant dressée, griffes en l'air.
+    const bras = (a0, b, h0, a1, b1, h1, f) => {
+      const q1 = P3(a1, b1, h1), mi = (u, r) => boule(a0 + (a1 - a0) * u, b + (b1 - b) * u, h0 + (h1 - h0) * u, r);
+      // Le bras en volume : une suite de boules de fourrure qui s'amincit vers la patte.
+      masse([mi(0, 9), mi(0.3, 8), mi(0.55, 7), mi(0.8, 6.2)], c('patte', f), { plat, poil: 12, graine: Math.round(a0 * 3 + b), reflet: false });
+      ctx.fillStyle = c('patte', f - 0.05); ovale(q1[0], q1[1], 5.8, 5);
+      for (let i = -1; i <= 1; i++) {
+        ctx.fillStyle = c('griffe'); poly([q1[0] + i * 3 - 1.2, q1[1] - 3, q1[0] + i * 3.6 + 0.8, q1[1] - 11, q1[0] + i * 3 + 1.4, q1[1] - 3]);
+        if (!plat) { ctx.fillStyle = '#cdbfa6'; poly([q1[0] + i * 3.4 + 0.2, q1[1] - 7, q1[0] + i * 3.6 + 0.8, q1[1] - 11, q1[0] + i * 3.4 + 1, q1[1] - 7]); }
+      }
+    };
+    // La tête : crâne large, oreilles rondes, museau clair qui s'avance, truffe, yeux et cicatrices sur la face tournée vers nous.
+    const tete = (ta, th, gueule) => {
+      for (const sd of [-1, 1]) {
+        const q = P3(ta - 3, sd * 7, th + 10);
+        masse([[q[0], q[1], 4.4, 4.2]], c('corps', prof(0, sd) < 0 ? -0.14 : 0), { plat, poil: 0 });
+        if (!plat) { ctx.fillStyle = c('sombre'); disque(q[0], q[1] + 0.6, 2); }
+      }
+      const crane = boule(ta, 0, th, 12);
+      masse([crane, boule(ta - 4, 0, th + 3, 10)], c('corps'), { plat, poil: 24, graine: 3 });
+      const nez = [ta + 10, th - 3];
+      masse([boule(nez[0], 0, nez[1], 6.8)], c('museau'), { plat, poil: 4, graine: 5, reflet: false });
+      if (plat) return;
+      const vers = gy > -0.55; // on voit la face
+      if (vers || Math.abs(gx) > 0.5) { const t = P3(ta + 16, 0, th - 2.5); ctx.fillStyle = c('sombre'); ovale(t[0], t[1], 3, 2.2); ctx.fillStyle = '#5a4436'; ctx.fillRect(t[0] - 1, t[1] - 1.2, 1.2, 0.8); }
+      for (const sd of [-1, 1]) {
+        if (prof(0.6, sd * 0.8) < 0.05) continue; // l'œil caché derrière le crâne
+        const e = P3(ta + 7, sd * 5, th + 3.5);
+        ctx.fillStyle = c('corps', -0.38); poly([e[0] - 3.5, e[1] - 2.8, e[0] + 3.5, e[1] - 2.4, e[0] + 2.5, e[1] - 1]); // l'arcade
+        ctx.fillStyle = c('sombre'); disque(e[0], e[1], 1.6);
+        ctx.fillStyle = '#e8a63a'; ctx.fillRect(e[0] + 0.2, e[1] - 0.8, 1, 1);
+        if (sd > 0) { ctx.strokeStyle = c('cicatrice', -0.2); ctx.lineWidth = 0.8; ligne(e[0] - 3, e[1] - 4.5, e[0] + 2.5, e[1] + 2.5); ligne(e[0] - 0.5, e[1] - 5, e[0] + 4, e[1] + 1); } // les griffures sur l'œil droit
+      }
+      if (vers) {
+        const m = P3(ta + 12, 0, th - 8);
+        if (gueule) {
+          ctx.fillStyle = '#5c1712'; ovale(m[0], m[1], 6, 4.5);
+          ctx.fillStyle = '#a8443a'; ovale(m[0], m[1] + 1, 3, 1.6);
+          ctx.fillStyle = '#f4efe2'; for (const dx of [-3.5, 3.5]) { poly([m[0] + dx - 1, m[1] - 4, m[0] + dx, m[1] - 0.5, m[0] + dx + 1, m[1] - 4]); poly([m[0] + dx - 1, m[1] + 4, m[0] + dx, m[1] + 1, m[0] + dx + 1, m[1] + 4]); }
+        } else { ctx.fillStyle = '#f4efe2'; for (const sd of [-1, 1]) { const k = P3(ta + 13, sd * 3, th - 6); poly([k[0] - 1, k[1], k[0], k[1] + 3.5, k[0] + 1, k[1]]); } } // les crocs qui dépassent
+      }
+    };
+    if (o.debout) {
+      // Dressé sur ses pattes arrière : le torse haut, le poitrail clair, les bras levés, la gueule ouverte.
+      const lv = -8 * o.p;
+      for (const sd of [-1, 1]) {
+        morceaux.push({ d: prof(-2, sd * 9), f: () => patte(-2, sd * 9, 26, 2, 0, prof(0, sd) < 0 ? -0.16 : 0) });
+        morceaux.push({ d: prof(4, sd * 15) + 0.5, f: () => bras(1, sd * 12, 74, 8, sd * 20, 98 + lv, prof(0, sd) < 0 ? -0.16 : 0) });
+      }
+      morceaux.push({ d: 0, f: () => {
+        const T = [boule(-3, 0, 30, 17), boule(-1, 0, 50, 19), boule(1, 0, 70, 16)];
+        masse(T, c('corps'), { plat, poil: 30, graine: 2 });
+        if (!plat) meches(T, c('corps'), { pas: 7.5, haut: 0.06, graine: 5 });
+        if (!plat && gy > -0.3) { const q = P3(9, 0, 58); ctx.save(); ctx.globalAlpha *= 0.85; masse([[q[0], q[1], 9 * (0.5 + 0.5 * gy), 16]], c('clair'), { poil: 12, graine: 8, reflet: false }); ctx.restore(); }
+      } });
+      morceaux.push({ d: prof(6, 0) + 0.1, f: () => tete(6, 90, true) });
+    } else {
+      const charge = o.pose === 'charge' || o.pose === 'prepCharge', r = o.pose === 'prepCharge' ? -5 : 0, tb = charge ? -6 : 0;
+      for (const [a, sd, ph] of [[-17, -1, 1], [-17, 1, -1], [17, -1, -1], [17, 1, 1]]) {
+        const sw = pas * 7 * ph, lev = Math.max(0, pas * ph) * 3;
+        const frappeIci = o.pose === 'frappe' && a > 0 && prof(0, sd) > 0;
+        if (frappeIci) morceaux.push({ d: prof(a, sd * 9) + 1, f: () => bras(17 + r, sd * 9, 30, 40 + 14 * o.p + r, sd * 10, 44 - 34 * o.p, 0) });
+        else morceaux.push({ d: prof(a, sd * 9), f: () => patte(a + r, sd * 9, 27, a + r + sw, lev, prof(0, sd) < 0 ? -0.18 : 0) });
+      }
+      morceaux.push({ d: 0, f: () => {
+        const C = [boule(-17 + r, 0, 31, 18), boule(0 + r, 0, 31, 20), boule(14 + r, 0, 37, 17.5), boule(24 + r, 0, 37 + tb * 0.5, 12)];
+        masse(C, c('corps'), { plat, poil: 40, graine: 1 });
+        if (!plat) {
+          meches(C, c('corps'), { pas: 7.5, haut: 0.08, graine: 3 });
+          // Quelques mèches qui pendent sous le ventre.
+          ctx.strokeStyle = c('corps', -0.42); ctx.lineWidth = 1.4;
+          for (let i = 0; i < 6; i++) { const q = P3(-14 + i * 6 + r, 0, 14 - Math.abs(i - 2.5) * 0.6); ligne(q[0], q[1], q[0] - gx * 1.2, q[1] + 3); }
+        }
+      } });
+      morceaux.push({ d: prof(34, 0) * 1.05, f: () => tete(36 + r, 37 + tb, o.gueule) });
+    }
+    morceaux.sort((u, v) => u.d - v.d);
+    for (const m of morceaux) m.f();
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 4; i++) { const a = o.tps * 5 + i * 1.57, q = P3(34, 0, 58); disque(q[0] + Math.cos(a) * 16, q[1] + Math.sin(a) * 5, 2.4); } }
+    ctx.restore();
+  }
+
   // o : { miroir, marche, pose, p, flash, alpha, tps, s, teinte }. teinte : une seule couleur, pour les silhouettes au loin.
   function dMammouth(sx, sy, o) {
     const PAL = o.elephant ? PAL_ELEPHANT : PAL_MAMMOUTH;
@@ -2850,7 +2965,7 @@
       else if (e.etat === 'prep') po = 'repos';
       else if (e.etat === 'charge') po = 'charge';
       else if (e.etat === 'recup' || e.etat === 'touche') po = 'repos';
-      dOurs(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, debout, gueule, tps });
+      dOursVolume(p[0], p[1], { ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, flash, alpha, debout, gueule, tps });
     } else {
       const lanceur = ia === 'lanceur', fr = e.type === 'frondeur', gau = e.type === 'gaulois';
       if (lanceur && e.etat === 'prep') pose = 'viser';
