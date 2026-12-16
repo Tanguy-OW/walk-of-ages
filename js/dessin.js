@@ -140,7 +140,7 @@
   const PAL_BRISEUR = { torseNu: true, botte: '#6a4527', cuir: '#5a3a22', peau: '#b8743f', jambe: '#b8743f', fourrure: '#a89a84', pagne: '#6a4a2e', bord: '#e2d2b0', col: '#b4a68e', cheveux: '#1e1612', arme: '#8a5a32', pointe: '#efe6d0',
     peinture: '#e6b08a', rayures: true, collier: '#efe6d0', boucle: '#efe6d0', masque: '#ece0c6', cornes: '#3e2e24', loup: true, cape: 'large' };
   // L'éléphant de guerre d'Hannibal : peau gris-brun ridée, grandes oreilles, housse pourpre à palmettes et franges d'or, harnais de cuir à anneaux de bronze.
-  const PAL_ELEPHANT = { corps: '#857b6e', clair: '#a39888', sombre: '#5e564c', patte: '#6e665a', ivoire: '#f0e6cc', ivoire2: '#d4c8a8',
+  const PAL_ELEPHANT = { corps: '#6c645a', clair: '#8a7f71', sombre: '#48413a', patte: '#5c554c', ivoire: '#f0e6cc', ivoire2: '#d4c8a8',
     housse: '#6e2450', or: '#d8a83e', harnais: '#5a3820', anneau: '#c9973a' };
   // Hannibal d'après la planche de Tanguy (graphisme/references/boss-hannibal.webp) : casque de bronze à crête pourpre,
   // cuirasse de bronze sculptée en muscles, tunique blanche bordée de pourpre, grand manteau pourpre, barbe noire, l'œil perdu, la falcata levée.
@@ -149,8 +149,8 @@
     bord: '#c9a24a', cheveux: '#17120f', barbe: '#17120f', arme: '#6b4a2c', pointe: '#dfe3e6', boucle: '#c9a24a', borgne: true };
   // Vieux-Père d'après la planche de Tanguy (graphisme/references/boss-mammouth.webp) : toison rousse en longues mèches qui pendent
   // jusqu'aux genoux, trompe gris-brun ridée, petite oreille, crâne en dôme, défenses crème recourbées, ongles clairs.
-  const PAL_MAMMOUTH = { corps: '#8a4a26', clair: '#b8703a', sombre: '#5a2c16', patte: '#6e3a20', trompe: '#7a5e4c', ivoire: '#efe2c4', ivoire2: '#cfc0a0', ongle: '#d8c8a8' };
-  const HAUTEUR = { loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, hannibal: 178, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const PAL_MAMMOUTH = { corps: '#7c4528', clair: '#a8683a', sombre: '#4e2814', patte: '#6e3a20', trompe: '#7a5e4c', ivoire: '#efe2c4', ivoire2: '#cfc0a0', ongle: '#d8c8a8' };
+  const HAUTEUR = { loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -193,8 +193,8 @@
   // Le Druide aux corbeaux, d'après la planche de Tanguy (graphisme/references/boss-druide.webp) : robe de laine crème, grand manteau
   // vert olive frangé, fibule d'or au triskèle, serpe d'or à la ceinture, longs cheveux blancs dans le dos, couronne de chêne,
   // bâton noueux recourbé en crosse où pend le gui, et un corbeau sur l'épaule.
-  const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#e0d3b2', botte: '#7a4a26', cuir: '#6b4426', peau: '#d2a07c', jambe: '#e0d3b2', braies: '#e0d3b2',
-    fourrure: '#5c6a36', cape: 1.5, frange: true, broche: '#d6a640', serpe: '#d6a640', corbeau: true, cheveuxLongs: true,
+  const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#cbb994', botte: '#7a4a26', cuir: '#6b4426', peau: '#d2a07c', jambe: '#cbb994', braies: '#cbb994',
+    fourrure: '#4c5a2c', cape: 1.5, frange: true, broche: '#d6a640', serpe: '#d6a640', corbeau: true, cheveuxLongs: true,
     bord: '#c9a24a', cheveux: '#e8e1cf', barbe: '#e8e1cf', couronne: '#4f7a3a', arme: '#8a5a2c', pointe: '#eef0e0', boucle: '#c9a24a' };
   // L'Eubage : tunique écrue et manteau vert, crâne rasé sur le devant.
   const PAL_EUBAGE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#6f7f52', braies: '#6f7f52',
@@ -213,7 +213,7 @@
   const PAL_LOUP = { corps: '#6c6660', clair: '#d2c6b0', patte: '#a89c86' };
   // Slip Lip garde sa silhouette ; de la planche de Tanguy (graphisme/references/boss-ours.webp) il prend un brun plus chaud,
   // les griffes sombres, les cicatrices claires sur le museau, l'œil ambré et le croc qui dépasse.
-  const PAL_OURS = { corps: '#5e4029', clair: '#8f6845', patte: '#45301f', sombre: '#2a1f1a', griffe: '#2a221c', cicatrice: '#d8b48a', museau: '#a07a52' };
+  const PAL_OURS = { corps: '#563d2c', clair: '#86664c', patte: '#3f2d20', sombre: '#2a1f1a', griffe: '#2a221c', cicatrice: '#d8b48a', museau: '#a07a52' };
 
   function init(canvas) {
     cv = canvas; ctx0 = cv.getContext('2d');
@@ -1728,6 +1728,29 @@
     ctx.restore();
   }
 
+  // La toison en mèches étagées, d'après les planches de l'ours et du mammouth : des rangs de mèches en écailles
+  // posés les uns sur les autres, sombres dessous, clairs au bout. Tout reste à l'intérieur de la forme : le contour ne bouge pas.
+  // E : les ovales de la forme ; o.pas : l'écart des mèches ; o.haut : où commencent les rangs (0 : tout en haut, 1 : tout en bas).
+  function meches(E, col, o = {}) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y, rx, ry] of E) { x0 = Math.min(x0, x - rx); x1 = Math.max(x1, x + rx); y0 = Math.min(y0, y - ry); y1 = Math.max(y1, y + ry); }
+    const pas = o.pas || 7, h = y1 - y0, g = o.graine || 1, sens = o.sens ?? 1;
+    ctx.save();
+    ctx.beginPath(); for (const [x, y, rx, ry] of E) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); } ctx.clip();
+    ctx.lineCap = 'round';
+    // Des mèches éparses, pas en grille : chacune est une pointe qui retombe vers l'arrière, l'ombre dessous, la lumière sur le dos.
+    const w = x1 - x0, n = Math.round(w * h / (pas * pas) * 1.1);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + hasard(i, g) * w, u = (o.haut ?? 0.12) + hasard(i + 50, g) * (1 - (o.haut ?? 0.12)), y = y0 + u * h;
+      const l = pas * (0.7 + hasard(i + 9, g) * 0.8), b = (hasard(i + 21, g) - 0.5) * l * 0.4;
+      ctx.strokeStyle = nuance(col, -0.26 - u * 0.12); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x - l * 0.35 * sens, y - l * 0.1); ctx.quadraticCurveTo(x - l * 0.1 * sens, y + l * 0.4, x - l * 0.45 * sens + b, y + l); ctx.stroke();
+      ctx.strokeStyle = nuance(col, 0.16 - u * 0.2); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + l * 0.1 * sens, y - l * 0.3); ctx.quadraticCurveTo(x + l * 0.15 * sens, y + l * 0.15, x - l * 0.15 * sens + b, y + l * 0.55); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Un combattant, vu comme une petite marionnette en volume : chaque articulation a une place en 3D (devant, côté, hauteur),
   // tournée selon la direction du regard (gx, gy), puis projetée en isométrie. Les morceaux se dessinent du plus loin au plus proche :
   // le torse et le pagne sont des boîtes dont on voit les faces tournées vers nous, le visage n'apparaît que s'il nous fait face.
@@ -2405,23 +2428,32 @@
     const c = (k, f) => (o.flash ? '#ffffff' : f ? nuance(PAL_OURS[k], f) : PAL_OURS[k]);
     ctx.save();
     ctx.translate(sx, sy);
-    ctx.scale(o.miroir ? -1 : 1, 1);
+    ctx.scale(o.miroir ? -1.18 : 1.18, 1.18); // l'ours des cavernes : un tiers plus gros qu'un ours brun
     if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
     if (o.pose === 'mort') ctx.rotate(-1.35 * Math.min(1, o.p * 1.6));
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 2.6)) : 0;
     // Une patte : la jambe épaisse qui s'amincit, le pied large, trois griffes sombres et recourbées.
     const patte = (xa, ya, xb, yb, l, f = 0) => {
-      ctx.strokeStyle = c('patte', f); ctx.lineWidth = l; ligne(xa, ya, xb, yb - 2);
-      ctx.lineWidth = l * 0.72; ligne(xa, ya, (xa + xb) / 2, (ya + yb) / 2);
-      if (!plat) { ctx.strokeStyle = c('patte', f + 0.16); ctx.lineWidth = 1.2; ligne(xa - l * 0.28, ya + 2, xb - l * 0.25, yb - 5); }
-      ctx.fillStyle = c('patte', f - 0.08); ovale(xb + 1.5, yb - 2.2, l * 0.58, 2.8);
-      ctx.fillStyle = c('griffe'); for (let i = 0; i < 3; i++) poly([xb + i * 2.6 - 0.5, yb - 2.5, xb + i * 2.6 + 3.6, yb - 0.6, xb + i * 2.6 + 0.8, yb - 1]);
+      // La patte en volume : la cuisse épaisse et poilue, l'avant-bras qui s'amincit, éclairés par le dessus.
+      const mx = (xa + xb) / 2, my = (ya + yb) / 2, hh = (yb - ya) / 2;
+      masse([[xa + (xb - xa) * 0.25, ya + hh * 0.5, l * 0.6, hh * 0.75], [mx + (xb - mx) * 0.4, my + hh * 0.35, l * 0.46, hh * 0.72]], c('patte', f), { plat, poil: 10, graine: Math.round(xa * 7), reflet: false });
+      if (!plat) meches([[xa + (xb - xa) * 0.25, ya + hh * 0.5, l * 0.6, hh * 0.75]], c('patte', f), { pas: 5, haut: 0.1, graine: Math.round(xa) });
+      ctx.fillStyle = c('patte', f - 0.12); ovale(xb + 1.5, yb - 2.2, l * 0.6, 3);
+      // Les griffes, longues et recourbées, claires au bout pour qu'on les voie sur le sol sombre.
+      for (let i = 0; i < 3; i++) {
+        const gx = xb + i * 2.7 - 0.8;
+        ctx.fillStyle = c('griffe'); poly([gx, yb - 2.8, gx + 4.4, yb - 0.4, gx + 0.6, yb - 0.8]);
+        if (!plat) { ctx.fillStyle = '#cdbfa6'; poly([gx + 2.4, yb - 1.4, gx + 4.4, yb - 0.4, gx + 2.6, yb - 0.6]); }
+      }
     };
     // Les griffes levées d'une patte avant dressée.
     const main = (x, y) => {
       ctx.fillStyle = c('patte', -0.05); ovale(x, y, 5.5, 4.8);
-      ctx.fillStyle = c('griffe'); for (let i = -1; i <= 1; i++) poly([x + i * 3 - 1, y - 3, x + i * 3.4 + 0.6, y - 9.5, x + i * 3 + 1.2, y - 3]);
+      for (let i = -1; i <= 1; i++) {
+        ctx.fillStyle = c('griffe'); poly([x + i * 3 - 1.2, y - 3, x + i * 3.6 + 0.8, y - 11, x + i * 3 + 1.4, y - 3]);
+        if (!plat) { ctx.fillStyle = '#cdbfa6'; poly([x + i * 3.4 + 0.2, y - 7, x + i * 3.6 + 0.8, y - 11, x + i * 3.4 + 1, y - 7]); }
+      }
     };
     // La tête de profil : le crâne large, le front, le museau clair qui s'avance, la truffe, les petites oreilles rondes.
     const tete = (hx, hy, gueule) => {
@@ -2448,16 +2480,19 @@
       const lv = -8 * o.p;
       patte(-9, -28, -11, -1, 13, -0.14);
       masse([[-15, -66, 7, 9]], c('patte', -0.1), { plat, poil: 6 }); // l'épaule du fond
-      ctx.strokeStyle = c('patte', -0.14); ctx.lineWidth = 11; ligne(-14, -70, -30, -96 + lv); main(-31, -98 + lv);
-      masse([[0, -50, 21, 28], [2, -74, 17, 14], [0, -32, 16, 12]], c('corps'), { plat, poil: 60, graine: 2 });
+      ctx.strokeStyle = c('patte', -0.14); ctx.lineWidth = 13; ligne(-14, -70, -30, -96 + lv); ctx.lineWidth = 16; ligne(-14, -70, -21, -82 + lv / 2); main(-31, -98 + lv);
+      const TORSE = [[0, -50, 21, 28], [2, -74, 17, 14], [0, -32, 16, 12]];
+      masse(TORSE, c('corps'), { plat, poil: 30, graine: 2 });
       if (!plat) {
+        meches(TORSE, c('corps'), { pas: 7.5, haut: 0.06, graine: 5 });
         ctx.save(); ctx.globalAlpha *= 0.85;
         masse([[5, -58, 9.5, 18], [4, -40, 6, 8]], c('clair'), { poil: 16, graine: 8, reflet: false });
         ctx.restore();
       }
       patte(9, -28, 11, -1, 14);
-      ctx.strokeStyle = c('patte'); ctx.lineWidth = 12; ligne(14, -70, 33, -92 + lv);
-      ctx.lineWidth = 9; ligne(14, -70, 24, -82 + lv / 2);
+      ctx.strokeStyle = c('patte'); ctx.lineWidth = 14; ligne(14, -70, 33, -92 + lv);
+      ctx.lineWidth = 17; ligne(14, -70, 23, -81 + lv / 2);
+      if (!plat) { ctx.strokeStyle = c('patte', 0.16); ctx.lineWidth = 2; ligne(17, -76, 30, -92 + lv); }
       masse([[13, -68, 8, 9]], c('corps', 0.04), { plat, poil: 8, graine: 4 }); // l'épaule
       main(34, -94 + lv);
       tete(4, -93, true);
@@ -2467,8 +2502,10 @@
       patte(-12 + r, -24, -9 + pas * 7 + r, -1, 12, -0.18);
       patte(16 + r, -24, 14 + pas * 7 + r, -1, 12, -0.18);
       // Le corps : la croupe, le ventre, et la grosse bosse sur les épaules qu'ont les ours.
-      masse([[-15 + r, -31, 21, 19], [3 + r, -32, 28, 20], [13 + r, -42, 16, 14]], c('corps'), { plat, poil: 90, graine: 1 });
+      const CORPS = [[-15 + r, -31, 21, 19], [3 + r, -32, 28, 20], [13 + r, -42, 16, 14]];
+      masse(CORPS, c('corps'), { plat, poil: 40, graine: 1 });
       if (!plat) {
+        meches(CORPS, c('corps'), { pas: 7.5, haut: 0.08, graine: 3 });
         // Quelques mèches qui pendent sous le ventre, courtes.
         ctx.strokeStyle = c('corps', -0.42); ctx.lineWidth = 1.4;
         for (let i = 0; i < 7; i++) { const x = -24 + i * 6 + r, y = -13.5 + Math.abs(i - 3) * 0.7; ligne(x, y - 2, x - 1.2, y + 2.4); }
@@ -2512,20 +2549,23 @@
     const levee = o.pose === 'barrit' || o.pose === 'roc' || o.pose === 'cabre';
     // Une patte de mammouth : une colonne de poil, plus large en haut, le pied rond aux ongles clairs.
     const colonne = (xa, xb, k, f) => {
-      masse([[(xa + xb) / 2 + rec, -26, 8.5, 15], [xb + rec, -11, 8, 8]], c(k, f), { plat: !!o.flash, poil: 26, graine: Math.round(xa) + 50, reflet: false });
+      masse([[(xa + xb) / 2 + rec, -26, 8.5, 15], [xb + rec, -11, 8, 8]], c(k, f), { plat: !!o.flash, poil: 14, graine: Math.round(xa) + 50, reflet: false });
+      if (!o.flash) meches([[(xa + xb) / 2 + rec, -26, 8.5, 15], [xb + rec, -11, 8, 8]], c(k, f), { pas: 6, haut: 0.05, graine: Math.round(xa) + 3 });
       ctx.fillStyle = c(k, f - 0.25); ovale(xb + rec, -3.5, 7.5, 2.6);
       if (!o.flash) { ctx.fillStyle = c('ongle'); for (let i = 0; i < 3; i++) disque(xb + rec - 4 + i * 4, -2.6, 1.5); }
     };
     const fourrure = !o.elephant && !o.teinte;
     // La patte d'éléphant : une colonne de peau grise, des rides en travers, les ongles clairs.
     const pilier = (xa, xb, f) => {
-      ctx.strokeStyle = c('corps', f); ctx.lineWidth = 15; ligne(xa + rec, -40, xb + rec, -6);
-      ctx.fillStyle = c('corps', f - 0.12); ovale(xb + rec, -4, 8, 3.2);
+      // Une colonne de peau en volume, un peu plus large au genou et au pied, avec deux ou trois plis courbes au genou.
+      const mx = (xa + xb) / 2 + rec;
+      ctx.fillStyle = c('corps', f); poly([xa + rec - 8, -44, xa + rec + 8, -44, xb + rec + 8, -6, xb + rec - 8, -6]);
+      if (!o.flash) { ctx.fillStyle = c('corps', f + 0.1); poly([xa + rec - 8, -44, xa + rec - 3, -44, xb + rec - 3, -6, xb + rec - 8, -6]); ctx.fillStyle = c('corps', f - 0.16); poly([xa + rec + 4, -44, xa + rec + 8, -44, xb + rec + 8, -6, xb + rec + 4, -6]); }
+      ctx.fillStyle = c('corps', f - 0.16); ovale(xb + rec, -4, 8.2, 3.2);
       if (o.flash) return;
-      ctx.lineWidth = 2.5; ctx.strokeStyle = c('corps', f + 0.14); ligne(xa + rec - 4.5, -38, xb + rec - 4.5, -8);
-      ctx.strokeStyle = c('corps', f - 0.22); ligne(xa + rec + 5, -38, xb + rec + 5, -7);
-      ctx.strokeStyle = c('corps', f - 0.25); ctx.lineWidth = 0.9; for (const y of [-30, -22, -14]) ligne(xb + rec - 5, y, xb + rec + 4, y + 1);
-      ctx.fillStyle = PAL.ivoire2 || '#cfc0a0'; for (let i = 0; i < 3; i++) disque(xb + rec - 4 + i * 4, -2.4, 1.4);
+      ctx.strokeStyle = c('corps', f - 0.28); ctx.lineWidth = 1;
+      for (const [y, l] of [[-22, 5], [-19, 4]]) { ctx.beginPath(); ctx.moveTo(mx - l, y); ctx.quadraticCurveTo(mx, y + 2, mx + l, y); ctx.stroke(); }
+      ctx.fillStyle = PAL.ivoire2 || '#cfc0a0'; for (let i = 0; i < 3; i++) ovale(xb + rec - 4.5 + i * 4.5, -2.6, 1.8, 1.3);
     };
     if (o.elephant && !o.teinte) { pilier(-30, -33 + pas * 7, -0.28); pilier(26, 29 - pas * 7, -0.28); }
     else if (fourrure) { colonne(-30, -33 + pas * 7, 'corps', -0.3); colonne(26, 29 - pas * 7, 'corps', -0.3); }
@@ -2535,7 +2575,7 @@
     if (o.elephant) {
       // L'éléphant : peau gris-brun en volume, ridée ; la housse pourpre tombe sur les flancs, frangée d'or, tenue par le harnais.
       const plat = !!(o.flash || o.teinte);
-      masse([[-6 + rec, -62, 47, 30]], c('corps'), { plat, poil: 0 });
+      masse([[-6 + rec, -62, 47, 30]], c('corps'), { plat, poil: 70, graine: 17 }); // la peau, grenue et plissée
       if (!plat) {
         // Les rides : des plis courbes sur la cuisse, l'épaule et le bas du ventre.
         ctx.strokeStyle = c('corps', -0.24); ctx.lineWidth = 1;
@@ -2574,7 +2614,8 @@
         for (let k = 0; k <= 26; k++) { const x = -32 + k * 2.08 + rec, y0 = -50 + Math.abs(x - rec + 6) * 0.07 - 2 * Math.cos((x - rec + 6) / 30), b = pas * 1.2; ligne(x, y0, x + b, y0 + 4.5); }
       } else { ctx.fillStyle = OR; poly([-32 + rec, -52, 22 + rec, -52, 22 + rec, -48, -32 + rec, -48]); }
     } else {
-    toison([[-6 + rec, -62, 48, 31], [12 + rec, -80, 27, 26]], 'corps', 0, 220, 1);
+    toison([[-6 + rec, -62, 48, 31], [12 + rec, -80, 27, 26]], 'corps', 0, 120, 1);
+    if (!o.teinte && !o.flash) meches([[-6 + rec, -62, 48, 31], [12 + rec, -80, 27, 26]], c('corps'), { pas: 9, haut: 0.04, graine: 7 });
     // La frange de longs poils qui pend sous le ventre, jusqu'aux genoux.
     // Des mèches effilées, en deux rangs : celles du fond plus sombres, celles de devant plus longues et plus claires.
     const meche = (x, y0, y1, l, k, f, b) => { ctx.fillStyle = c(k, f); poly([x - l, y0, x + l, y0, x + b + 0.6, y1 - 2, x + b, y1]); };
@@ -2590,7 +2631,10 @@
     else { ctx.strokeStyle = c('patte'); ctx.lineWidth = 17; ligne(-18 + rec, -38, -16 - pas * 7 + rec, -4); ligne(38 + rec, -38, 40 + pas * 7 + rec, -4); }
     const hx = 48 + rec, hy = -76 + tete;
     if (o.elephant) masse([[hx, hy, 21, 21], [hx - 3, hy - 17, 11, 10]], c('corps'), { plat: !!(o.flash || o.teinte), poil: 0 });
-    else toison([[hx, hy, 21, 21], [hx - 3, hy - 19, 13, 12]], 'corps', 0.02, 70, 2); // le crâne en dôme
+    else {
+      toison([[hx, hy, 21, 21], [hx - 3, hy - 19, 13, 12]], 'corps', 0.02, 40, 2); // le crâne en dôme
+      if (!o.teinte && !o.flash) meches([[hx - 3, hy - 4, 19, 19], [hx - 3, hy - 19, 13, 12]], c('corps', 0.02), { pas: 7, haut: 0.02, graine: 9 });
+    }
     if (o.elephant) {
       // La grande oreille qui bat.
       const bat = Math.sin(o.tps * 3) * 3;
@@ -2603,7 +2647,8 @@
         for (const a of [-0.9, -0.3, 0.3, 0.9]) ligne(hx - 9, hy - 2, hx - 17 - bat * 0.6 - Math.cos(a) * 8, hy + Math.sin(a) * 13);
         ctx.strokeStyle = c('corps', -0.3); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(hx - 18 - bat * 0.6, hy - 2, 14 + bat * 0.3, 19, 0, Math.PI * 0.6, Math.PI * 1.45); ctx.stroke();
       }
-    } else { ctx.fillStyle = c('sombre'); ovale(hx - 13, hy + 1, 7, 12); }
+    } else if (o.teinte) { ctx.fillStyle = c('sombre'); ovale(hx - 13, hy + 1, 7, 12); }
+    else masse([[hx - 13, hy + 2, 6.5, 10]], c('corps', -0.2), { plat: !!o.flash, poil: 10, graine: 13, reflet: false }); // la petite oreille velue
     ctx.strokeStyle = c('ivoire2'); ctx.lineWidth = 6;
     if (!o.elephant) { ctx.beginPath(); ctx.moveTo(hx + 9, hy + 14); ctx.quadraticCurveTo(hx + 24, hy + 62, hx + 58, hy + 36); ctx.stroke(); }
     // La trompe : gris-brun chez le mammouth, ridée d'anneaux.
@@ -2713,7 +2758,7 @@
       if (e.etat === 'prep' && e.att === 'javelots') { rp = 'prep'; rpp = pp; }
       else if (e.etat === 'frappe' && e.att === 'javelots') { rp = 'frappe'; rpp = pp; }
       else if (e.etat === 'mort') { rp = 'mort'; rpp = pp; }
-      if (e.etat !== 'mort' || pp < 0.3) dHumain(p[0] + dxr, p[1] - 76 * s0, { pal: PAL_HANNIBAL_CHEF, ...regard(e, e.fx, e.fy), marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'falcata', bouge: false, flash, s: 0.88, alpha, tps });
+      if (e.etat !== 'mort' || pp < 0.3) dHumain(p[0] + dxr, p[1] - 80 * s0, { pal: PAL_HANNIBAL_CHEF, ...regard(e, e.fx, e.fy), marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'falcata', bouge: false, flash, s: 1.0, alpha, tps });
       dMammouth(p[0], p[1], { elephant: true, miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, tps });
     } else if (ia === 'briseur') {
       // Après son coup, l'arme reste plantée : c'est le moment de frapper.
@@ -2734,8 +2779,8 @@
       if (e.etat === 'rugit') { po = 'prep'; pp = 1; }
       else if (e.etat === 'recup' && e.epuise) { po = 'touche'; pp = 0.25; }
       const lueurBaton = e.etat === 'prep' && e.att === 'foudre';
-      if (lueurBaton) { ctx.fillStyle = 'rgba(190,230,255,' + (0.25 + Math.sin(tps * 25) * 0.15).toFixed(2) + ')'; disque(p[0], p[1] - 118, 18); }
-      dHumain(p[0], p[1], { pal: PAL_DRUIDE, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'baton', blesse: false, bouge: e._bouge, flash, s: 1.18, alpha, tps });
+      if (lueurBaton) { ctx.fillStyle = 'rgba(190,230,255,' + (0.25 + Math.sin(tps * 25) * 0.15).toFixed(2) + ')'; disque(p[0], p[1] - 140, 21); }
+      dHumain(p[0], p[1], { pal: PAL_DRUIDE, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'baton', blesse: false, bouge: e._bouge, flash, s: 1.4, alpha, tps });
     } else if (e.type === 'corbeau') {
       dCorbeau(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose, p: pp, flash, alpha, tps });
     } else if (ia === 'braise') {
