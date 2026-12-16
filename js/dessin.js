@@ -1101,33 +1101,76 @@
 
   // ---------- Les armes ----------
   function dArme(type, hx, hy, th, c) {
-    const dx = Math.cos(th), dy = Math.sin(th);
+    // Dessinées d'après la planche des armes de Tanguy (graphisme/references/armes.webp) :
+    // les ligatures de cuir clair, les pierres taillées à facettes, le bronze des gardes et les poignées gainées de rouge.
+    const dx = Math.cos(th), dy = Math.sin(th), nx = -dy, ny = dx;
+    const P = (a, b = 0) => [hx + dx * a + nx * b, hy + dy * a + ny * b];
+    const forme = (pts) => poly(pts.flatMap(([a, b]) => P(a, b)));
+    const seg = (a0, a1, w, coul) => { ctx.strokeStyle = coul; ctx.lineWidth = w; const p0 = P(a0), p1 = P(a1); ligne(p0[0], p0[1], p1[0], p1[1]); };
+    const LIEN = '#e2cc94', BRONZE = '#c9a24a';
+    // Une ligature : des tours de lanière serrés autour du manche, entre a0 et a1.
+    const lier = (a0, a1, w, coul = LIEN) => { for (let a = a0; a <= a1 + 0.01; a += 1.5) { const q0 = P(a, -w), q1 = P(a + 0.6, w); ctx.strokeStyle = coul; ctx.lineWidth = 0.9; ligne(q0[0], q0[1], q1[0], q1[1]); } };
+    // Un manche de bois, avec son côté éclairé.
+    const manche = (a0, a1, w) => { seg(a0, a1, w, c('arme')); ctx.strokeStyle = c('arme', 0.22); ctx.lineWidth = Math.max(0.7, w * 0.28); const q0 = P(a0 + 1, -w * 0.22), q1 = P(a1 - 1, -w * 0.22); ligne(q0[0], q0[1], q1[0], q1[1]); };
+    // Une pierre taillée en feuille, avec une facette claire et une facette sombre.
+    // Le silex est plus sombre que le métal : un gris de pierre, tiré de la couleur de pointe du combattant.
+    const sx = (f) => { const b = c('pointe'); return b === '#ffffff' ? b : nuance(nuance(b, -0.34), f); };
+    const pierre = (a0, a1, w) => {
+      ctx.fillStyle = sx(-0.12); forme([[a1, 0], [a0 + (a1 - a0) * 0.42, -w], [a0, -w * 0.45], [a0, w * 0.45], [a0 + (a1 - a0) * 0.42, w]]);
+      ctx.fillStyle = sx(0.18); forme([[a1, 0], [a0 + (a1 - a0) * 0.42, -w], [a0 + (a1 - a0) * 0.3, -w * 0.2], [a0 + (a1 - a0) * 0.6, 0]]);
+      ctx.fillStyle = sx(-0.32); for (const [a, b] of [[0.55, 0.45], [0.3, 0.6], [0.75, -0.15]]) { const q = P(a0 + (a1 - a0) * a, w * b); ctx.fillRect(q[0] - 0.5, q[1] - 0.5, 1, 1); }
+    };
     ctx.lineCap = 'round';
-    if (type === 'massue' || type === 'gourdin') {
+    if (type === 'massue') {
+      // La massue : un manche gainé de lanières, une tête de bois noueuse et bosselée.
+      manche(-3, 11, 3.6);
+      ctx.fillStyle = c('arme'); forme([[9, -2.2], [14, -3.6], [20, -4.6], [24, -3.4], [25.5, 0], [24, 3.6], [19, 4.8], [14, 3.4], [9, 2.2]]);
+      ctx.fillStyle = c('arme', 0.2); forme([[12, -2.6], [19, -3.8], [23, -2.6], [21, -0.6], [15, -0.8]]);
+      ctx.fillStyle = c('arme', -0.28); for (const [a, b, r] of [[17, 2.4, 1.3], [21.5, 1.2, 1.1], [14.5, 1.2, 0.9]]) { const q = P(a, b); disque(q[0], q[1], r); }
+      lier(-1.5, 3, 1.9);
+    } else if (type === 'gourdin') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.5; ligne(hx - dx * 3, hy - dy * 3, hx + dx * 13, hy + dy * 13);
-      ctx.lineWidth = type === 'gourdin' ? 6 : 7.5; ligne(hx + dx * 13, hy + dy * 13, hx + dx * 22, hy + dy * 22);
-      if (type === 'gourdin') { ctx.fillStyle = c('arme'); disque(hx + dx * 24 - dy * 3, hy + dy * 24 + dx * 3, 3.2); disque(hx + dx * 24 + dy * 3, hy + dy * 24 - dx * 3, 3.2); }
+      ctx.lineWidth = 6; ligne(hx + dx * 13, hy + dy * 13, hx + dx * 22, hy + dy * 22);
+      ctx.fillStyle = c('arme'); disque(hx + dx * 24 - dy * 3, hy + dy * 24 + dx * 3, 3.2); disque(hx + dx * 24 + dy * 3, hy + dy * 24 - dx * 3, 3.2);
     } else if (type === 'lance' || type === 'sagaie') {
+      // La sagaie : une hampe, une pointe de silex en feuille, ligaturée en croix.
       const lon = type === 'lance' ? 34 : 26;
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = type === 'lance' ? 2.8 : 2.2; ligne(hx - dx * 14, hy - dy * 14, hx + dx * lon, hy + dy * lon);
-      ctx.fillStyle = c('pointe'); poly([hx + dx * (lon + 9), hy + dy * (lon + 9), hx + dx * lon - dy * 3.4, hy + dy * lon + dx * 3.4, hx + dx * lon + dy * 3.4, hy + dy * lon - dx * 3.4]);
-    } else if (type === 'femur') {
+      manche(-14, lon + 1, type === 'lance' ? 2.8 : 2.3);
+      pierre(lon - 0.5, lon + 11, 3.6);
+      lier(lon - 3.5, lon + 0.5, 1.8);
+      ctx.strokeStyle = LIEN; ctx.lineWidth = 0.9; for (const s of [-1, 1]) { const q0 = P(lon - 1, -2 * s), q1 = P(lon + 2.5, 2.2 * s); ligne(q0[0], q0[1], q1[0], q1[1]); }
+    } else if (type === 'hache') {
+      // La hache de pierre : une lourde pierre à deux lobes, fixée au manche par une ligature en croix.
+      manche(-4, 24, 3.4);
+      ctx.fillStyle = sx(-0.12); forme([[15, -1.5], [14, -8], [17, -10], [22, -9.5], [24, -6], [23, -1.5], [23, 1.5], [24, 6], [22, 9.5], [17, 10], [14, 8], [15, 1.5]]);
+      ctx.fillStyle = sx(0.18); forme([[16, -2], [15.5, -7.6], [18, -9.2], [21, -8], [19.5, -3]]);
+      ctx.fillStyle = sx(-0.3); for (const [a, b] of [[20, 6.5], [17.5, 7.8], [22, -6.5], [18, 4]]) { const q = P(a, b); ctx.fillRect(q[0] - 0.6, q[1] - 0.6, 1.2, 1.2); }
+      ctx.strokeStyle = LIEN; ctx.lineWidth = 1.1; for (const s of [-1, 1]) { const q0 = P(15.5, -3 * s), q1 = P(22.5, 3 * s); ligne(q0[0], q0[1], q1[0], q1[1]); }
+      lier(9, 13, 2); lier(-1.5, 2, 2);
+    } else if (type === 'femur') {    } else if (type === 'femur') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 5; ligne(hx - dx * 5, hy - dy * 5, hx + dx * 27, hy + dy * 27);
       ctx.fillStyle = c('arme'); disque(hx + dx * 29 - dy * 4.5, hy + dy * 29 + dx * 4.5, 5.2); disque(hx + dx * 29 + dy * 4.5, hy + dy * 29 - dx * 4.5, 5.2);
       disque(hx - dx * 6, hy - dy * 6, 3.4);
     } else if (type === 'silex') {
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.6; ligne(hx - dx * 2, hy - dy * 2, hx + dx * 6, hy + dy * 6);
-      ctx.fillStyle = c('pointe'); poly([hx + dx * 19, hy + dy * 19, hx + dx * 6 - dy * 3.6, hy + dy * 6 + dx * 3.6, hx + dx * 6 + dy * 3.6, hy + dy * 6 - dx * 3.6]);
+      // Le couteau de silex : un court manche ligaturé, une longue lame taillée en feuille.
+      manche(-3, 6, 3.6); lier(-2, 5, 1.9);
+      pierre(5, 20, 3.8);
     } else if (type === 'epieu') {
-      ctx.strokeStyle = '#efe6cf'; ctx.lineWidth = 3.4; ligne(hx - dx * 14, hy - dy * 14, hx + dx * 33, hy + dy * 33);
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = 4; ligne(hx - dx * 3, hy - dy * 3, hx + dx * 5, hy + dy * 5);
-      ctx.fillStyle = c('pointe'); poly([hx + dx * 46, hy + dy * 46, hx + dx * 33 - dy * 4.2, hy + dy * 33 + dx * 4.2, hx + dx * 33 + dy * 4.2, hy + dy * 33 - dx * 4.2]);
+      // L'épieu d'os : une longue hampe d'os, une pointe à barbelures, des ligatures de lanière.
+      ctx.strokeStyle = '#efe6cf'; ctx.lineWidth = 3.4; ligne(hx - dx * 14, hy - dy * 14, hx + dx * 34, hy + dy * 34);
+      ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 0.9; { const q0 = P(-12, -0.9), q1 = P(32, -0.9); ligne(q0[0], q0[1], q1[0], q1[1]); }
+      ctx.fillStyle = '#ece0c2'; forme([[47, 0], [40, -2.6], [38, -5.2], [35.5, -2.2], [33, -2], [33, 2], [35.5, 2.2], [38, 5.2], [40, 2.6]]);
+      ctx.fillStyle = '#fffaf0'; forme([[47, 0], [40, -2.6], [36, -1.4], [40, -0.4]]);
+      lier(29, 33, 1.9); lier(-2, 4, 2);
     } else if (type === 'falcata') {
       // L'épée courbe des Ibères : la lame s'élargit et se recourbe vers la pointe.
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 2, hy + dy * 2);
-      ctx.fillStyle = c('pointe'); const nx = -dy, ny = dx;
-      poly([hx + dx * 2 - nx * 1.2, hy + dy * 2 - ny * 1.2, hx + dx * 12 - nx * 1.4, hy + dy * 12 - ny * 1.4, hx + dx * 20 + nx * 1.5, hy + dy * 20 + ny * 1.5,
-        hx + dx * 15 + nx * 3.6, hy + dy * 15 + ny * 3.6, hx + dx * 2 + nx * 1.2, hy + dy * 2 + ny * 1.2]);
+      // La poignée se termine en tête d'oiseau recourbée, en bronze.
+      seg(-4, 2, 3, c('arme')); lier(-3, 1, 1.5, '#8a3a24');
+      ctx.strokeStyle = BRONZE; ctx.lineWidth = 1.6; { const a = P(-4, 0), b = P(-6.5, 1.5), d = P(-5.5, 4); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], d[0], d[1]); ctx.stroke(); }
+      ctx.fillStyle = BRONZE; { const q = P(2.2, 0); disque(q[0], q[1], 2); const r = P(2.4, 3); disque(r[0], r[1], 1.2); }
+      ctx.fillStyle = c('pointe', -0.1);
+      forme([[3, -1.3], [10, -1.8], [16, -1], [21.5, 1.6], [19, 4], [14, 4.4], [8, 2.6], [3, 1.3]]);
+      ctx.fillStyle = c('pointe', 0.25); forme([[4, -1], [10, -1.4], [16, -0.6], [20, 1.4], [15, 1.2], [9, 0.2]]);
     } else if (type === 'baton') {
       // Le bâton du druide : long, noueux, une boule de gui qui luit au bout.
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 3.2; ligne(hx - dx * 22, hy - dy * 22, hx + dx * 26, hy + dy * 26);
@@ -1141,18 +1184,21 @@
     } else if (type === 'glaive' || type === 'epee' || type === 'grandeEpee') {
       // Une épée : pommeau et garde de bronze, lame droite. Courte pour le glaive, longue pour les épées gauloises.
       const lon = type === 'glaive' ? 18 : type === 'epee' ? 26 : 33, w = type === 'glaive' ? 2.7 : type === 'epee' ? 2.1 : 2.8;
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 4, hy - dy * 4, hx + dx * 2, hy + dy * 2);
-      ctx.fillStyle = '#c9a24a'; disque(hx - dx * 5.2, hy - dy * 5.2, 2.1);
-      ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 2; ligne(hx + dx * 2.6 - dy * 4.2, hy + dy * 2.6 + dx * 4.2, hx + dx * 2.6 + dy * 4.2, hy + dy * 2.6 - dx * 4.2);
-      ctx.fillStyle = c('pointe');
-      poly([hx + dx * 3 - dy * w, hy + dy * 3 + dx * w, hx + dx * (lon - 5) - dy * w, hy + dy * (lon - 5) + dx * w, hx + dx * lon, hy + dy * lon, hx + dx * (lon - 5) + dy * w, hy + dy * (lon - 5) - dx * w, hx + dx * 3 + dy * w, hy + dy * 3 - dx * w]);
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.8; ligne(hx + dx * 4, hy + dy * 4, hx + dx * (lon - 3), hy + dy * (lon - 3));
+      // Une poignée gainée de rouge, un pommeau en boule et une garde en barre de bronze ; la lame a un côté clair et un côté sombre.
+      const lw = type === 'glaive' ? w + 0.5 : w;
+      seg(-4, 2, 3.2, '#7a2a1e'); lier(-3.5, 1.5, 1.6, '#b03a2a');
+      ctx.fillStyle = BRONZE; { const q = P(-5.4); disque(q[0], q[1], 2.4); } ctx.fillStyle = nuance(BRONZE, 0.35); { const q = P(-5.8, -0.8); disque(q[0], q[1], 0.9); }
+      ctx.fillStyle = BRONZE; forme([[1.8, -4.6], [3.6, -4.6], [3.6, 4.6], [1.8, 4.6]]);
+      ctx.fillStyle = c('pointe', -0.12); forme([[3.5, -lw], [lon - 5, -lw], [lon, 0], [lon - 5, lw], [3.5, lw]]);
+      ctx.fillStyle = c('pointe', 0.22); forme([[3.5, -lw], [lon - 5, -lw], [lon, 0], [3.5, 0]]);
     } else if (type === 'pilum') {
       // Le pilum : une hampe de bois, un renfort, puis une longue tige de fer à pointe courte.
-      ctx.strokeStyle = c('arme'); ctx.lineWidth = 3; ligne(hx - dx * 15, hy - dy * 15, hx + dx * 15, hy + dy * 15);
-      ctx.fillStyle = c('arme'); poly([hx + dx * 12 - dy * 3, hy + dy * 12 + dx * 3, hx + dx * 18 - dy * 2, hy + dy * 18 + dx * 2, hx + dx * 18 + dy * 2, hy + dy * 18 - dx * 2, hx + dx * 12 + dy * 3, hy + dy * 12 - dx * 3]);
-      ctx.strokeStyle = c('pointe'); ctx.lineWidth = 1.5; ligne(hx + dx * 18, hy + dy * 18, hx + dx * 37, hy + dy * 37);
-      ctx.fillStyle = c('pointe'); poly([hx + dx * 43, hy + dy * 43, hx + dx * 36 - dy * 2.4, hy + dy * 36 + dx * 2.4, hx + dx * 36 + dy * 2.4, hy + dy * 36 - dx * 2.4]);
+      // La prise est gainée de rouge, la douille de bronze, la pointe petite et barbelée.
+      manche(-15, 16, 2.8); lier(-3, 4, 1.7, '#b03a2a');
+      ctx.fillStyle = BRONZE; forme([[13, -2.4], [18, -1.6], [18, 1.6], [13, 2.4]]);
+      ctx.strokeStyle = c('pointe', -0.1); ctx.lineWidth = 1.5; { const q0 = P(18), q1 = P(37); ligne(q0[0], q0[1], q1[0], q1[1]); }
+      ctx.fillStyle = c('pointe'); forme([[44, 0], [38, -2.6], [36.5, -1], [36.5, 1], [38, 2.6]]);
+      ctx.fillStyle = c('pointe', 0.3); forme([[44, 0], [38, -2.6], [37.5, 0]]);
     } else if (type === 'fronde') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 1.3; ligne(hx, hy, hx + dx * 13 - dy * 2, hy + dy * 13 + dx * 2); ligne(hx, hy, hx + dx * 13 + dy * 2, hy + dy * 13 - dx * 2);
       ctx.fillStyle = c('arme'); disque(hx + dx * 14, hy + dy * 14, 2.8);
