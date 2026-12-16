@@ -1032,19 +1032,69 @@
     for (let i = -2; i <= 2; i++) { ctx.strokeStyle = i & 1 ? '#5d6a2a' : '#9aa046'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + i, y); ctx.quadraticCurveTo(x + i * 3 * s, y - 9 * s, x + i * 6.5 * s, y - 7 * s + Math.abs(i) * s); ctx.stroke(); }
     ctx.lineCap = 'butt';
   }
+  // La tente de peaux d'après la planche (graphisme/references/decor-objets.webp) : perches croisées au sommet, liées de corde,
+  // peaux claires et sombres rapiécées, coutures en lanières, l'entrée sombre, des pierres qui tiennent le bas.
   function dTente(x, y, s) {
-    ctx.fillStyle = '#6d5740'; poly([x - 30 * s, y + 4, x, y - 50 * s, x + 8 * s, y + 10]);
-    ctx.fillStyle = '#8a7052'; poly([x + 8 * s, y + 10, x, y - 50 * s, x + 32 * s, y - 2]);
-    ctx.fillStyle = '#2a2019'; poly([x + 10 * s, y + 8, x + 14 * s, y - 20 * s, x + 22 * s, y + 3]);
-    ctx.strokeStyle = '#4a3b2c'; ctx.lineWidth = 2; ligne(x - 3, y - 46 * s, x + 4, y - 58 * s); ligne(x + 3, y - 46 * s, x - 4, y - 58 * s);
-    ctx.fillStyle = 'rgba(232,238,242,.9)'; poly([x - 16 * s, y - 22 * s, x, y - 50 * s, x + 2 * s, y - 30 * s]);
+    const enneige = clarte(T.rocHaut) > 0.82, g = Math.round(s * 10) + 61;
+    // Les perches, derrière.
+    ctx.strokeStyle = '#4a3624'; ctx.lineCap = 'round'; ctx.lineWidth = 1.5 * s;
+    for (const [a, b] of [[-5, -60], [4, -61]]) ligne(x, y - 48 * s, x + a * s, y + b * s);
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#5e4630'; poly([x - 31 * s, y + 4, x, y - 50 * s, x + 8 * s, y + 10]);
+    ctx.fillStyle = '#8a6a48'; poly([x + 8 * s, y + 10, x, y - 50 * s, x + 33 * s, y - 2]);
+    // Les pièces de peau, claires et sombres, cousues de grands points.
+    const piece = (pts, c) => { ctx.fillStyle = c; poly(pts.flatMap(([a, b]) => [x + a * s, y + b * s])); };
+    piece([[-22, -6], [-12, -24], [-4, -20], [-8, 0]], '#c8ae82'); piece([[-6, -36], [0, -46], [3, -30], [-3, -26]], '#d8c49a');
+    piece([[12, -22], [20, -12], [26, -3], [16, 2], [10, -8]], '#a8875e'); piece([[2, -42], [8, -36], [6, -28], [1, -32]], '#6e5236');
+    for (let k = 0; k < 6; k++) { const px = x + (-24 + hasard(k, g) * 50) * s, py = y - hasard(k, g + 1) * 40 * s; ctx.fillStyle = k % 2 ? 'rgba(255,240,210,.18)' : 'rgba(0,0,0,.2)'; ctx.fillRect(px, py, 3 * s, 1.2 * s); }
+    ctx.strokeStyle = '#e2cc94'; ctx.lineWidth = Math.max(1, 0.8 * s);
+    for (const [x0, y0, x1, y1] of [[-12, -24, -22, -6], [-3, -26, 3, -30], [10, -8, 12, -22]]) for (let u = 0.1; u < 1; u += 0.22) { const qx = x + (x0 + (x1 - x0) * u) * s, qy = y + (y0 + (y1 - y0) * u) * s; ligne(qx - 1.2 * s, qy - 0.8 * s, qx + 1.2 * s, qy + 0.8 * s); }
+    // Les perches qui dépassent, croisées et liées de corde.
+    ctx.strokeStyle = '#3e2c1c'; ctx.lineWidth = 1.5 * s; ctx.lineCap = 'round';
+    ligne(x - 1 * s, y - 44 * s, x - 7 * s, y - 60 * s); ligne(x + 1 * s, y - 44 * s, x + 7 * s, y - 59 * s); ligne(x, y - 44 * s, x + 1 * s, y - 62 * s);
+    ctx.strokeStyle = '#e2cc94'; ctx.lineWidth = 1.2 * s; ligne(x - 3 * s, y - 50 * s, x + 3 * s, y - 49 * s); ligne(x - 3 * s, y - 52 * s, x + 3 * s, y - 51 * s);
+    ctx.lineCap = 'butt';
+    // L'entrée, rabat relevé.
+    ctx.fillStyle = '#1e1610'; poly([x + 10 * s, y + 8, x + 14 * s, y - 22 * s, x + 23 * s, y + 3]);
+    ctx.fillStyle = '#b49470'; poly([x + 14 * s, y - 22 * s, x + 23 * s, y + 3, x + 26 * s, y - 1, x + 18 * s, y - 20 * s]);
+    if (enneige) { ctx.fillStyle = 'rgba(236,242,246,.95)'; poly([x - 16 * s, y - 22 * s, x, y - 50 * s, x + 2 * s, y - 30 * s, x - 6 * s, y - 24 * s]); }
+    // Les pierres qui tiennent le bas.
+    for (const [a, b, r] of [[-30, 4, 3.2], [-14, 8, 2.6], [30, -1, 3], [24, 6, 2.4]]) bloc(x + a * s, y + b, r * s, r * 0.9 * s, g + a, '#6e6a60', enneige ? '#e2e9ed' : '#9a9486', !enneige);
   }
+  // Le totem : un poteau d'écorce, un crâne d'aurochs aux grandes cornes sur la traverse, un second crâne plus bas,
+  // des os et des plumes rousses qui pendent, des côtes liées autour du poteau, des pierres au pied.
   function dTotem(x, y) {
-    ctx.strokeStyle = '#4a3b2c'; ctx.lineWidth = 3; ligne(x, y, x, y - 46);
-    ctx.strokeStyle = '#e6dfcf'; ctx.lineWidth = 2.5; ligne(x - 8, y - 30, x + 8, y - 36); ligne(x - 8, y - 36, x + 8, y - 30);
-    ctx.fillStyle = '#ece5d3'; disque(x, y - 48, 6); ctx.fillRect(x - 3.5, y - 45, 7, 6);
-    ctx.fillStyle = '#2a2019'; disque(x - 2.2, y - 49, 1.5); disque(x + 2.2, y - 49, 1.5);
-    ctx.fillStyle = '#9c2f22'; ctx.fillRect(x - 1, y - 28, 2, 10);
+    const OS = '#e8e0cc', OS2 = '#b8ae96';
+    bloc(x - 4, y + 2, 4, 3.5, 71, '#6a665c', '#9a9486', true); bloc(x + 4, y + 3, 3.5, 3, 72, '#6a665c', '#9a9486', false);
+    ctx.fillStyle = '#4a3624'; poly([x - 2.6, y + 1, x - 2, y - 50, x + 2, y - 50, x + 2.8, y + 1]);
+    ctx.fillStyle = '#6e5236'; poly([x + 0.3, y + 1, x + 0.4, y - 50, x + 2, y - 50, x + 2.8, y + 1]);
+    ctx.strokeStyle = '#2e2216'; ctx.lineWidth = 0.8; for (const dx of [-1.4, 1]) ligne(x + dx, y - 2, x + dx + 0.3, y - 46);
+    // La traverse, et ce qui y pend : os, plumes.
+    ctx.strokeStyle = '#4a3624'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ligne(x - 12, y - 41, x + 12, y - 43);
+    ctx.strokeStyle = '#3a2a1c'; ctx.lineWidth = 0.8;
+    for (const [dx, l] of [[-10, 9], [10, 10], [-6, 6], [6, 7]]) ligne(x + dx, y - 41.5, x + dx, y - 41.5 + l * 0.4);
+    ctx.strokeStyle = OS; ctx.lineWidth = 1.6; ligne(x - 6, y - 39, x - 6, y - 33); ligne(x + 6, y - 39, x + 6, y - 32);
+    ctx.fillStyle = OS; disque(x - 6, y - 32.6, 1.3); disque(x + 6, y - 31.6, 1.3);
+    const plume = (px, py) => { ctx.fillStyle = '#a8521e'; poly([px - 1.2, py, px + 1.2, py, px + 0.8, py + 9, px, py + 11, px - 0.8, py + 9]); ctx.fillStyle = '#d07a34'; ctx.fillRect(px - 0.3, py + 1, 0.6, 9); };
+    plume(x - 10, y - 39); plume(x + 10, y - 40);
+    // Les côtes liées autour du poteau.
+    ctx.strokeStyle = OS; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(x, y - 20 + k * 3.2, 5.5 - k * 0.6, 2, 0, 0.1, Math.PI - 0.1); ctx.stroke(); }
+    ctx.strokeStyle = '#e2cc94'; ctx.lineWidth = 0.9; ligne(x - 2.5, y - 22, x + 2.5, y - 14); ligne(x + 2.5, y - 22, x - 2.5, y - 14);
+    ctx.lineCap = 'butt';
+    // Les crânes : celui d'aurochs en haut, avec ses cornes, un plus petit dessous.
+    const crane = (cx, cy, k, cornes) => {
+      if (cornes) {
+        ctx.strokeStyle = '#d8ccb0'; ctx.lineWidth = 2.4 * k; ctx.lineCap = 'round';
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sd * 3 * k, cy - 3 * k); ctx.quadraticCurveTo(cx + sd * 11 * k, cy - 4 * k, cx + sd * 9 * k, cy - 11 * k); ctx.stroke(); }
+        ctx.strokeStyle = '#3a3026'; ctx.lineWidth = 1.4 * k; for (const sd of [-1, 1]) ligne(cx + sd * 9.5 * k, cy - 9.5 * k, cx + sd * 9 * k, cy - 11.5 * k);
+        ctx.lineCap = 'butt';
+      }
+      ctx.fillStyle = OS2; poly([cx - 4.4 * k, cy - 4 * k, cx + 4.4 * k, cy - 4 * k, cx + 2.6 * k, cy + 6 * k, cx, cy + 8 * k, cx - 2.6 * k, cy + 6 * k]);
+      ctx.fillStyle = OS; poly([cx - 3.8 * k, cy - 4 * k, cx + 3.8 * k, cy - 4 * k, cx + 2 * k, cy + 5 * k, cx - 2 * k, cy + 5 * k]);
+      ctx.fillStyle = '#2a2019'; disque(cx - 1.8 * k, cy - 1 * k, 1.2 * k); disque(cx + 1.8 * k, cy - 1 * k, 1.2 * k); ctx.fillRect(cx - 1 * k, cy + 4.5 * k, 0.8 * k, 1.4 * k); ctx.fillRect(cx + 0.3 * k, cy + 4.5 * k, 0.8 * k, 1.4 * k);
+    };
+    crane(x, y - 30, 0.8, false); crane(x, y - 47, 1.05, true);
   }
   // Un arbre mort : tronc tordu et creusé, racines étalées, branches nues qui se divisent en fourches.
   function dArbre(x, y, s) {
@@ -1209,13 +1259,27 @@
     ctx.fillStyle = '#b08a32'; poly([x + 3, y - 74, x + 7, y - 72, x + 3, y - 71]);
     const g = 0.5 + Math.sin(tps * 4) * 0.25; ctx.fillStyle = 'rgba(255,240,180,' + g.toFixed(2) + ')'; ctx.fillRect(x - 13, y - 79, 2, 2); ctx.fillRect(x + 10, y - 77, 2, 2);
   }
-  // Une enseigne de cohorte : hampe, traverse, étoffe rouge, main de bronze.
+  // L'enseigne romaine : la hampe à pointe de bronze, la traverse aux embouts dorés, l'étendard rouge à franges d'or,
+  // l'aigle de bronze aux ailes ouvertes au sommet.
   function dEnseigne(x, y) {
-    ctx.strokeStyle = '#5a3d26'; ctx.lineWidth = 3; ligne(x, y, x + 1, y - 62);
-    ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 2.4; ligne(x - 9, y - 54, x + 11, y - 55);
-    ctx.fillStyle = '#8f1f18'; poly([x - 8, y - 53, x + 10, y - 54, x + 9, y - 36, x + 5, y - 39, x + 1, y - 35, x - 3, y - 39, x - 7, y - 36]);
-    ctx.fillStyle = '#b5332a'; poly([x + 1, y - 53.5, x + 10, y - 54, x + 9, y - 36, x + 5, y - 39, x + 1, y - 35]);
-    ctx.fillStyle = '#c9a24a'; disque(x + 1, y - 44, 2.6); disque(x + 1, y - 64, 3.4); ctx.fillRect(x - 0.5, y - 71, 3, 5);
+    ctx.strokeStyle = '#4a321e'; ctx.lineWidth = 3; ligne(x, y, x + 1, y - 64);
+    ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 1; ligne(x + 0.8, y - 2, x + 1.6, y - 62);
+    ctx.fillStyle = '#c9a24a'; poly([x - 1.4, y, x + 1.6, y, x + 0.2, y + 5]);
+    // La traverse et l'étendard.
+    ctx.strokeStyle = '#a8842e'; ctx.lineWidth = 2.6; ligne(x - 10, y - 55, x + 12, y - 56);
+    ctx.fillStyle = '#e0bc5a'; disque(x - 10.5, y - 55, 1.8); disque(x + 12.5, y - 56, 1.8);
+    ctx.fillStyle = '#7a1812'; poly([x - 8, y - 54, x + 10, y - 55, x + 10, y - 34, x - 8, y - 33]);
+    ctx.fillStyle = '#a8261c'; poly([x - 8, y - 54, x + 4, y - 54.6, x + 5, y - 33.6, x - 8, y - 33]);
+    ctx.fillStyle = '#c23a2a'; poly([x - 6, y - 52, x - 1, y - 52.3, x, y - 36, x - 6, y - 35.6]);
+    ctx.strokeStyle = '#d8b04c'; ctx.lineWidth = 1; ligne(x - 7, y - 51.5, x + 9, y - 52.3); ligne(x - 7, y - 36, x + 9, y - 36.6);
+    ctx.strokeStyle = '#e6c058'; ctx.lineWidth = 0.9; for (let k = 0; k <= 9; k++) { const fx = x - 8 + k * 2; ligne(fx, y - 33 - k * 0.1, fx, y - 30 - k * 0.1); }
+    // L'aigle.
+    const ay = y - 64;
+    ctx.fillStyle = '#c9a24a'; ctx.fillRect(x - 2.5, ay - 1, 6, 2.4);
+    ctx.fillStyle = '#a8842e'; poly([x + 0.5, ay - 4, x - 9, ay - 11, x - 7, ay - 6, x - 2, ay - 2]); poly([x + 1.5, ay - 4, x + 11, ay - 11, x + 9, ay - 6, x + 4, ay - 2]);
+    ctx.fillStyle = '#e0bc5a'; poly([x + 0.5, ay - 5, x - 8, ay - 10.5, x - 4, ay - 6]); poly([x + 1.5, ay - 5, x + 10, ay - 10.5, x + 6, ay - 6]);
+    ctx.fillStyle = '#c9a24a'; ovale(x + 1, ay - 4, 2.4, 3.4); disque(x + 2, ay - 8.4, 1.6);
+    ctx.fillStyle = '#f0d27a'; ctx.fillRect(x + 0.3, ay - 6, 1, 2); ctx.fillStyle = '#7a5a1e'; ctx.fillRect(x + 3.2, ay - 8.6, 1.4, 0.9);
   }
   function dTouffe(x, y, s, c1 = '#c2b678', c2 = '#7f774a') {
     // Une touffe d'herbe : des brins souples qui retombent, deux tons.
@@ -1229,14 +1293,41 @@
     ctx.strokeStyle = '#3a2c1e'; ctx.lineWidth = 1.2; ligne(x - 3 * s, y, x - 5 * s, y - 5 * s); ligne(x + 2 * s, y, x + 4 * s, y - 5 * s);
     feuilles(x - 9 * s, y - 8 * s, 8.5 * s, F, g); feuilles(x + 9 * s, y - 8 * s, 8.5 * s, F, g + 9); feuilles(x, y - 14 * s, 10 * s, F, g + 21);
   }
+  // La hutte en os de mammouth : un dôme de peaux poilues, des défenses courbes plantées en arceaux et liées de corde,
+  // un crâne de mammouth au sommet, l'entrée sombre entre deux défenses, des os au pied.
   function dHutte(x, y) {
-    ctx.fillStyle = '#5f4b37'; ctx.beginPath(); ctx.ellipse(x, y, 34, 15, 0, 0, Math.PI); ctx.ellipse(x, y, 34, 40, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#7a6248'; ctx.beginPath(); ctx.ellipse(x + 6, y, 26, 12, 0, 0, Math.PI); ctx.ellipse(x + 6, y, 26, 36, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#e9e3d2'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
-    for (const d of [-22, -8, 6, 20, 30]) { ctx.beginPath(); ctx.moveTo(x + d, y + 8 - Math.abs(d) * 0.12); ctx.quadraticCurveTo(x + d * 0.7, y - 30, x + d * 0.15, y - 38); ctx.stroke(); }
-    ctx.fillStyle = '#1d1511'; ctx.beginPath(); ctx.ellipse(x + 10, y + 7, 8, 5, 0, 0, Math.PI); ctx.ellipse(x + 10, y + 7, 8, 17, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 1, y + 9); ctx.quadraticCurveTo(x + 1, y - 18, x + 10, y - 14); ctx.stroke();
+    const OS = '#e8dfc6', OS2 = '#b8ab8a';
+    ctx.fillStyle = '#4a3624'; ctx.beginPath(); ctx.ellipse(x, y, 34, 15, 0, 0, Math.PI); ctx.ellipse(x, y, 34, 40, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    // Les peaux : des pans de fourrure brune et claire, poils dessinés dedans.
+    masse([[x - 14, y - 16, 20, 20], [x + 14, y - 16, 20, 20], [x, y - 24, 26, 18]], '#7a5636', { poil: 120, graine: 81, plat: false });
+    ctx.fillStyle = '#c8b088'; poly([x - 26, y - 14, x - 16, y - 30, x - 8, y - 26, x - 14, y - 10]); poly([x + 8, y - 34, x + 20, y - 30, x + 22, y - 18, x + 12, y - 22]);
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; for (let k = 0; k < 8; k++) ctx.fillRect(x - 24 + hasard(k, 82) * 44, y - 6 - hasard(k, 83) * 28, 4, 1);
+    // Les défenses en arceaux, avec leur côté éclairé, liées de corde.
+    ctx.lineCap = 'round';
+    // Chaque défense part du sol, longe le dôme et se recourbe vers le haut sans rejoindre les autres.
+    for (const [d, h] of [[-30, 26], [-20, 36], [-8, 40], [30, 26]]) {
+      const x0 = x + d, sens = d < 0 ? 1 : -1, xt = x0 + sens * 9, yt = y - h;
+      for (const [c, w, o] of [[OS2, 4.4, 0], [OS, 2.4, -0.8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0 + o, y + 6 + o); ctx.quadraticCurveTo(x0 - sens * 2 + o, yt + h * 0.3, xt + o, yt + o); ctx.stroke(); }
+      ctx.strokeStyle = '#c89a52'; ctx.lineWidth = 1.2; const ym = y - h * 0.45; ligne(x0 - sens * 1 - 2.5, ym, x0 - sens * 1 + 2.5, ym + 1);
+    }
+    ctx.lineCap = 'butt';
+    // L'entrée : un trou sombre encadré de deux défenses qui se rejoignent.
+    ctx.fillStyle = '#1a120d'; ctx.beginPath(); ctx.ellipse(x + 10, y + 7, 8, 5, 0, 0, Math.PI); ctx.ellipse(x + 10, y + 7, 8, 17, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = OS2; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 1, y + 9); ctx.quadraticCurveTo(x + 1, y - 18, x + 10, y - 14); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 21, y + 8); ctx.quadraticCurveTo(x + 19, y - 18, x + 10, y - 14); ctx.stroke();
+    ctx.strokeStyle = OS; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x - 1.8, y + 8); ctx.quadraticCurveTo(x + 0.2, y - 18, x + 9.4, y - 15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 20.2, y + 7); ctx.quadraticCurveTo(x + 18.2, y - 18, x + 10, y - 15); ctx.stroke();
+    // Le crâne de mammouth au sommet, et deux os au pied.
+    // Le crâne : un dôme d'os, deux orbites, les alvéoles des défenses et le trou de la trompe.
+    const cy0 = y - 41;
+    ctx.fillStyle = OS2; poly([x - 9, cy0 + 2, x - 7, cy0 - 6, x, cy0 - 9, x + 7, cy0 - 6, x + 9, cy0 + 2, x + 4, cy0 + 7, x - 4, cy0 + 7]);
+    ctx.fillStyle = OS; poly([x - 7.5, cy0 + 1, x - 6, cy0 - 5, x, cy0 - 8, x + 6, cy0 - 5, x + 7, cy0, x + 2, cy0 + 2, x - 3, cy0 + 2]);
+    ctx.fillStyle = '#2a2019'; ovale(x - 4, cy0 - 1, 1.8, 1.4); ovale(x + 4, cy0 - 1, 1.8, 1.4); ovale(x, cy0 + 4, 1.6, 1.4);
+    ctx.fillStyle = '#4a3a2a'; disque(x - 4.5, cy0 + 5, 1.4); disque(x + 4.5, cy0 + 5, 1.4);
+    ctx.strokeStyle = OS; ctx.lineWidth = 2;
+    for (const [a, b, c2, d2] of [[-30, 10, -20, 12], [24, 11, 33, 9]]) { ligne(x + a, y + b, x + c2, y + d2); ctx.fillStyle = OS; disque(x + a, y + b, 1.8); disque(x + c2, y + d2, 1.8); }
     ctx.lineCap = 'butt';
   }
   function dPortique(x, y) {
@@ -1287,12 +1378,23 @@
     aiguille(x + 9 * s, 4, 17, 3); aiguille(x - 9 * s, 4.5, 20, 6); aiguille(x, 8, 38, 0); aiguille(x + 5 * s, 3.5, 12, 9);
     bloc(x - 4 * s, y + 4, 4 * s, 3 * s, g, '#4a3e30', '#7a6a52', false);
   }
+  // La torche : un manche de bois, la tête enroulée de corde et de poix, la flamme en trois couleurs, des étincelles.
   function dTorche(x, y, tps) {
     lumiere(x, y - 30, 230, 0.85 + Math.sin(tps * 8 + x) * 0.07 + Math.sin(tps * 13 + x) * 0.04, 1);
-    ctx.strokeStyle = '#3d2e22'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ligne(x, y, x + 1, y - 34); ctx.lineCap = 'butt';
-    const o = Math.sin(tps * 10 + x) * 1.6;
-    ctx.fillStyle = '#e2561e'; ctx.beginPath(); ctx.moveTo(x - 5, y - 33); ctx.quadraticCurveTo(x - 6, y - 44, x + 1 + o, y - 52); ctx.quadraticCurveTo(x + 8, y - 44, x + 7, y - 33); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.moveTo(x - 2, y - 34); ctx.quadraticCurveTo(x - 2, y - 40, x + 1 + o * 0.5, y - 45); ctx.quadraticCurveTo(x + 5, y - 40, x + 4, y - 34); ctx.closePath(); ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#3d2e22'; ctx.lineWidth = 3.5; ligne(x, y, x + 1, y - 30);
+    ctx.strokeStyle = '#6e5236'; ctx.lineWidth = 1.2; ligne(x + 0.8, y - 1, x + 1.6, y - 28);
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#4a3020'; poly([x - 3, y - 26, x + 5, y - 27, x + 4.5, y - 35, x - 2.5, y - 34]);
+    ctx.strokeStyle = '#c8a060'; ctx.lineWidth = 0.9; for (const k of [0, 2.4, 4.8, 7.2]) ligne(x - 2.8, y - 27 - k, x + 4.8, y - 28.5 - k);
+    const o = Math.sin(tps * 10 + x) * 1.6, o2 = Math.sin(tps * 13 + x * 2) * 1.2;
+    ctx.fillStyle = '#d2421a'; ctx.beginPath(); ctx.moveTo(x - 5, y - 33); ctx.quadraticCurveTo(x - 7, y - 45, x + 1 + o, y - 55); ctx.quadraticCurveTo(x + 9, y - 45, x + 7, y - 33); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f59a23'; ctx.beginPath(); ctx.moveTo(x - 3.5, y - 34); ctx.quadraticCurveTo(x - 4, y - 43, x + 1 + o2, y - 49); ctx.quadraticCurveTo(x + 7, y - 42, x + 5.5, y - 34); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.moveTo(x - 1.5, y - 34); ctx.quadraticCurveTo(x - 1.5, y - 39, x + 1 + o * 0.5, y - 43); ctx.quadraticCurveTo(x + 4, y - 39, x + 3.5, y - 34); ctx.closePath(); ctx.fill();
+    // Des étincelles qui montent.
+    ctx.fillStyle = '#ffc860';
+    for (let k = 0; k < 3; k++) { const u = (tps * 0.9 + k / 3 + x * 0.01) % 1; ctx.globalAlpha = 1 - u; ctx.fillRect(x + 1 + Math.sin(u * 9 + k * 2) * 4, y - 50 - u * 18, 1.3, 1.3); }
+    ctx.globalAlpha = 1;
   }
   // Des peintures à l'ocre sur le rebord de la roche : des mains aux doigts écartés, une bête.
   function dFresque(x, y) {
@@ -1342,11 +1444,19 @@
   }
   function dFeu(x, y, allume, tps, gros) {
     const s = gros ? 1.5 : 1;
-    ctx.fillStyle = '#7a8086';
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; ovale(x + Math.cos(a) * 13 * s, y + Math.sin(a) * 6 * s, 3.6 * s, 2.4 * s); }
-    ctx.strokeStyle = '#3d2e22'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
-    ligne(x - 8 * s, y + 1, x + 8 * s, y - 3 * s); ligne(x - 7 * s, y - 4 * s, x + 7 * s, y + 2);
+    // Le cercle de pierres (celles du fond d'abord), les bûches croisées, leur bout clair et le rougeoiement des braises.
+    const pierreFeu = (i) => { const a = (i / 8) * 6.283, px = x + Math.cos(a) * 13 * s, py = y + Math.sin(a) * 6 * s;
+      ctx.fillStyle = '#545454'; ovale(px, py, 4 * s, 2.8 * s); ctx.fillStyle = '#8a8a84'; ovale(px - 0.6 * s, py - 0.9 * s, 3 * s, 1.7 * s); ctx.fillStyle = '#6a7a34'; ctx.fillRect(px - 1.6 * s, py - 2.2 * s, 2 * s, 0.9 * s); };
+    for (let i = 4; i < 8; i++) pierreFeu(i);
+    ctx.lineCap = 'round';
+    for (const [x0, y0, x1, y1] of [[-9, 1, 8, -4], [-7, -4, 8, 2], [-2, 3, 3, -7]]) {
+      ctx.strokeStyle = '#3d2a1c'; ctx.lineWidth = 4 * s; ligne(x + x0 * s, y + y0 * s, x + x1 * s, y + y1 * s);
+      ctx.strokeStyle = '#6e4a2c'; ctx.lineWidth = 1.4 * s; ligne(x + x0 * s, y + (y0 - 1) * s, x + x1 * s, y + (y1 - 1) * s);
+      ctx.fillStyle = '#b08858'; disque(x + x0 * s, y + y0 * s, 1.6 * s);
+    }
     ctx.lineCap = 'butt';
+    if (allume) { ctx.fillStyle = '#e8641e'; for (let k = 0; k < 5; k++) ctx.fillRect(x + (-6 + k * 3) * s, y + (-1 + (k % 2) * 2) * s, 1.6 * s, 1.2 * s); }
+    for (let i = 0; i < 4; i++) pierreFeu(i);
     if (!allume) return;
     const f = (k, c, w, hh) => {
       const o = Math.sin(tps * 9 + k) * 2.5 * s;
@@ -1357,6 +1467,9 @@
       ctx.closePath(); ctx.fill();
     };
     f(0, '#e2561e', 9 * s, 30 * s); f(1.7, '#f59a23', 6.5 * s, 22 * s); f(3.1, '#ffe07a', 3.5 * s, 13 * s);
+    ctx.fillStyle = '#ffc860';
+    for (let k = 0; k < 4; k++) { const u = (tps * 0.8 + k / 4) % 1; ctx.globalAlpha = 1 - u; ctx.fillRect(x + Math.sin(u * 7 + k * 3) * 6 * s, y - (22 + u * 26) * s, 1.4, 1.4); }
+    ctx.globalAlpha = 1;
   }
   // Les lumières ne sont plus peintes : elles sont notées, puis appliquées à toute l'image en paliers tramés.
   const lumieres = [];
@@ -1388,7 +1501,10 @@
         ctx.beginPath(); ctx.moveTo(-3.5, -22); ctx.quadraticCurveTo(-10, -21, -7, -13); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(3.5, -22); ctx.quadraticCurveTo(10, -21, 7, -13); ctx.stroke();
         ctx.lineCap = 'butt';
+        // Les bandes peintes en clair, et la terre usée par endroits.
+        ctx.fillStyle = '#e0b088'; ctx.fillRect(-7.2, -13, 14.4, 1.3); ctx.fillRect(-6.6, -10.5, 13.2, 0.9); ctx.fillRect(-5.2, -3, 10.4, 1);
         ctx.fillStyle = '#6e3a22'; ctx.fillRect(-6.5, -6, 13, 1.2);
+        ctx.fillStyle = 'rgba(120,130,70,.55)'; ctx.fillRect(-5, -2, 3, 1.4); ctx.fillRect(2, -15, 2, 1.2);
         ctx.restore();
       };
       amphore(x - 7, y + 1, 0.82, -0.28); amphore(x + 4, y + 3, 1, 0.1);
@@ -3154,7 +3270,9 @@
   function vitrine(cv, l = ['pin', 'chene0', 'chene1', 'chene2', 'olivier', 'arbre', 'buisson', 'roseaux', 'touffe', 'roc', 'menhir', 'pierre', 'stalag', 'fresque']) {
     const g = cv.getContext('2d'), F = { pin: () => dPin(0, 0, 2.6), chene0: () => dChene(0, 0, 1.9, 0), chene1: () => dChene(0, 0, 1.9, 1), chene2: () => dChene(0, 0, 1.9, 2), olivier: () => dOlivier(0, 0, 1.9),
       arbre: () => dArbre(0, 0, 2.2), buisson: () => dBuisson(0, 0, 1.6), roseaux: () => dRoseaux(0, 0, 2), touffe: () => dTouffe(0, 0, 1.5), roc: () => dRoc(0, 0, 1.6), menhir: () => dMenhir(0, 0, 1.7),
-      pierre: () => { ctx.save(); ctx.scale(1.3, 1.3); dPierre(0, 0); ctx.restore(); }, stalag: () => dStalag(0, 0, 1.8), fresque: () => dFresque(0, 0) };
+      pierre: () => { ctx.save(); ctx.scale(1.3, 1.3); dPierre(0, 0); ctx.restore(); }, stalag: () => dStalag(0, 0, 1.8), fresque: () => dFresque(0, 0),
+      tente: () => dTente(0, 0, 1.5), hutte: () => dHutte(0, 0), totem: () => { ctx.save(); ctx.scale(1.3, 1.3); dTotem(0, 0); ctx.restore(); }, enseigne: () => dEnseigne(0, 0),
+      feu: () => dFeu(0, 0, true, 1.3, false), torche: () => dTorche(0, 0, 1.3), coffre: () => dCoffre(0, 0, false, 1, 'amphore') };
     l.forEach((k, i) => g.drawImage(decorCuit('vitrine' + k + Math.random(), F[k], k !== 'fresque'), (i % 7) * 170 - 60, Math.floor(i / 7) * 300 - 20));
   }
   OA.dessin = { init, preparer, rendre, taille, vitrine };
