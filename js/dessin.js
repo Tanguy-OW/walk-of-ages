@@ -837,33 +837,115 @@
     return ctx.createPattern(c, 'repeat');
   }
 
-  // ---------- Le décor ----------
-  // Un sapin : quatre étages de branches dentelées, ombrés à gauche, la neige posée sur le dessus.
-  function dPin(x, y, s) {
-    ctx.fillStyle = '#3a2c20'; ctx.fillRect(x - 2 * s, y - 12 * s, 4 * s, 13 * s);
-    ctx.fillStyle = '#5a4532'; ctx.fillRect(x, y - 12 * s, 2 * s, 13 * s);
-    for (let i = 0; i < 4; i++) {
-      const w = (20 - i * 4.2) * s, yb = y - (7 + i * 13) * s, yt = yb - (24 - i * 2) * s;
-      const bord = [];
-      for (let k = 6; k >= 0; k--) { const u = k / 6; bord.push(x - w + u * 2 * w, yb + (k % 2 ? -3 * s : 1.5 * s)); }
-      ctx.fillStyle = '#1d3428'; poly([x, yt].concat(bord));
-      ctx.fillStyle = '#2c4a38'; poly([x, yt, x + w, yb, x + w * 0.1, yb - 1.5 * s]);
-      ctx.fillStyle = '#3b5d47'; poly([x + 1, yt + 4 * s, x + w * 0.7, yb - 1.5 * s, x + w * 0.25, yb - 2.5 * s]);
-      // La neige : une calotte sur la pointe, et des paquets sur les branches.
-      ctx.fillStyle = '#e8eff2'; poly([x, yt, x - w * 0.45, yt + (yb - yt) * 0.55, x - w * 0.1, yt + (yb - yt) * 0.42, x + w * 0.3, yt + (yb - yt) * 0.5]);
-      ctx.fillStyle = '#b9c9d2'; poly([x - w * 0.45, yt + (yb - yt) * 0.55, x - w * 0.1, yt + (yb - yt) * 0.42, x - w * 0.2, yt + (yb - yt) * 0.62]);
-      ctx.fillStyle = '#e8eff2'; ctx.fillRect(x - w * 0.85, yb - 3 * s, w * 0.4, 1.6 * s);
+  // ---- Le décor d'après les planches de Tanguy (graphisme/references/decor-arbres.webp, decor-rochers.webp) ----
+  const clarte = (h) => { const v = parseInt(h.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255; };
+  // Une touffe de feuillage : une boule sombre couverte de petites feuilles, plus claires vers la lumière (en haut à gauche).
+  // F : quatre tons, du plus sombre au reflet. l : la forme des feuilles (1 rondes, plus grand = allongées).
+  function feuilles(cx, cy, r, F, g, l = 1) {
+    ctx.fillStyle = F[0]; ovale(cx, cy, r, r * 0.88);
+    const n = Math.round(r * 2.2);
+    for (let i = 0; i < n; i++) {
+      const a = hasard(i, g) * 6.2832, d = Math.sqrt(hasard(i, g + 7)) * r * 0.92;
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.88;
+      const lum = ((cx - x) * 0.7 + (cy - y)) / r + (hasard(i, g + 3) - 0.5) * 0.5;
+      ctx.fillStyle = lum > 0.45 ? F[2] : lum > -0.25 ? F[1] : nuance(F[0], 0.08);
+      const t = r * (0.2 + hasard(i, g + 5) * 0.08);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a); ovale(0, 0, t * (l > 1 ? 1.3 : 1), t / l * 0.8); ctx.restore();
+      if (lum > 0.75) { ctx.fillStyle = F[3]; ctx.fillRect(x - t * 0.3, y - t * 0.45, t * 0.7, t * 0.4); }
     }
   }
-  function dRoc(x, y, s) {
-    ctx.fillStyle = nuance(T.rocCorps, -0.35); poly([x - 14 * s, y + 1, x - 10 * s, y - 10 * s, x - 2 * s, y - 15 * s, x - 1 * s, y + 3 * s]);
-    ctx.fillStyle = T.rocCorps; poly([x - 2 * s, y - 15 * s, x + 11 * s, y - 9 * s, x + 15 * s, y, x - 1 * s, y + 3 * s]);
-    ctx.fillStyle = T.rocHaut; poly([x - 10 * s, y - 10 * s, x - 2 * s, y - 15 * s, x + 11 * s, y - 9 * s, x + 2 * s, y - 7 * s]);
-    ctx.fillStyle = nuance(T.rocCorps, -0.5); ctx.fillRect(x + 4 * s, y - 6 * s, 1, 5 * s); ctx.fillRect(x - 6 * s, y - 4 * s, 1, 4 * s);
+  // Une branche qui s'amincit en se tordant.
+  function branche(x0, y0, x1, y1, xc, yc, w0, w1, col) {
+    const N = 8; let px = x0, py = y0;
+    ctx.strokeStyle = col; ctx.lineCap = 'round';
+    for (let k = 1; k <= N; k++) {
+      const u = k / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+      const x = a * x0 + b * xc + c * x1, y = a * y0 + b * yc + c * y1;
+      ctx.lineWidth = w0 + (w1 - w0) * u; ligne(px, py, x, y); px = x; py = y;
+    }
+    ctx.lineCap = 'butt';
   }
+  // Un tronc noueux : large au pied, avec des racines qui s'étalent, l'écorce veinée, un côté dans la lumière.
+  function tronc(x, y, s, h, l, E, g, pench = 0) {
+    const pts = [x - l * 2.2 * s, y + 1, x - l * 1.1 * s, y - 2 * s, x - l * 0.75 * s + pench * 0.5 * s, y - h * 0.5 * s, x - l * 0.62 * s + pench * s, y - h * s,
+      x + l * 0.62 * s + pench * s, y - h * s, x + l * 0.8 * s + pench * 0.5 * s, y - h * 0.5 * s, x + l * 1.2 * s, y - 2 * s, x + l * 2.3 * s, y + 1.5];
+    ctx.fillStyle = E[0]; poly(pts);
+    ctx.fillStyle = E[1]; poly([x + pench * 0.3 * s, y + 1, x + pench * s, y - h * s, x + l * 0.55 * s + pench * s, y - h * s, x + l * 0.8 * s + pench * 0.5 * s, y - h * 0.5 * s, x + l * 1.2 * s, y - 2 * s, x + l * 2.3 * s, y + 1.5]);
+    // Les racines, et l'écorce en longues veines.
+    ctx.fillStyle = E[0]; poly([x - l * 2.2 * s, y + 1, x - l * 3 * s, y + 2.5, x - l * 0.6 * s, y - 3 * s]);
+    ctx.fillStyle = E[1]; poly([x + l * 2.3 * s, y + 1.5, x + l * 3.1 * s, y + 3, x + l * 0.6 * s, y - 3 * s]);
+    ctx.lineWidth = Math.max(1, 0.7 * s);
+    for (let k = 0; k < 5; k++) {
+      const u = -0.7 + k * 0.35, b = hasard(k, g) * 6 - 3;
+      ctx.strokeStyle = k % 2 ? E[2] : nuance(E[0], -0.25);
+      ctx.beginPath(); ctx.moveTo(x + u * l * 1.4 * s, y - 1); ctx.quadraticCurveTo(x + (u * l + b * 0.2) * s + pench * 0.5 * s, y - h * 0.5 * s, x + u * l * 0.7 * s + pench * s, y - h * 0.95 * s); ctx.stroke();
+    }
+  }
+  // Un bloc de roche : facettes éclairées dessus, sombre à droite, fissures, mousse sur le dessus (ou neige si la roche est enneigée).
+  function bloc(cx, cy, w, h, g, base, haut, mousse) {
+    const j = (k, a) => 1 + (hasard(k, g) - 0.5) * a;
+    const P = [cx - w, cy, cx - w * 1.02 * j(1, 0.15), cy - h * 0.48, cx - w * 0.62, cy - h * 0.95 * j(2, 0.12), cx - w * 0.05, cy - h, cx + w * 0.58, cy - h * 0.86 * j(3, 0.12), cx + w * j(4, 0.1), cy - h * 0.36, cx + w * 0.94, cy];
+    ctx.fillStyle = base; poly(P);
+    ctx.fillStyle = nuance(base, -0.3); poly([P[8], P[9], P[10], P[11], P[12], P[13], cx + w * 0.18, cy, cx + w * 0.12, cy - h * 0.55]);
+    ctx.fillStyle = haut; poly([P[2], P[3], P[4], P[5], P[6], P[7], P[8], P[9], cx + w * 0.12, cy - h * 0.55, cx - w * 0.55, cy - h * 0.46]);
+    ctx.fillStyle = nuance(base, 0.12); poly([P[2], P[3], cx - w * 0.55, cy - h * 0.46, cx - w * 0.4, cy - h * 0.1, P[0], P[1]]);
+    // Le grain de la pierre et les fissures.
+    for (let k = 0; k < Math.round(w * h * 0.04); k++) { const x = cx + (hasard(k, g + 9) - 0.5) * w * 1.5, y = cy - hasard(k, g + 11) * h * 0.85; ctx.fillStyle = k % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,240,210,.14)'; ctx.fillRect(x, y, 1.4, 1); }
+    ctx.strokeStyle = nuance(base, -0.45); ctx.lineWidth = 1;
+    ligne(cx - w * 0.2, cy - h * 0.7, cx - w * 0.05, cy - h * 0.35); ligne(cx - w * 0.05, cy - h * 0.35, cx + w * 0.3, cy - h * 0.2);
+    ligne(cx + w * 0.5, cy - h * 0.7, cx + w * 0.62, cy - h * 0.3);
+    ctx.strokeStyle = nuance(haut, 0.15); ligne(P[4], P[5] + 1, P[6], P[7] + 1);
+    if (mousse) for (let k = 0; k < 4; k++) {
+      const x = cx + (hasard(k, g + 13) - 0.5) * w * 1.1, y = cy - h * (0.72 + hasard(k, g + 14) * 0.2), r = w * (0.12 + hasard(k, g + 15) * 0.1);
+      ctx.fillStyle = '#5a6a22'; ovale(x, y, r, r * 0.55); ctx.fillStyle = '#8a9a34'; ovale(x - r * 0.2, y - r * 0.15, r * 0.6, r * 0.3);
+    }
+  }
+  // Un sapin enneigé : six étages de branches qui retombent en pointes, la neige en paquets sur chaque étage, le tronc et ses racines au pied.
+  function dPin(x, y, s) {
+    tronc(x, y, s, 12, 2, ['#3a2a1c', '#5e4630', '#7a5c40'], 5);
+    for (let i = 0; i < 6; i++) {
+      const w = (24 - i * 3.7) * s, yb = y - (8 + i * 9.6) * s, yt = yb - (19 - i * 1.3) * s;
+      const bord = [];
+      for (let k = 8; k >= 0; k--) { const u = k / 8; bord.push(x - w + u * 2 * w, yb + (k % 2 ? -2.5 * s : 1.8 * s) + Math.abs(u - 0.5) * 3 * s); }
+      ctx.fillStyle = '#18291f'; poly([x, yt].concat(bord));
+      ctx.fillStyle = '#284636'; poly([x, yt, x + w, yb + 1.5 * s, x + w * 0.5, yb - 1 * s, x + w * 0.05, yb]);
+      ctx.fillStyle = '#365a44'; poly([x + 0.5 * s, yt + 3 * s, x + w * 0.62, yb - 1 * s, x + w * 0.2, yb - 2 * s]);
+      // Les aiguilles : de petits traits qui pendent.
+      ctx.strokeStyle = '#0f1e16'; ctx.lineWidth = 0.8;
+      for (let k = 1; k < 8; k += 2) { const bx = x - w + (k / 8) * 2 * w; ligne(bx, yb - 4 * s, bx + 0.5, yb + 0.5 * s); }
+      // La neige : une couche posée sur le dessus de l'étage, qui retombe en festons, ombrée de bleu dessous.
+      const h0 = yb - yt, fest = [];
+      for (let k = 6; k >= 0; k--) { const u = k / 6, bx = x - w * 0.86 + u * w * 1.6, by = yt + h0 * (0.5 + Math.abs(u - 0.42) * 0.55) + (k % 2 ? 1.6 * s : -0.4 * s); fest.push(bx, by); }
+      ctx.fillStyle = '#9fb3c4'; poly([x, yt].concat(fest.map((v, k) => (k % 2 ? v + 1.6 * s : v))));
+      ctx.fillStyle = '#eaf0f4'; poly([x, yt].concat(fest));
+      ctx.fillStyle = '#ffffff'; poly([x - 0.5 * s, yt + 1, x - w * 0.55, yt + h0 * 0.62, x - w * 0.2, yt + h0 * 0.5]);
+    }
+    ctx.fillStyle = '#eef3f6'; poly([x, y - 77 * s, x - 2 * s, y - 70 * s, x + 2 * s, y - 70 * s]);
+  }
+  // Un éboulis : un gros bloc, deux plus petits devant, des cailloux ; mousse, ou neige dans les niveaux d'hiver.
+  function dRoc(x, y, s) {
+    const enneige = clarte(T.rocHaut) > 0.82, haut = enneige ? T.rocHaut : nuance(T.rocCorps, 0.28), g = Math.round(s * 10);
+    bloc(x - 1 * s, y - 1, 12 * s, 16 * s, g, T.rocCorps, haut, !enneige);
+    bloc(x - 10 * s, y + 1.5, 6.5 * s, 8 * s, g + 20, nuance(T.rocCorps, -0.06), haut, !enneige);
+    bloc(x + 10 * s, y + 2.5, 6 * s, 9 * s, g + 40, nuance(T.rocCorps, -0.03), haut, false);
+    for (const [dx, dy, r] of [[-16, 3, 2.2], [4, 4, 2], [16, 4, 1.8]]) { ctx.fillStyle = nuance(T.rocCorps, -0.25); ovale(x + dx * s, y + dy, r * s, r * 0.65 * s); ctx.fillStyle = nuance(T.rocCorps, 0.15); ovale(x + (dx - 0.5) * s, y + dy - 0.6 * s, r * 0.6 * s, r * 0.3 * s); }
+  }
+  // Des roseaux : de longues tiges souples, des feuilles en lame, des plumets beiges et duveteux au bout.
   function dRoseaux(x, y, s) {
-    ctx.strokeStyle = '#8b8257'; ctx.lineWidth = 1.5;
-    for (let i = -2; i <= 2; i++) ligne(x + i * 3, y, x + i * 4.5, y - (12 + (i & 1) * 5) * s);
+    ctx.lineCap = 'round';
+    for (let i = -3; i <= 3; i++) {
+      const h = (20 + hasard(i + 3, 31) * 10) * s, b = i * 2.6 * s + (hasard(i + 3, 32) - 0.3) * 5 * s;
+      ctx.strokeStyle = i & 1 ? '#6e7a34' : '#8f9440'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(x + i * 2, y); ctx.quadraticCurveTo(x + i * 2.2, y - h * 0.6, x + b, y - h); ctx.stroke();
+      if (i % 2 === 0) {
+        // Le plumet : un épi penché, clair dessus, plus sombre dessous.
+        const px = x + b, py = y - h;
+        ctx.fillStyle = '#a8865a'; ctx.save(); ctx.translate(px + 1.5 * s, py - 3 * s); ctx.rotate(0.45 + i * 0.05); ovale(0, 0, 1.7 * s, 4.6 * s); ctx.fillStyle = '#d9c08e'; ovale(-0.5 * s, -0.6 * s, 1.1 * s, 3.6 * s); ctx.restore();
+      }
+    }
+    // Les feuilles en lame, à la base.
+    for (let i = -2; i <= 2; i++) { ctx.strokeStyle = i & 1 ? '#5d6a2a' : '#9aa046'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + i, y); ctx.quadraticCurveTo(x + i * 3 * s, y - 9 * s, x + i * 6.5 * s, y - 7 * s + Math.abs(i) * s); ctx.stroke(); }
+    ctx.lineCap = 'butt';
   }
   function dTente(x, y, s) {
     ctx.fillStyle = '#6d5740'; poly([x - 30 * s, y + 4, x, y - 50 * s, x + 8 * s, y + 10]);
@@ -879,45 +961,72 @@
     ctx.fillStyle = '#2a2019'; disque(x - 2.2, y - 49, 1.5); disque(x + 2.2, y - 49, 1.5);
     ctx.fillStyle = '#9c2f22'; ctx.fillRect(x - 1, y - 28, 2, 10);
   }
+  // Un arbre mort : tronc tordu et creusé, racines étalées, branches nues qui se divisent en fourches.
   function dArbre(x, y, s) {
-    ctx.strokeStyle = '#584a3b'; ctx.lineCap = 'round';
-    ctx.lineWidth = 4 * s; ligne(x, y, x + 2 * s, y - 34 * s);
-    ctx.lineWidth = 2.4 * s; ligne(x + 1 * s, y - 20 * s, x - 13 * s, y - 36 * s); ligne(x + 2 * s, y - 28 * s, x + 14 * s, y - 44 * s); ligne(x + 2 * s, y - 34 * s, x - 5 * s, y - 52 * s);
-    ctx.lineWidth = 1.4 * s; ligne(x - 13 * s, y - 36 * s, x - 17 * s, y - 46 * s); ligne(x + 14 * s, y - 44 * s, x + 21 * s, y - 49 * s); ligne(x + 14 * s, y - 44 * s, x + 12 * s, y - 55 * s);
-    ctx.lineCap = 'butt';
+    const E = ['#4a3e32', '#6e604e', '#8a7a64'], g = Math.round(s * 10);
+    tronc(x, y, s, 30, 4.6, E, g, 3);
+    ctx.fillStyle = '#241c16'; ovale(x + 1.5 * s, y - 14 * s, 1.6 * s, 3 * s); // le creux
+    const pousse = (x0, y0, a, L, w, n, k) => {
+      const x1 = x0 + Math.cos(a) * L, y1 = y0 + Math.sin(a) * L, cb = (hasard(k, g) - 0.5) * L * 0.5;
+      branche(x0, y0, x1, y1, (x0 + x1) / 2 + cb, (y0 + y1) / 2 - Math.abs(cb) * 0.3, w, w * 0.55, k % 3 ? E[0] : E[1]);
+      if (n > 0) { pousse(x1, y1, a - 0.45 - hasard(k, g + 1) * 0.3, L * 0.62, w * 0.55, n - 1, k * 2 + 1); pousse(x1, y1, a + 0.4 + hasard(k, g + 2) * 0.3, L * 0.6, w * 0.55, n - 1, k * 2 + 2); }
+    };
+    pousse(x + 3 * s, y - 29 * s, -1.35, 13 * s, 3 * s, 2, 1);
+    pousse(x + 1 * s, y - 24 * s, -2.5, 12 * s, 2.6 * s, 2, 2);
+    pousse(x + 4 * s, y - 22 * s, -0.5, 11 * s, 2.4 * s, 2, 3);
   }
-  // Un chêne : gros tronc, houppier en boules, vert sombre ou roux d'automne (v : 0, 1 ou 2).
+  // Un chêne : tronc noueux aux racines moussues, grosses branches, houppier en touffes de feuilles.
+  // v : 0 vert sombre (avec des boules de gui), 1 roux d'automne, 2 vert-jaune.
   function dChene(x, y, s, v) {
-    const F = [['#1f3a22', '#2f5630', '#4a7a3e'], ['#5a3a16', '#8a5a1e', '#b9832c'], ['#3a3a1a', '#5f6424', '#8c8a36']][v || 0];
-    ctx.fillStyle = '#2e2218'; poly([x - 5 * s, y + 1, x - 3.4 * s, y - 40 * s, x + 3.6 * s, y - 40 * s, x + 5.5 * s, y + 2]);
-    ctx.fillStyle = '#4a3828'; poly([x + 0.5 * s, y + 2, x + 1 * s, y - 40 * s, x + 3.6 * s, y - 40 * s, x + 5.5 * s, y + 2]);
-    ctx.strokeStyle = '#2e2218'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round'; ligne(x - 2 * s, y - 34 * s, x - 15 * s, y - 50 * s); ligne(x + 2 * s, y - 36 * s, x + 16 * s, y - 54 * s); ctx.lineCap = 'butt';
-    const B = [[-17, -54, 15], [15, -58, 16], [-3, -72, 19], [-22, -70, 12], [21, -76, 12], [3, -90, 14]];
-    ctx.fillStyle = F[0]; for (const [bx, by, r] of B) disque(x + bx * s, y + by * s, r * s);
-    ctx.fillStyle = F[1]; for (const [bx, by, r] of B) disque(x + (bx + 2.5) * s, y + (by - 2.5) * s, r * 0.78 * s);
-    ctx.fillStyle = F[2]; for (const [bx, by, r] of B) disque(x + (bx + 5) * s, y + (by - 5.5) * s, r * 0.4 * s);
-    ctx.fillStyle = F[0]; for (const [bx, by, r] of B) { ctx.fillRect(x + (bx - r * 0.3) * s, y + (by + r * 0.35) * s, 3 * s, 1.5 * s); ctx.fillRect(x + (bx + r * 0.2) * s, y + (by + r * 0.1) * s, 2 * s, 1.5 * s); }
+    const PAL = [['#1e3319', '#35521f', '#58782e', '#8aa646'], ['#5a2610', '#9c4818', '#cf762a', '#f0ac52'], ['#343414', '#5c6222', '#8a8a34', '#bcba58']][v || 0];
+    const VERT = ['#25381a', '#3e5a22', '#62803a', '#90aa50'];
+    const g = Math.round(s * 10) + (v || 0) * 50;
+    tronc(x, y, s, 36, 7.4, ['#3e2c1e', '#664a30', '#8a6a48'], g, 1);
+    if (!v) { ctx.fillStyle = '#4f6a24'; ovale(x - 8 * s, y + 0.5, 5 * s, 1.6 * s); ovale(x + 9 * s, y + 1, 4 * s, 1.4 * s); ctx.fillStyle = '#7a9234'; ovale(x - 9 * s, y, 2.5 * s, 0.8 * s); } // la mousse au pied
+    const E = '#4a3626';
+    branche(x - 2 * s, y - 30 * s, x - 27 * s, y - 46 * s, x - 14 * s, y - 34 * s, 6 * s, 2.4 * s, E);
+    branche(x + 2 * s, y - 31 * s, x + 28 * s, y - 49 * s, x + 16 * s, y - 34 * s, 6 * s, 2.4 * s, E);
+    branche(x + 1 * s, y - 34 * s, x + 2 * s, y - 64 * s, x - 4 * s, y - 50 * s, 5 * s, 2 * s, E);
+    // Le houppier, large et bas comme sur la planche : les touffes du fond d'abord, celles du bas devant.
+    const B = [[-6, -80, 14], [12, -78, 13], [-22, -72, 13], [26, -66, 13], [-32, -56, 11], [33, -52, 10], [2, -64, 17], [-16, -52, 14], [18, -50, 14]];
+    B.forEach(([bx, by, r], i) => feuilles(x + bx * s, y + by * s, r * s, v === 1 && i === 4 ? VERT : PAL, g + i * 17));
+    if (!v && hasard(g, 3) < 0.6) for (const [gx, gy] of [[-22, -40], [24, -41]]) {
+      // Le gui : une boule vert pâle qui pend sous une branche, piquée de baies blanches.
+      ctx.strokeStyle = '#3a4a22'; ctx.lineWidth = 0.8; ligne(x + gx * s, y + (gy - 5) * s, x + gx * s, y + (gy - 2) * s);
+      ctx.fillStyle = '#6e8a3c'; ovale(x + gx * s, y + gy * s, 3.6 * s, 3.2 * s); ctx.fillStyle = '#a4b866'; ovale(x + (gx - 0.8) * s, y + (gy - 0.8) * s, 2 * s, 1.6 * s);
+      ctx.fillStyle = '#f4f2e6'; for (const [bx, by] of [[-1.5, 1], [1.2, 1.6], [0, 2.6]]) disque(x + (gx + bx) * s, y + (gy + by) * s, 0.8 * s);
+    }
   }
-  // Un olivier : tronc tordu, feuillage gris-vert en touffes.
+  // Un olivier : tronc tordu en torsade, creusé d'un trou, feuillage gris-vert en touffes de feuilles allongées.
   function dOlivier(x, y, s) {
-    ctx.strokeStyle = '#4a3e30'; ctx.lineCap = 'round'; ctx.lineWidth = 5 * s;
-    ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.quadraticCurveTo(x - 6 * s, y - 14 * s, x + 2 * s, y - 26 * s); ctx.stroke();
-    ctx.lineWidth = 3 * s; ligne(x + 1 * s, y - 22 * s, x - 12 * s, y - 34 * s); ligne(x + 2 * s, y - 25 * s, x + 14 * s, y - 36 * s);
-    ctx.lineCap = 'butt';
-    const B = [[-13, -38, 11], [13, -40, 12], [0, -46, 13], [-6, -54, 9], [8, -55, 9]];
-    ctx.fillStyle = '#56623f'; for (const [bx, by, r] of B) ovale(x + bx * s, y + by * s, r * s, r * 0.75 * s);
-    ctx.fillStyle = '#76845a'; for (const [bx, by, r] of B) ovale(x + (bx + 2) * s, y + (by - 2) * s, r * 0.7 * s, r * 0.5 * s);
-    ctx.fillStyle = '#a3ae86'; for (const [bx, by, r] of B) ctx.fillRect(x + (bx + 3) * s, y + (by - 4) * s, 2.5 * s, 1.5 * s);
+    const E = ['#4a3e30', '#7a6a54', '#9a8a70'], g = Math.round(s * 10) + 7;
+    tronc(x, y, s, 18, 3.6, E, g, -2);
+    branche(x - 2 * s, y - 17 * s, x - 14 * s, y - 34 * s, x - 12 * s, y - 22 * s, 4.4 * s, 2 * s, E[0]);
+    branche(x + 1 * s, y - 17 * s, x + 13 * s, y - 36 * s, x + 4 * s, y - 28 * s, 4 * s, 2 * s, E[1]);
+    branche(x - 1 * s, y - 18 * s, x + 1 * s, y - 42 * s, x - 5 * s, y - 30 * s, 3 * s, 1.5 * s, E[0]);
+    ctx.fillStyle = '#2a221a'; ovale(x - 1 * s, y - 9 * s, 1.6 * s, 2.8 * s); ctx.fillStyle = E[2]; ctx.fillRect(x - 4 * s, y - 14 * s, 1.2 * s, 6 * s);
+    const F = ['#46553e', '#77876a', '#a6b392', '#dde3cc'];
+    const B = [[-7, -57, 10], [9, -58, 10], [-15, -42, 11], [14, -44, 12], [0, -50, 13], [-23, -34, 8], [23, -36, 8]];
+    B.forEach(([bx, by, r], i) => feuilles(x + bx * s, y + by * s, r * s, F, g + i * 13, 1.6));
   }
-  // Un menhir : une pierre levée, plus haute que large, gravée de spirales, mousse au pied.
+  // Un menhir : une pierre levée, effilée en haut, gravée d'une spirale, mousse sur les arêtes et cailloux au pied.
   function dMenhir(x, y, s) {
-    ctx.fillStyle = '#4c524b'; poly([x - 9 * s, y + 2, x - 8 * s, y - 34 * s, x - 3 * s, y - 46 * s, x + 4 * s, y - 44 * s, x + 9 * s, y - 30 * s, x + 9 * s, y + 3]);
-    ctx.fillStyle = '#6f776d'; poly([x - 1 * s, y + 3, x - 2 * s, y - 45 * s, x + 4 * s, y - 44 * s, x + 9 * s, y - 30 * s, x + 9 * s, y + 3]);
-    ctx.fillStyle = '#8b9387'; poly([x + 3 * s, y - 43 * s, x + 7 * s, y - 33 * s, x + 6 * s, y - 20 * s, x + 3 * s, y - 30 * s]);
-    ctx.strokeStyle = 'rgba(30,36,30,.7)'; ctx.lineWidth = 1.2;
-    for (const [cx, cy] of [[3, -24], [2, -12]]) { ctx.beginPath(); for (let k = 0; k < 18; k++) { const a = k * 0.6, r = 0.4 + k * 0.22; const px = x + (cx + Math.cos(a) * r) * s, py = y + (cy + Math.sin(a) * r * 0.9) * s; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); }
-    ctx.fillStyle = '#3e6a34'; ovale(x - 4 * s, y + 1, 7 * s, 2.6 * s); ctx.fillStyle = '#5c8a44'; ovale(x + 3 * s, y, 5 * s, 2 * s);
-    ctx.fillStyle = 'rgba(95,140,70,.8)'; ctx.fillRect(x - 8 * s, y - 14 * s, 4 * s, 3 * s); ctx.fillRect(x - 7 * s, y - 30 * s, 3 * s, 2 * s);
+    const base = '#6e6656', g = Math.round(s * 10) + 3;
+    const P = [x - 10 * s, y + 2, x - 9 * s, y - 30 * s, x - 4 * s, y - 46 * s, x + 3 * s, y - 47 * s, x + 9 * s, y - 32 * s, x + 10 * s, y + 3];
+    ctx.fillStyle = nuance(base, 0.08); poly(P);
+    ctx.fillStyle = nuance(base, -0.25); poly([x + 3 * s, y - 47 * s, x + 9 * s, y - 32 * s, x + 10 * s, y + 3, x + 5 * s, y + 3, x + 6 * s, y - 30 * s]);
+    ctx.fillStyle = nuance(base, 0.3); poly([x - 4 * s, y - 46 * s, x + 3 * s, y - 47 * s, x + 1 * s, y - 40 * s, x - 6 * s, y - 34 * s]);
+    for (let k = 0; k < 40; k++) { const px = x + (hasard(k, g) - 0.5) * 16 * s, py = y - hasard(k, g + 1) * 42 * s; ctx.fillStyle = k % 2 ? 'rgba(0,0,0,.18)' : 'rgba(255,240,210,.16)'; ctx.fillRect(px, py, 1.4, 1); }
+    // La spirale gravée : un sillon sombre et son bord éclairé.
+    for (const [col, d] of [['rgba(30,26,20,.85)', 0], ['rgba(230,215,180,.5)', 0.8]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let k = 0; k < 30; k++) { const a = k * 0.55, r = 0.4 + k * 0.2; const px = x + (-1 + Math.cos(a) * r) * s + d, py = y + (-22 + Math.sin(a) * r) * s + d; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.stroke();
+    }
+    // La mousse et les cailloux au pied.
+    for (const [mx, my, r] of [[-7, -38, 3], [-9, -16, 2.5], [6, -6, 2.8]]) { ctx.fillStyle = '#5a6a22'; ovale(x + mx * s, y + my * s, r * s, r * 0.6 * s); ctx.fillStyle = '#8a9a34'; ovale(x + (mx - 0.6) * s, y + (my - 0.5) * s, r * 0.5 * s, r * 0.3 * s); }
+    bloc(x - 9 * s, y + 3, 4 * s, 4.5 * s, g + 5, nuance(base, -0.05), nuance(base, 0.3), true);
+    bloc(x + 9 * s, y + 4, 3.5 * s, 4 * s, g + 9, nuance(base, -0.1), nuance(base, 0.25), false);
   }
   // Un corbeau : corps noir, ailes qui battent, bec gris. o : { miroir, marche, pose, p, flash, alpha, tps }.
   // Le sanglier : massif et bas, une crête de soies sur le dos, le groin rose, deux défenses recourbées.
@@ -1024,8 +1133,16 @@
     ctx.fillStyle = '#c9a24a'; disque(x + 1, y - 44, 2.6); disque(x + 1, y - 64, 3.4); ctx.fillRect(x - 0.5, y - 71, 3, 5);
   }
   function dTouffe(x, y, s, c1 = '#c2b678', c2 = '#7f774a') {
-    ctx.lineWidth = 1.6;
-    for (let i = -3; i <= 3; i++) { ctx.strokeStyle = i & 1 ? c1 : c2; ligne(x + i * 2.4, y, x + i * 4.2 * s, y - (9 + ((i + 3) % 3) * 4) * s); }
+    // Une touffe d'herbe : des brins souples qui retombent, deux tons.
+    ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    for (let i = -3; i <= 3; i++) { ctx.strokeStyle = i & 1 ? c1 : c2; const h = (9 + ((i + 3) % 3) * 4) * s; ctx.beginPath(); ctx.moveTo(x + i * 2.4, y); ctx.quadraticCurveTo(x + i * 2.8 * s, y - h, x + i * 4.6 * s, y - h * 0.8); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+  }
+  // Un buisson : un dôme de feuilles vertes, quelques brindilles au pied.
+  function dBuisson(x, y, s) {
+    const F = ['#22361a', '#3c5a24', '#62823a', '#9ab456'], g = Math.round(s * 10) + 11;
+    ctx.strokeStyle = '#3a2c1e'; ctx.lineWidth = 1.2; ligne(x - 3 * s, y, x - 5 * s, y - 5 * s); ligne(x + 2 * s, y, x + 4 * s, y - 5 * s);
+    feuilles(x - 9 * s, y - 8 * s, 8.5 * s, F, g); feuilles(x + 9 * s, y - 8 * s, 8.5 * s, F, g + 9); feuilles(x, y - 14 * s, 10 * s, F, g + 21);
   }
   function dHutte(x, y) {
     ctx.fillStyle = '#5f4b37'; ctx.beginPath(); ctx.ellipse(x, y, 34, 15, 0, 0, Math.PI); ctx.ellipse(x, y, 34, 40, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
@@ -1055,15 +1172,35 @@
     ctx.lineCap = 'butt';
   }
   function dPierre(x, y) {
+    // Une pierre dressée, peinte d'une main à l'ocre rouge, la neige sur le sommet.
     ctx.fillStyle = '#6f757c'; poly([x - 9, y, x - 7, y - 52, x + 4, y - 58, x + 10, y - 4]);
-    ctx.fillStyle = '#878d94'; poly([x + 4, y - 58, x + 10, y - 4, x + 15, y - 8, x + 9, y - 54]);
-    ctx.fillStyle = '#b5492c'; disque(x, y - 34, 3.2); ctx.fillRect(x - 3, y - 33, 1.2, 6); ctx.fillRect(x - 0.6, y - 32, 1.2, 7); ctx.fillRect(x + 1.8, y - 33, 1.2, 6);
-    ctx.fillStyle = 'rgba(232,238,242,.9)'; poly([x - 7, y - 52, x + 4, y - 58, x + 9, y - 54, x - 2, y - 49]);
+    ctx.fillStyle = '#4e545a'; poly([x + 4, y - 58, x + 10, y - 4, x + 15, y - 8, x + 9, y - 54]);
+    for (let k = 0; k < 30; k++) { ctx.fillStyle = k % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.12)'; ctx.fillRect(x - 7 + hasard(k, 71) * 15, y - 4 - hasard(k, 72) * 48, 1.4, 1); }
+    mainOcre(x, y - 32, 1);
+    ctx.fillStyle = 'rgba(232,238,242,.95)'; poly([x - 7, y - 52, x + 4, y - 58, x + 9, y - 54, x - 2, y - 49]);
   }
+  // Une main peinte à l'ocre : la paume et cinq doigts écartés.
+  function mainOcre(hx, hy, s, a = 0) {
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+    ctx.fillStyle = '#a8321e'; ovale(0, 0, 3.4 * s, 3 * s);
+    ctx.strokeStyle = '#a8321e'; ctx.lineCap = 'round'; ctx.lineWidth = 1.5 * s;
+    for (const [dx, l, b] of [[-2.4, 5, -0.35], [-0.8, 6.4, -0.1], [0.8, 6.6, 0.08], [2.3, 5.6, 0.3]]) ligne(dx * s, -2 * s, (dx + Math.sin(b) * l) * s, (-2 - Math.cos(b) * l) * s);
+    ligne(-3 * s, 0.5 * s, -6.5 * s, -2 * s); // le pouce
+    ctx.fillStyle = '#d0563a'; ovale(-0.8 * s, -0.6 * s, 1.4 * s, 1 * s);
+    ctx.lineCap = 'butt'; ctx.restore();
+  }
+  // Des stalagmites : une grande aiguille et ses petites sœurs, la pierre beige coulée en gouttes figées.
   function dStalag(x, y, s) {
-    ctx.fillStyle = '#3b3632'; poly([x - 8 * s, y + 2, x - 1 * s, y - 34 * s, x + 2 * s, y - 20 * s, x + 9 * s, y + 3]);
-    ctx.fillStyle = '#5a534b'; poly([x - 1 * s, y - 34 * s, x + 2 * s, y - 20 * s, x + 9 * s, y + 3, x + 3 * s, y + 4]);
-    ctx.fillStyle = '#3b3632'; poly([x + 6 * s, y + 3, x + 11 * s, y - 15 * s, x + 16 * s, y + 2]);
+    const g = Math.round(s * 10) + 17;
+    const aiguille = (cx, w, h, k) => {
+      ctx.fillStyle = '#3e3226'; poly([cx - w * s, y + 2, cx - w * 0.25 * s, y - h * 0.7 * s, cx, y - h * s, cx + w * 0.3 * s, y - h * 0.65 * s, cx + w * s, y + 3]);
+      ctx.fillStyle = '#6a5a44'; poly([cx - w * 0.85 * s, y + 2, cx - w * 0.2 * s, y - h * 0.68 * s, cx, y - h * s, cx + w * 0.05 * s, y + 3]);
+      ctx.fillStyle = '#8c7a5e'; poly([cx - w * 0.5 * s, y - h * 0.2 * s, cx - w * 0.12 * s, y - h * 0.72 * s, cx - 0.3 * s, y - h * 0.9 * s, cx - w * 0.2 * s, y - h * 0.3 * s]);
+      // Les coulées : des gouttes figées, claires, qui pendent sur les flancs.
+      for (let i = 0; i < 3; i++) { const u = 0.25 + i * 0.22 + hasard(i + k, g) * 0.1, gx = cx + (hasard(i + k, g + 1) - 0.5) * w * 0.9 * s, gy = y - h * u * s; ctx.fillStyle = '#9c8a6a'; ctx.fillRect(gx - 0.8 * s, gy, 1.6 * s, 3.5 * s); disque(gx, gy + 3.5 * s, 1 * s); }
+    };
+    aiguille(x + 9 * s, 4, 17, 3); aiguille(x - 9 * s, 4.5, 20, 6); aiguille(x, 8, 38, 0); aiguille(x + 5 * s, 3.5, 12, 9);
+    bloc(x - 4 * s, y + 4, 4 * s, 3 * s, g, '#4a3e30', '#7a6a52', false);
   }
   function dTorche(x, y, tps) {
     lumiere(x, y - 30, 230, 0.85 + Math.sin(tps * 8 + x) * 0.07 + Math.sin(tps * 13 + x) * 0.04, 1);
@@ -1072,11 +1209,10 @@
     ctx.fillStyle = '#e2561e'; ctx.beginPath(); ctx.moveTo(x - 5, y - 33); ctx.quadraticCurveTo(x - 6, y - 44, x + 1 + o, y - 52); ctx.quadraticCurveTo(x + 8, y - 44, x + 7, y - 33); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffd36a'; ctx.beginPath(); ctx.moveTo(x - 2, y - 34); ctx.quadraticCurveTo(x - 2, y - 40, x + 1 + o * 0.5, y - 45); ctx.quadraticCurveTo(x + 5, y - 40, x + 4, y - 34); ctx.closePath(); ctx.fill();
   }
-  // Des peintures à l'ocre sur le rebord de la roche : des mains, une bête.
+  // Des peintures à l'ocre sur le rebord de la roche : des mains aux doigts écartés, une bête.
   function dFresque(x, y) {
-    ctx.fillStyle = '#b5492c';
-    for (let i = 0; i < 3; i++) { const hx = x + 6 + i * 13, hy = y - 22 - i * 6.5; disque(hx, hy, 3.2); for (let k = -1; k <= 1; k++) ctx.fillRect(hx + k * 2.2 - 0.6, hy - 8, 1.3, 6); }
-    ctx.strokeStyle = '#b5492c'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    mainOcre(x + 6, y - 22, 1, -0.15); mainOcre(x + 19, y - 30, 1.1, 0.1); mainOcre(x + 31, y - 34, 0.95, -0.05);
+    ctx.strokeStyle = '#a8321e'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
     const bx = x + 52, by = y - 44;
     ctx.beginPath(); ctx.moveTo(bx - 10, by + 3); ctx.quadraticCurveTo(bx, by - 9, bx + 12, by - 3); ctx.stroke();
     ligne(bx - 8, by + 3, bx - 9, by + 10); ligne(bx + 7, by - 1, bx + 8, by + 6); ligne(bx + 12, by - 3, bx + 17, by - 8);
@@ -2783,7 +2919,7 @@
         case 'fresque': { const s0 = it.s; poserDecor('fresque' + Math.round(s0 * 12), it.x, it.y, it.z, () => { const it = { s: s0 }; dFresque(0, 0); }, false); break; }
         case 'glacon': { const s0 = it.s; poserDecor('glacon' + Math.round(s0 * 12), it.x, it.y, it.z, () => dGlacon(0, 0, s0), true, Math.round(Math.sin(tps * 0.9 + it.x) * 1.5)); break; }
         case 'chene': { const s0 = it.s, v0 = it.v || 0; poserDecor('chene' + v0 + Math.round(s0 * 12), it.x, it.y, it.z, () => dChene(0, 0, s0 * 1.5, v0), true); break; }
-        case 'fougere': { const s0 = it.s; poserDecor('fougere' + Math.round(s0 * 12), it.x, it.y, it.z, () => dTouffe(0, 0, s0 * 1.2, '#5f8a45', '#2f5228'), false); break; }
+        case 'fougere': { const s0 = it.s; poserDecor('fougere' + Math.round(s0 * 12), it.x, it.y, it.z, () => dBuisson(0, 0, s0 * 1.1), true); break; }
         case 'enseigne': poserDecor('enseigne', it.x, it.y, it.z, () => dEnseigne(0, 0), true); break;
         case 'olivier': { const s0 = it.s; poserDecor('olivier' + Math.round(s0 * 12), it.x, it.y, it.z, () => dOlivier(0, 0, s0 * 1.5), true); break; }
         case 'menhir': { const s0 = it.s; poserDecor('menhir' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMenhir(0, 0, s0 * 1.3), true); break; }
@@ -2929,5 +3065,12 @@
     ctx0.drawImage(bas, 0, 0, bas.width * PIX, bas.height * PIX);
   }
 
-  OA.dessin = { init, preparer, rendre, taille };
+  // Pour les essais : tous les éléments du décor côte à côte, cuits comme dans le jeu, sur un canvas donné.
+  function vitrine(cv, l = ['pin', 'chene0', 'chene1', 'chene2', 'olivier', 'arbre', 'buisson', 'roseaux', 'touffe', 'roc', 'menhir', 'pierre', 'stalag', 'fresque']) {
+    const g = cv.getContext('2d'), F = { pin: () => dPin(0, 0, 2.6), chene0: () => dChene(0, 0, 1.9, 0), chene1: () => dChene(0, 0, 1.9, 1), chene2: () => dChene(0, 0, 1.9, 2), olivier: () => dOlivier(0, 0, 1.9),
+      arbre: () => dArbre(0, 0, 2.2), buisson: () => dBuisson(0, 0, 1.6), roseaux: () => dRoseaux(0, 0, 2), touffe: () => dTouffe(0, 0, 1.5), roc: () => dRoc(0, 0, 1.6), menhir: () => dMenhir(0, 0, 1.7),
+      pierre: () => { ctx.save(); ctx.scale(1.3, 1.3); dPierre(0, 0); ctx.restore(); }, stalag: () => dStalag(0, 0, 1.8), fresque: () => dFresque(0, 0) };
+    l.forEach((k, i) => g.drawImage(decorCuit('vitrine' + k + Math.random(), F[k], k !== 'fresque'), (i % 7) * 170 - 60, Math.floor(i / 7) * 300 - 20));
+  }
+  OA.dessin = { init, preparer, rendre, taille, vitrine };
 })(globalThis.OA);
