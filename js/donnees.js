@@ -164,6 +164,10 @@ globalThis.OA = globalThis.OA || {};
   OA.ENNEMIS = {
     loup: { nom: 'Loup', pv: 22, vitesse: 3.7, degats: 8, xp: 1, or: [0, 2], rayon: 0.36,
       prep: 0.55, recup: 0.75, pause: 1.3 },
+    // Le cavalier de loup : un Chasseur de la Dent sur un grand loup. Il bondit comme la meute, mais plus fort ;
+    // abattu, le loup s'effondre et le chasseur, désarçonné, se relève et continue à pied (demonte).
+    cavalier: { nom: 'Cavalier de loup', ia: 'loup', pv: 48, vitesse: 3.9, degats: 14, xp: 2, or: [1, 4], rayon: 0.46,
+      prep: 0.5, recup: 0.85, pause: 1.2, demonte: 'chasseur' },
     chasseur: { nom: 'Chasseur de la Dent', pv: 55, vitesse: 2.2, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
       prep: 0.7, recup: 0.7, pause: 0.9, portee: 1.7, arc: 0.95 },
     // tireur : n'importe quel coup interrompt son tir.
@@ -189,6 +193,12 @@ globalThis.OA = globalThis.OA || {};
       prep: 0.85, recup: 0.6, pause: 2.1, tireur: true, pierre: true },
     gesate: { nom: 'Gésate', ia: 'briseur', pv: 125, vitesse: 1.8, degats: 20, xp: 3, or: [3, 7], rayon: 0.5,
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.45, lourd: true },
+    // Le sonneur boïen : il reste en retrait et souffle dans sa corne ; deux sangliers sortent du bois. Abats-le d'abord.
+    sonneur: { nom: 'Sonneur boïen', ia: 'sonneur', pv: 44, vitesse: 2.2, degats: 0, xp: 2, or: [2, 5], rayon: 0.4,
+      prep: 1.1, recup: 0.9, pause: 4.0, tireur: true },
+    // Les sangliers appelés par le sonneur : ils foncent tête basse, défenses en avant. invoque : ils ne rapportent rien.
+    sanglier: { nom: 'Sanglier', ia: 'loup', pv: 30, vitesse: 3.5, degats: 11, xp: 0, or: [0, 0], rayon: 0.42,
+      prep: 0.6, recup: 0.9, pause: 1.3, invoque: true },
     // L'Eubage, devin du bois sacré : il jette une braise bénite là où tu te tiens, comme le Porte-braise.
     eubage: { nom: 'Eubage', ia: 'braise', pv: 34, vitesse: 2.0, degats: 13, xp: 2, or: [1, 4], rayon: 0.38,
       prep: 1.1, recup: 0.8, pause: 2.5, rayonCoup: 1.25, tireur: true },
@@ -392,12 +402,12 @@ globalThis.OA = globalThis.OA || {};
       { x: 45, x0: 40, x1: 54, vagues: [
         [{ t: 'briseur', de: 'avant', y: 5 }, { t: 'braise', de: 'haut', x: 50 }],
         [{ t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'arriere', y: 7 }, { t: 'loup', de: 'haut', x: 44 },
-          { t: 'loup', de: 'avant', y: 5 }, { t: 'lanceur', de: 'avant', y: 8.2 }],
+          { t: 'cavalier', de: 'avant', y: 5 }, { t: 'lanceur', de: 'avant', y: 8.2 }],
         [{ t: 'briseur', de: 'avant', y: 3 }, { t: 'chasseur', de: 'avant', y: 7 }, { t: 'braise', de: 'avant', y: 1.8 }]] },
       { x: 63, x0: 58, x1: 72, vagues: [
         [{ t: 'braise', de: 'avant', y: 2 }, { t: 'braise', de: 'avant', y: 8 }, { t: 'chasseur', de: 'avant', y: 5 },
           { t: 'chasseur', de: 'haut', x: 66 }],
-        [{ t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'haut', x: 69 }, { t: 'loup', de: 'arriere', y: 4 },
+        [{ t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'haut', x: 69 }, { t: 'cavalier', de: 'arriere', y: 4 },
           { t: 'loup', de: 'arriere', y: 6.5 }],
         [{ t: 'briseur', de: 'avant', y: 5 }, { t: 'briseur', de: 'arriere', y: 5 }]] },
       // Le barrage : trois vagues sortent de la brèche.
@@ -405,7 +415,7 @@ globalThis.OA = globalThis.OA || {};
         [{ t: 'chasseur', de: 'avant', y: 4 }, { t: 'chasseur', de: 'avant', y: 6 }, { t: 'lanceur', de: 'haut', x: 86 },
           { t: 'lanceur', de: 'avant', y: 5 }],
         [{ t: 'braise', de: 'avant', y: 3.5 }, { t: 'braise', de: 'avant', y: 6.5 }, { t: 'loup', de: 'arriere', y: 3 },
-          { t: 'loup', de: 'arriere', y: 7 }, { t: 'loup', de: 'haut', x: 84 }],
+          { t: 'loup', de: 'arriere', y: 7 }, { t: 'cavalier', de: 'haut', x: 84 }],
         [{ t: 'briseur', de: 'avant', y: 3.5 }, { t: 'briseur', de: 'avant', y: 6.5 }, { t: 'chasseur', de: 'arriere', y: 5 },
           { t: 'lanceur', de: 'avant', y: 5 }]] },
     ],
@@ -419,6 +429,7 @@ globalThis.OA = globalThis.OA || {};
     massifs: [{ x0: 10, x1: 13, y0: 4, y1: 6 }, { x0: 32, x1: 35, y0: 5, y1: 7 }, { x0: 51, x1: 53, y0: 3, y1: 6 }, { x0: 68, x1: 71, y0: 4, y1: 7 }, { x0: 81, x1: 84, y0: 4, y1: 6 }],
     feux: [{ x: 38, y: 1.1 }, { x: 56, y: 8.9 }, { x: 75, y: 1.1 }],
     conseils: [
+      { x: 44.5, id: 'cavalier', texte: 'Un cavalier de loup ! Abats la bête : le chasseur tombe et se relève à pied.' },
       { x: 26.5, id: 'braise', texte: 'Le Porte-braise lance un tison là où tu te tiens : sors du cercle rouge avant qu’il se referme.' },
       { x: 77.5, id: 'barrage', texte: 'Le barrage du clan de la Dent : trois vagues à repousser. Bois tes potions avant d’y entrer.' },
     ],
@@ -464,11 +475,11 @@ globalThis.OA = globalThis.OA || {};
           { t: 'loup', de: 'bas', x: 61 }],
         [{ t: 'briseur', de: 'avant', y: 2.5 }, { t: 'briseur', de: 'arriere', y: 6.5 }],
         [{ t: 'chasseur', de: 'avant', y: 4.5 }, { t: 'lanceur', de: 'avant', y: 1.8 }, { t: 'lanceur', de: 'bas', x: 69 },
-          { t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'haut', x: 62 }]] },
+          { t: 'loup', de: 'arriere', y: 3 }, { t: 'cavalier', de: 'haut', x: 62 }]] },
       { x: 81, x0: 76, x1: 90, vagues: [
         [{ t: 'briseur', de: 'avant', y: 4.5 }, { t: 'chasseur', de: 'haut', x: 84 }, { t: 'chasseur', de: 'avant', y: 7 },
           { t: 'lanceur', de: 'avant', y: 1.8 }],
-        [{ t: 'loup', de: 'arriere', y: 3 }, { t: 'loup', de: 'bas', x: 80 }, { t: 'lanceur', de: 'avant', y: 6.5 }],
+        [{ t: 'loup', de: 'arriere', y: 3 }, { t: 'cavalier', de: 'bas', x: 80 }, { t: 'lanceur', de: 'avant', y: 6.5 }],
         [{ t: 'briseur', de: 'avant', y: 3 }, { t: 'briseur', de: 'avant', y: 6.5 }, { t: 'lanceur', de: 'haut', x: 87 }]] },
       { x: 101, x0: 96, x1: 114.4, boss: true, vagues: [[{ t: 'mammouth', de: 'fond' }]] },
     ],
@@ -529,12 +540,12 @@ globalThis.OA = globalThis.OA || {};
         [{ t: 'frondeur', de: 'avant', y: 5.5 }, { t: 'gaulois', de: 'haut', x: 53 }, { t: 'gaulois', de: 'arriere', y: 7 }]] },
       { x: 66, x0: 61, x1: 76, vagues: [
         [{ t: 'gaulois', de: 'avant', y: 3 }, { t: 'gaulois', de: 'haut', x: 71 }, { t: 'frondeur', de: 'avant', y: 9 }, { t: 'molosse', de: 'bas', x: 64 }],
-        [{ t: 'gesate', de: 'avant', y: 5.5 }, { t: 'molosse', de: 'arriere', y: 2.5 }, { t: 'molosse', de: 'bas', x: 70 }],
+        [{ t: 'gesate', de: 'avant', y: 5.5 }, { t: 'sonneur', de: 'avant', y: 9 }, { t: 'molosse', de: 'bas', x: 70 }],
         [{ t: 'gaulois', de: 'avant', y: 2.5 }, { t: 'gaulois', de: 'arriere', y: 8 }, { t: 'frondeur', de: 'avant', y: 9.2 }, { t: 'frondeur', de: 'haut', x: 73 }]] },
       // Le barrage : les Boïens tiennent la sortie de la forêt.
       { x: 87, x0: 82, x1: 104.4, vagues: [
         [{ t: 'gaulois', de: 'avant', y: 4 }, { t: 'gaulois', de: 'avant', y: 7 }, { t: 'frondeur', de: 'haut', x: 93 }, { t: 'frondeur', de: 'avant', y: 5.5 }],
-        [{ t: 'gesate', de: 'avant', y: 4 }, { t: 'gaulois', de: 'arriere', y: 7 }, { t: 'molosse', de: 'bas', x: 88 }, { t: 'molosse', de: 'haut', x: 97 }],
+        [{ t: 'gesate', de: 'avant', y: 4 }, { t: 'gaulois', de: 'arriere', y: 7 }, { t: 'molosse', de: 'bas', x: 88 }, { t: 'sonneur', de: 'avant', y: 8.5 }],
         [{ t: 'gesate', de: 'avant', y: 7 }, { t: 'gaulois', de: 'avant', y: 3 }, { t: 'gaulois', de: 'arriere', y: 5.5 }]] },
     ],
     coffres: [
@@ -552,6 +563,7 @@ globalThis.OA = globalThis.OA || {};
     reliefs: [{ x0: 19.3, x1: 22.3, h: -2.8 }, { x0: 38.5, x1: 41.5, h: 2.5 }, { x0: 57.5, x1: 60.5, h: -2.8 }, { x0: 77.5, x1: 80.5, h: -2.8 }],
     feux: [{ x: 40, y: 9.9 }, { x: 78.6, y: 9.9 }],
     conseils: [
+      { x: 65.6, id: 'sonneur', texte: 'Le sonneur souffle dans sa corne : des sangliers sortent du bois. Abats-le d’abord.' },
       { x: 0, id: 'bouger', texte: 'Flèches ou ZQSD : va vers la droite pour sortir de la forêt.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour sortir de la forêt.' },
       { x: 7, id: 'massif', texte: 'Les rochers coupent le chemin : passe au-dessus ou au-dessous. Ils arrêtent aussi les pierres des frondeurs.' },
       { x: 19, id: 'coffre', texte: 'Une amphore laissée par ta cohorte, dans un recoin. Frappe-la pour l’ouvrir.' },
@@ -599,7 +611,7 @@ globalThis.OA = globalThis.OA || {};
       // La clairière au cercle de pierres : les frondeurs s'abritent derrière les menhirs.
       { x: 42, x0: 37, x1: 54, vagues: [
         [{ t: 'frondeur', de: 'avant', y: 2 }, { t: 'frondeur', de: 'avant', y: 13 }, { t: 'gaulois', de: 'haut', x: 44 }, { t: 'gaulois', de: 'bas', x: 40 }],
-        [{ t: 'gesate', de: 'avant', y: 7.5 }, { t: 'frondeur', de: 'haut', x: 50 }, { t: 'molosse', de: 'arriere', y: 3 }, { t: 'molosse', de: 'arriere', y: 12 }]] },
+        [{ t: 'gesate', de: 'avant', y: 7.5 }, { t: 'molosse', de: 'arriere', y: 3 }, { t: 'sonneur', de: 'avant', y: 13 }]] },
       // Le dédale : trois voies séparées par des murs percés. On se bat de voie en voie.
       { x: 63, x0: 57, x1: 85, vagues: [
         [{ t: 'gaulois', de: 'avant', y: 2 }, { t: 'eubage', de: 'avant', y: 7.5 }, { t: 'gaulois', de: 'avant', y: 13 }, { t: 'molosse', de: 'haut', x: 70 }],

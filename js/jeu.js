@@ -237,6 +237,14 @@
     gainXp(P, e.d.xp);
     lacherOr(P, bx, by, e.d.or[0] + Math.floor(R() * (e.d.or[1] - e.d.or[0] + 1)));
     evt(P, 'mortEnnemi', { boss: e.boss });
+    if (e.d.demonte && !P.bossMort) {
+      // Le loup s'effondre ; son cavalier roule à terre, se relève et reprend le combat à pied.
+      const c = apparaitre(P, e.d.demonte, { de: 'avant', y: e.y }, e.zone);
+      c.x = c.ex = borne(e.x + (ny || 0) * 0.8, 0.6, P.N.longueur - 0.6); c.y = c.ey = borne(e.y - (nx || 0) * 0.8, 0.6, P.N.largeur - 0.6);
+      c.etat = 'touche'; c.t = 0.6; c.cd = 1.2; c.kx = (nx || 0) * 3; c.ky = (ny || 0) * 3; c.d0 = 1;
+      horsMassif(P.N, c, c.rayon);
+      texte(P, c.x, c.y, 2.4, 'Désarçonné !', '#ffffff', true);
+    }
     if (e.boss) {
       P.bossMort = true;
       P.ralenti = 1.6; P.secousse = 14;
@@ -670,6 +678,38 @@
         e.z = Math.sin(Math.min(1, e.t / 0.34) * Math.PI) * 0.5;
         if (!e.aTouche && dist < e.rayon + j.rayon + 0.15) { e.aTouche = true; blesserJoueur(P, d.degats, e, e); }
         if (e.t >= 0.34 && e.etat === 'frappe') { e.etat = 'recup'; e.t = 0; e.z = 0; }
+      } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    // Le sonneur : il garde ses distances et, tant qu'il y a moins de deux sangliers, souffle dans sa corne pour en appeler deux.
+    sonneur(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        const meute = P.ennemis.filter((o) => o.type === 'sanglier' && o.etat !== 'mort').length;
+        if (j.etat !== 'mort' && e.cd <= 0 && meute < 2 && e.nAtt < 2) annoncer(e, 'appel', d.prep, { k: 'cercle', r: 0.9, x: e.x, y: e.y, fige: 0 }, dx, dy, dist);
+        else if (dist < 4.5) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
+        else if (dist > 8) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        else orbiter(e, dx, dy, dist, 6.5, d.vitesse * 0.5, dt);
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        if (e.t >= e.dur) {
+          e.etat = 'frappe'; e.t = 0;
+          // Deux sangliers sortent des fourrés, de part et d'autre du chemin.
+          for (const de of ['haut', 'bas']) {
+            const x = borne(j.x + (R() - 0.5) * 4, zd.x0 + 1, zd.x1 - 1), s = apparaitre(P, 'sanglier', { de, x }, e.zone);
+            s.cd = 0.6 + R() * 0.5;
+          }
+          texte(P, e.x, e.y, 2.4, 'Sangliers !', '#ffd36a', true);
+          e.nAtt++; // deux appels au plus : sa corne s'essouffle
+          evt(P, 'grogne');
+        }
+      } else if (e.etat === 'frappe') {
+        e.t += dt;
+        if (e.t >= 0.5) { e.etat = 'recup'; e.t = 0; }
       } else if (e.etat === 'recup') {
         e.t += dt;
         if (e.t >= d.recup) finCoup(e);

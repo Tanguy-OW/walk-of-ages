@@ -144,19 +144,25 @@
   const PAL_HANNIBAL_CHEF = { style: 'celte', sansCol: true, sandale: true, botte: '#4a3a28', cuir: '#5a3a22', peau: '#b07a52', jambe: '#b07a52', braies: '#6e1f3a',
     fourrure: '#b8892e', bord: '#c9a24a', cheveux: '#17120f', barbe: '#17120f', arme: '#6b4a2c', pointe: '#d0d4d8', boucle: '#c9a24a', torque: '#e0b040', borgne: true };
   const PAL_MAMMOUTH = { corps: '#7f3c22', clair: '#a8582f', sombre: '#4f2214', patte: '#652e19', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
-  const HAUTEUR = { loup: 40, molosse: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, hannibal: 178, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 118, mammouth: 150, hannibal: 178, druide: 104, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
     bouclier: { w: 8.5, h: 15, c: '#a52a1f', bord: '#d9d4c6', umbo: '#c9a24a', dos: '#6b4528' } };
-  const PAL_GAULOIS = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#3f5f8a', braies: '#3f5f8a',
-    fourrure: '#3f5f8a', bord: '#d9c27a', cheveux: '#d8b45a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a',
-    bouclier: { w: 7, h: 12.5, c: '#3f7a4a', bord: '#d9c27a', dos: '#4a3626' } };
-  const PAL_FRONDEUR = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#7a5a3a', braies: '#7a5a3a',
-    fourrure: '#a8874e', bord: '#d9c27a', cheveux: '#8a4a22', arme: '#6b4a2c', pointe: '#b9b2a4', peinture: null, moustache: true, boucle: '#d9c27a' };
+  // Le guerrier boïen et le frondeur, d'après la planche de Tanguy (graphisme/references/ennemis-gaulois-1.webp) :
+  // braies à carreaux vert et ocre, manteau de laine verte, cheveux blonds et moustache ; le bouclier vert à spirales d'or et bosse de fer.
+  const PAL_GAULOIS = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#6a4a2e', cuir: '#5a3a22', peau: '#d39a6a', jambe: '#5e6a32', braies: '#5e6a32', carreaux: '#c08a2a',
+    fourrure: '#4e5e34', cape: true, bord: '#d9c27a', cheveux: '#e0c47a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: null, torque: '#e0b040', moustache: true, boucle: '#c9a24a',
+    bouclier: { w: 7.5, h: 13.5, c: '#4f6a2e', bord: '#8a5a32', umbo: '#b8bcc0', dos: '#6b4528', spirales: '#d9b24a' } };
+  const PAL_FRONDEUR = { style: 'celte', sansCol: true, sandale: true, botte: '#6a4a2e', cuir: '#6a4426', peau: '#d39a6a', jambe: '#7a5234', braies: '#7a5234',
+    fourrure: '#d8c8a6', bord: '#c8b48e', cheveux: '#7a4a24', arme: '#8a5a32', pointe: '#b9b2a4', peinture: null, boucle: '#c9a24a', bonnet: '#d6c8aa', sacoche: true };
+  // Le sonneur boïen : un ancien au manteau rouge sombre, qui souffle dans une corne d'aurochs pour appeler les sangliers.
+  const PAL_SONNEUR = { style: 'celte', sansCol: true, sandale: true, botte: '#6a4a2e', cuir: '#5a3a22', peau: '#c98e60', jambe: '#6a3a2a', braies: '#6a3a2a', carreaux: '#a8823a',
+    fourrure: '#7a2e22', cape: true, bord: '#d9c27a', cheveux: '#cfc2a0', barbe: '#cfc2a0', moustache: true, arme: '#e8dcc0', pointe: '#c9a24a', peinture: null, torque: '#e0b040', boucle: '#c9a24a' };
+  const PAL_SANGLIER = { corps: '#4a3a2e', clair: '#7a6450', sombre: '#2e241c', patte: '#3a2e24', groin: '#b88a74', defense: '#efe6cf' };
   const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, rayures: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d9a680', jambe: '#d9a680', braies: '#7a3a2a',
     fourrure: '#7a3a2a', bord: '#d9c27a', cheveux: '#c8622a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a' };
-  const PAL_MOLOSSE = { corps: '#6a4a32', clair: '#a8825a', patte: '#4a3424' };
+  const PAL_MOLOSSE = { corps: '#a2602f', clair: '#c98a56', patte: '#8a4e26', collier: true };
   // L'armée d'Hannibal. Le Numide : peau brune, cheveux noirs bouclés, tunique courte claire, javelots.
   const PAL_NUMIDE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#8a5a3a', jambe: '#8a5a3a', braies: '#d8cdb0',
     fourrure: '#d8cdb0', bord: '#b8893a', cheveux: '#17120f', arme: '#6b4a2c', pointe: '#c9ccd0', boucle: '#b8893a' };
@@ -188,7 +194,8 @@
   // Le Porte-braise (même planche) : torse nu peint de bandes de cendre, pagne de fourrure, bourse de braises à la ceinture.
   const PAL_BRAISE = { torseNu: true, botte: '#6a4a2e', cuir: '#4a3020', peau: '#b0703f', jambe: '#b0703f', fourrure: '#5a4232', bord: '#d8c8a6', cheveux: '#1e1814', arme: '#4a3423', pointe: '#ece5d3',
     peinture: '#bdb6aa', rayures: true, collier: '#efe6d0', boucle: '#e6dfcf', bourse: true, sansCol: true };
-  const PAL_LOUP = { corps: '#7d858c', clair: '#b9c0c5', patte: '#5c6369' };
+  // Le loup et le molosse d'après la planche de Tanguy (graphisme/references/loups.webp) : loup gris-brun au ventre et aux pattes crème ; molosse fauve, collier clouté.
+  const PAL_LOUP = { corps: '#6c6660', clair: '#d2c6b0', patte: '#a89c86' };
   const PAL_OURS = { corps: '#5a4334', clair: '#8a6c55', patte: '#43322a', sombre: '#2a1f1a' };
 
   function init(canvas) {
@@ -896,6 +903,35 @@
     ctx.fillStyle = 'rgba(95,140,70,.8)'; ctx.fillRect(x - 8 * s, y - 14 * s, 4 * s, 3 * s); ctx.fillRect(x - 7 * s, y - 30 * s, 3 * s, 2 * s);
   }
   // Un corbeau : corps noir, ailes qui battent, bec gris. o : { miroir, marche, pose, p, flash, alpha, tps }.
+  // Le sanglier : massif et bas, une crête de soies sur le dos, le groin rose, deux défenses recourbées.
+  function dSanglier(sx, sy, o) {
+    const c = (k, f) => (o.flash ? '#ffffff' : f ? nuance(PAL_SANGLIER[k], f) : PAL_SANGLIER[k]);
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(o.miroir ? -1.2 : 1.2, 1.2);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    if (o.pose === 'mort') ctx.rotate(-1.4 * Math.min(1, o.p * 1.6));
+    else if (o.pose === 'touche') ctx.rotate(-0.2);
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 6)) : o.pose === 'frappe' ? 1 : 0;
+    const bas = o.pose === 'prep' ? 3 : 0, av = o.pose === 'frappe' ? 3 : o.pose === 'prep' ? -2 : 0;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = c('patte', -0.3); ctx.lineWidth = 4; ligne(-8, -8, -9 - pas * 3, -1); ligne(8, -8, 7 + pas * 3, -1);
+    ctx.fillStyle = c('corps'); ovale(av, -13 + bas, 16, 9);
+    ctx.fillStyle = c('sombre'); poly([-14 + av, -16 + bas, -6 + av, -23 + bas, 6 + av, -23.5 + bas, 13 + av, -19 + bas, 4 + av, -18 + bas]);
+    ctx.fillStyle = c('sombre'); for (let k = 0; k < 7; k++) { const x = -11 + k * 3.6 + av; poly([x, -20 + bas - (k > 2 ? 1 : 0), x + 1.4, -26 + bas - (k > 2 && k < 6 ? 1.5 : 0), x + 2.6, -20 + bas]); }
+    ctx.fillStyle = c('clair', -0.1); ovale(av + 1, -8.5 + bas, 11, 3);
+    ctx.strokeStyle = c('corps', -0.35); ctx.lineWidth = 0.9; for (const x of [-8, -3, 2, 7]) ligne(x + av, -18 + bas, x - 1.5 + av, -12 + bas);
+    ctx.strokeStyle = c('patte'); ctx.lineWidth = 4.2; ligne(-4, -8, -3 + pas * 3, -1); ligne(11, -8, 12 - pas * 3, -1);
+    // La queue en tire-bouchon, la tête basse.
+    ctx.strokeStyle = c('sombre'); ctx.lineWidth = 1.2; ligne(-16 + av, -15 + bas, -19 + av, -12 + bas);
+    const tx = 15 + av, ty = -13 + bas + (o.pose === 'frappe' ? 2 : 0);
+    ctx.fillStyle = c('corps', -0.1); poly([tx - 5, ty - 8, tx + 4, ty - 6, tx + 10, ty + 0, tx + 9, ty + 4, tx - 3, ty + 5]);
+    ctx.fillStyle = c('sombre'); poly([tx - 3, ty - 7, tx - 1, ty - 13, tx + 2, ty - 6.5]);
+    ctx.fillStyle = c('groin'); ovale(tx + 10, ty + 2, 1.8, 2.6);
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(tx + 9.6, ty + 1.2, 0.9, 1); ctx.fillRect(tx + 2.5, ty - 3, 1.6, 1.4);
+    ctx.strokeStyle = c('defense'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(tx + 6, ty + 3.5); ctx.quadraticCurveTo(tx + 10, ty + 3, tx + 9, ty - 1.5); ctx.stroke();
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 3; i++) { const a = o.tps * 5 + i * 2.1; disque(14 + Math.cos(a) * 8, -30 + Math.sin(a) * 3, 1.6); } }
+    ctx.restore();
+  }
+
   function dCorbeau(sx, sy, o) {
     ctx.save(); ctx.translate(sx, sy); ctx.scale(o.miroir ? -1.45 : 1.45, 1.45);
     if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
@@ -1155,6 +1191,12 @@
       ctx.fillStyle = sx(-0.3); for (const [a, b] of [[20, 6.5], [17.5, 7.8], [22, -6.5], [18, 4]]) { const q = P(a, b); ctx.fillRect(q[0] - 0.6, q[1] - 0.6, 1.2, 1.2); }
       ctx.strokeStyle = LIEN; ctx.lineWidth = 1.1; for (const s of [-1, 1]) { const q0 = P(15.5, -3 * s), q1 = P(22.5, 3 * s); ligne(q0[0], q0[1], q1[0], q1[1]); }
       lier(9, 13, 2); lier(-1.5, 2, 2);
+    } else if (type === 'corne') {
+      // La corne d'aurochs du sonneur : large au pavillon, recourbée, cerclée de bronze.
+      ctx.fillStyle = c('arme', -0.1); forme([[-2, -1], [6, -2.4], [13, -4.5], [17, -8], [19, -6], [15, -1], [7, 2.2], [-2, 1]]);
+      ctx.fillStyle = c('arme', 0.2); forme([[0, -0.6], [7, -1.8], [13, -3.6], [16, -6.8], [14, -2.8], [7, 0.2]]);
+      ctx.fillStyle = c('pointe'); for (const a of [2, 9]) { const q0 = P(a, -2.2), q1 = P(a, 2); ctx.strokeStyle = c('pointe'); ctx.lineWidth = 1.2; ligne(q0[0], q0[1], q1[0], q1[1]); }
+      ctx.fillStyle = '#2a1c14'; { const q = P(18, -7); disque(q[0], q[1], 1.3); }
     } else if (type === 'massueOs') {
       // La massue du Briseur : un gros tronc ligaturé, hérissé de bouts d'os.
       manche(-4, 12, 4.2); lier(-3, 2, 2.2);
@@ -1355,6 +1397,12 @@
       morceaux.push({ d: -100 + genou[2], f: () => {
         trait([hanche, genou, pied], 7, c('jambe', f));
         trait([mix(hanche, genou, 0.2).map((v, i) => v + (i ? -0.6 : 1.3)), mix(genou, pied, 0.3).map((v, i) => v + (i ? -0.4 : 1.3))], 1.2, c('jambe', f + 0.2));
+        if (pal.carreaux) {
+          // Les braies à carreaux : une trame de petits carrés clairs sur la cuisse et le mollet.
+          ctx.fillStyle = c('carreaux', f);
+          for (const u of [0.15, 0.4, 0.65, 0.9]) { const q = mix(hanche, genou, u); ctx.fillRect(q[0] - 2.6, q[1] - 0.5, 1.4, 1.2); ctx.fillRect(q[0] + 0.6, q[1] - 0.5, 1.4, 1.2); }
+          for (const u of [0.2, 0.5]) { const q = mix(genou, pied, u); ctx.fillRect(q[0] - 2.2, q[1] - 0.5, 1.3, 1.1); ctx.fillRect(q[0] + 0.6, q[1] - 0.5, 1.3, 1.1); }
+        }
         if (pal.coutures) { ctx.fillStyle = c('bord', f - 0.1); for (const u of [0.2, 0.45, 0.7]) { const q = mix(hanche, genou, u); ctx.fillRect(q[0] - 1, q[1] - 0.4, 2, 0.8); } for (const u of [0.25, 0.55]) { const q = mix(genou, pied, u); ctx.fillRect(q[0] - 1, q[1] - 0.4, 2, 0.8); } }
         const hb = pal.sandale ? 6 : 8.5;
         const b0 = P3(fa + 0.6, cote * 4.6, lev + 1.5), b1 = P3(fa * 0.85 + 0.9, cote * 4.5, lev + hb);
@@ -1453,6 +1501,12 @@
           quad([surFace(q, 0.22, 0.14), surFace(q, 0.78, 0.14), surFace(q, 0.78, 0.5), surFace(q, 0.22, 0.5)], c('bronze', -0.2));
           quad([surFace(q, 0.3, 0.18), surFace(q, 0.74, 0.18), surFace(q, 0.74, 0.44), surFace(q, 0.3, 0.44)], c('bronze', 0.1));
         } else if (pal.peinture) { const p0 = surFace(q, 0.1, 0.1), p1 = surFace(q, 0.9, 0.55); ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2.2; ligne(p0[0], p0[1], p1[0], p1[1]); }
+        if (pal.sacoche) {
+          // La sacoche de cuir pleine de pierres, pendue à la hanche.
+          const b = P3(TD0 + 0.6 + pench * 0.3, 5, 21.5 - bas);
+          ctx.fillStyle = c('cuir', f + 0.12); ovale(b[0], b[1], 3.4, 3.2);
+          ctx.fillStyle = '#c9c4ba'; disque(b[0] - 1, b[1] - 1.8, 1.1); disque(b[0] + 1, b[1] - 2, 1);
+        }
         if (pal.bourse) {
           // La bourse de braises, pendue à la ceinture : du cuir, et des braises qui rougeoient par l'ouverture.
           const b = P3(TD0 + 0.8 + pench * 0.3, 4.2, 22.5 - bas);
@@ -1579,6 +1633,11 @@
           return;
         }
         ctx.fillStyle = cc(B.c, 0.12); ovale(ctr[0] + rx * 0.18, ctr[1] - ry * 0.12, rx * 0.72, ry * 0.8);
+        if (B.spirales && rx > 4) {
+          // Deux spirales d'or, en haut et en bas, comme sur les boucliers celtes.
+          ctx.strokeStyle = cc(B.spirales); ctx.lineWidth = 1;
+          for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(ctr[0], ctr[1] + sg * ry * 0.55, rx * 0.32, sg > 0 ? 0 : Math.PI, sg > 0 ? 4.4 : 7.5); ctx.stroke(); }
+        }
         ctx.fillStyle = cc(U, -0.1); ctx.fillRect(ctr[0] - 0.5, ctr[1] - ry * 0.85, 1, ry * 1.7);
         ctx.fillStyle = cc(U, -0.25); ovale(ctr[0], ctr[1], Math.min(rx * 0.55, 3.4), 3.8);
         ctx.fillStyle = cc(U); ovale(ctr[0] + 0.4, ctr[1] - 0.4, Math.min(rx * 0.45, 2.7), 3);
@@ -1702,6 +1761,12 @@
           ctx.fillStyle = c('couronne', k % 2 ? 0.15 : -0.1); ovale(q[0], q[1], 2.6, 1.7);
         }
       }
+      if (pal.bonnet) {
+        // Le bonnet de laine, enfoncé jusqu'aux sourcils.
+        const b0 = surTete(0, 0, 4.2); ctx.fillStyle = c('bonnet', -0.15); ovale(b0[0], b0[1], 8.4, 5.6);
+        ctx.fillStyle = c('bonnet'); ovale(b0[0] + 0.6, b0[1] - 1, 7.4, 4.6);
+        ctx.fillStyle = c('bonnet', -0.25); const r = surTete(0, 0, 1.6); ctx.fillRect(r[0] - 7.6, r[1] - 0.6, 15.2, 1.3);
+      }
       if (pal.bandeau) {
         ctx.strokeStyle = c('bandeau'); ctx.lineWidth = 2.6;
         for (let k = 0; k < 16; k++) {
@@ -1811,6 +1876,14 @@
     if (gueule) {
       ctx.fillStyle = '#5a1a14'; poly([tx + 4, ty + 3, tx + 12, ty + 2.5, tx + 10, ty + 7, tx + 4, ty + 5.5]);
       ctx.fillStyle = '#f4efe2'; ctx.fillRect(tx + 9.5, ty + 2.5, 1, 2); ctx.fillRect(tx + 6, ty + 2.8, 1, 1.8);
+    }
+    if (PL.collier) {
+      // Le collier de cuir clouté du chien de guerre.
+      ctx.strokeStyle = o.flash ? '#ffffff' : '#3a2418'; ctx.lineWidth = 2.6; ligne(tx - 5, ty - 1, tx - 1, ty + 5.5);
+      ctx.fillStyle = o.flash ? '#ffffff' : '#e6dcc4'; for (const u of [0, 0.5, 1]) { const x = tx - 5 + u * 4, y = ty - 1 + u * 6.5; poly([x - 1.5, y - 1, x - 3.8, y - 0.2, x - 1.4, y + 1]); }
+    } else {
+      // La collerette de longs poils du loup, au cou.
+      ctx.fillStyle = c('corps', -0.12); for (const [x, y] of [[-6, -1], [-4, 3], [-2, 6]]) poly([tx + x, ty + y - 2, tx + x - 4, ty + y + 1, tx + x + 1, ty + y + 2]);
     }
     ctx.fillStyle = '#f5c542'; ctx.fillRect(tx + 2.5, ty - 2.6, 2.2, 1.6);
     ctx.fillStyle = '#1a1412'; ctx.fillRect(tx + 3.6, ty - 2.6, 1, 1.6);
@@ -2058,6 +2131,19 @@
       const lance = (e.etat === 'prep' && pp > 0.35) || e.etat === 'frappe' || e.etat === 'recup';
       if (e.etat === 'prep') { pose = pp > 0.35 ? 'frappe' : 'prep'; pp = pp > 0.35 ? 1 : pp / 0.35; }
       dHumain(p[0], p[1], { pal: e.type === 'eubage' ? PAL_EUBAGE : PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
+    } else if (e.type === 'cavalier') {
+      // Le cavalier d'abord, assis : le loup, dessiné ensuite, cache ses jambes. Abattu, le loup tombe seul (le cavalier se relève à pied).
+      if (e.etat !== 'mort') {
+        const rp = e.etat === 'prep' ? 'prep' : e.etat === 'frappe' ? 'frappe' : 'repos';
+        dHumain(p[0] + (o.miroir ? 4 : -4), p[1] - 14, { pal: PAL_CHASSEUR, ...regard(e, e.fx, e.fy), marche: 0, pose: rp, p: pp, arme: 'femur', bouge: false, flash, s: 0.78, alpha, tps });
+      }
+      dLoup(p[0], p[1], { pal: PAL_LOUP, miroir: o.miroir, marche: e.marche, pose, p: pp, blesse: false, bouge: e._bouge, flash, s: 1.25, alpha, tps });
+    } else if (e.type === 'sanglier') dSanglier(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose, p: pp, flash, alpha, tps });
+    else if (ia === 'sonneur') {
+      // Il porte la corne à la bouche pour appeler, et la garde à la main le reste du temps.
+      dHumain(p[0], p[1], { pal: PAL_SONNEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose: e.etat === 'prep' || e.etat === 'frappe' ? 'viser' : pose, p: pp, arme: 'corne',
+        blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.95, alpha, tps });
+      if (e.etat === 'prep' || e.etat === 'frappe') { ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + Math.sin(tps * 20) * 0.3).toFixed(2) + ')'; ctx.lineWidth = 2; for (const r of [10, 16]) { ctx.beginPath(); ctx.arc(p[0] + (o.miroir ? -14 : 14), p[1] - 58, r + (tps * 30) % 6, -0.7, 0.7); ctx.stroke(); } }
     } else if (ia === 'loup') dLoup(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : PAL_LOUP, miroir: o.miroir, marche: e.marche, pose, p: pp, blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: e.type === 'molosse' ? 1.05 : 1, alpha, tps });
     else if (e.type === 'ours') {
       let po = pose, debout = false, gueule = e.etat === 'rugit';
