@@ -525,6 +525,71 @@
     return -1;
   }
 
+  // ---------- Les détails du sol, d'après la planche de Tanguy (graphisme/references/decor-sols.webp) ----------
+  // Par décor : touffes d'herbe, fleurs, feuilles mortes, mousse, flaques sur le chemin, traces de pas dans la neige.
+  const DETAILS = {
+    vallee: { touffes: 0.14, pas: true }, fleuve: { pas: true }, steppe: { touffes: 0.5 }, grotte: {},
+    foret: { touffes: 0.12, feuilles: 0.3, mousse: 0.16, flaques: 0.74 }, nemeton: { touffes: 0.1, mousse: 0.3, fleurs: 0.05, flaques: 0.76 },
+    trebie: { touffes: 0.2, flaques: 0.7, pas: true }, trasimene: { touffes: 0.28, fleurs: 0.2 },
+  };
+  const DT = () => DETAILS[N.decor] || {};
+  // Un motif posé sur une grille de l'écran : une case sur quelques-unes porte un objet ;
+  // MC donne la position du pixel par rapport au centre de l'objet, et un nombre propre à l'objet.
+  const MC = { dx: 0, dy: 0, id: 0 };
+  function cellule(px, py, cw, chh, dens, g, marge) {
+    const cx = Math.floor(px / cw), cy = Math.floor(py / chh);
+    if (hs(cx * 13 + g, cy * 7 - g) > dens) return false;
+    const ox = Math.floor(cx * cw + marge + hs(cx + g, cy + 31) * (cw - 2 * marge)), oy = Math.floor(cy * chh + marge + hs(cy + g, cx + 17) * (chh - 2 * marge));
+    MC.dx = px - ox; MC.dy = py - oy; MC.id = hs(cx + 3 * g, cy + 5); return true;
+  }
+  // Une touffe d'herbe en éventail : des brins qui partent du même pied, clairs au bout, une ombre au pied.
+  function touffe(px, py, dens, g) {
+    if (!dens || !cellule(px, py, 18, 12, dens, g, 7)) return -1;
+    const h = 6 + Math.floor(MC.id * 6), up = -MC.dy;
+    if (up < 0) return up > -2 && Math.abs(MC.dx) < 4 ? 0.04 : -1;
+    if (up > h) return -1;
+    for (let k = -3; k <= 3; k++) {
+      const hk = h - Math.abs(k) * 1.2 - (k & 1 ? 1 : 0), xb = k * (0.35 + (up / h) * 1.5) + (up / h) * (up / h) * (k > 0 ? 1 : k < 0 ? -1 : 0.6);
+      if (up <= hk && Math.abs(MC.dx - xb) < 0.65) return 0.28 + (up / hk) * 0.7 - (k & 1 ? 0.1 : 0);
+    }
+    return -1;
+  }
+  // Un caillou : clair dessus, sombre dessous, son ombre sur la terre.
+  function caillou(px, py, dens, g, rmax) {
+    if (!cellule(px, py, 11, 7, dens, g, 3)) return -1;
+    const rx = 1.4 + MC.id * rmax, ry = Math.max(1, rx * 0.62), q = (MC.dx / rx) ** 2 + (MC.dy / ry) ** 2;
+    if (q > 1) return MC.dy > 0 && (MC.dx / rx) ** 2 + ((MC.dy - 1.2) / ry) ** 2 <= 1 ? 0 : -1;
+    return MC.dy < -ry * 0.35 ? 0.95 : MC.dy < ry * 0.3 ? 0.66 : 0.4;
+  }
+  const C_FLEUR = [[240, 236, 214], [236, 200, 70]], C_COEUR = [[222, 170, 50], [196, 120, 36]], C_TIGE = [58, 92, 40];
+  const C_FEUILLE = [[198, 108, 40], [160, 84, 34], [214, 158, 58]];
+  const posC = (o, c, f = 1) => { o[0] = c[0] * f; o[1] = c[1] * f; o[2] = c[2] * f; };
+  // Les petits détails posés sur l'herbe : fleur, feuille morte, coussin de mousse, touffe. Renvoie vrai si le pixel est pris.
+  function detailHerbe(px, py, by, o, rampe) {
+    const D = DT();
+    if (D.mousse && cellule(px, py, 22, 14, D.mousse, 41, 8)) {
+      const r = 4.5 + MC.id * 3.5, q = (MC.dx / r) ** 2 + (MC.dy / (r * 0.6)) ** 2;
+      if (q <= 1) { poser(o, rampe, q > 0.7 && MC.dy > 0 ? 0.3 : MC.dy < -r * 0.2 ? 0.95 : 0.72, by); return true; }
+    }
+    // Les feuilles mortes tombent par tas : grandes, lobées, une nervure sombre, plus claires côté lumière.
+    if (D.feuilles && vn(px * 0.025, py * 0.05) > 0.5 && cellule(px, py, 15, 10, D.feuilles, 23, 5)) {
+      const a = Math.abs(MC.dx), b = Math.abs(MC.dy), r = 3 + MC.id * 1.6;
+      if (a * 0.55 + b * 1.05 <= r || (a <= r + 1.5 && b === 0) || (a === 0 && b <= r * 0.9 + 0.5) || (a === b && a <= r * 0.75)) {
+        const c = C_FEUILLE[Math.floor(MC.id * 3)];
+        posC(o, c, (MC.dx === 0 || MC.dy === 0) && a + b > 0 && a + b < r ? 0.66 : MC.dx + MC.dy < 0 ? 1.12 : 0.88); return true;
+      }
+    }
+    if (D.fleurs && vn(px * 0.03 + 7, py * 0.06) > 0.6 && cellule(px, py, 8, 6, D.fleurs * 2.6, 57, 2)) {
+      const a = Math.abs(MC.dx), b = Math.abs(MC.dy), t = MC.id < 0.55 ? 0 : 1;
+      if (a + b === 0) { posC(o, C_COEUR[t]); return true; }
+      if (a + b === 1) { posC(o, C_FLEUR[t], MC.dy > 0 || MC.dx > 0 ? 0.86 : 1); return true; }
+      if (MC.dx === 0 && MC.dy === 2) { posC(o, C_TIGE); return true; }
+    }
+    const tf = touffe(px, py, D.touffes, 3);
+    if (tf >= 0) { poser(o, rampe, tf, by); return true; }
+    return false;
+  }
+
   // ---------- Le sol, texturé pixel par pixel ----------
   // On retrouve, pour chaque pixel de l'écran, la surface qu'il montre : le plateau, la paroi, le chemin, la berge ou l'eau.
   function texel(px, py, o) {
@@ -558,6 +623,7 @@
     return eau(xm, ym, px, py, by, o);
   }
   function herbe(x, y, px, py, by, o, rampe, dens, haut) {
+    if (dens > 0 && detailHerbe(px, py, by, o, rampe)) return;
     let v = 0.36 + (fbm(x * 0.9, y * 0.9) - 0.5) * 0.6;
     const g = brin(px, py, dens * (0.55 + fbm(x * 0.4 + 9, y * 0.4) * 0.9), haut);
     if (g >= 0) v = g < 0.2 ? v - 0.2 : 0.5 + g * 0.5;
@@ -578,7 +644,15 @@
     poser(o, rampe, v, by);
   }
   function neige(x, y, by, o, rampe) {
-    const v = 0.62 + (fbm(x * 0.7, y * 0.7) - 0.5) * 0.45 + (vn(x * 2.5, y * 2.5) - 0.5) * 0.12;
+    let v = 0.62 + (fbm(x * 0.7, y * 0.7) - 0.5) * 0.45 + (vn(x * 2.5, y * 2.5) - 0.5) * 0.12;
+    if (DT().pas) {
+      // Des traces de pas qui traversent la neige, par endroits : l'empreinte creusée, l'ombre sur le bord du haut.
+      const k = Math.floor(y / 2.6);
+      if (hs(k, 404) < 0.5) {
+        const yt = k * 2.6 + 1.3 + Math.sin(x * 0.25 + k) * 0.45, st = Math.floor(x / 0.44), fx = x - (st + 0.5) * 0.44, fy = y - yt - (st & 1 ? 0.12 : -0.12);
+        if (vn(x * 0.12, k * 3.1) > 0.48 && (fx * fx) / 0.018 + (fy * fy) / 0.0045 < 1) v = fy < 0 ? 0.28 : 0.5;
+      }
+    }
     poser(o, rampe, v, by);
   }
   function plateau(x, y, px, py, by, o, yb = y) {
@@ -634,6 +708,17 @@
     if (dc < 1.35) {
       let v = 0.46 + (fbm(x * 1.1, y * 1.1) - 0.5) * 0.45 + (vn(x * 0.8, y * 6) - 0.5) * 0.3;
       if (dc > 1.05) v -= 0.18;
+      const D = DT();
+      if (D.flaques && dc < 1.0) {
+        // Une flaque dans une ornière : un bord de boue sombre, l'eau claire qui reflète le ciel.
+        const f = fbm(x * 0.8 + 40, y * 1.1 + 11);
+        if (f > D.flaques) {
+          if (f < D.flaques + 0.025) { poser(o, R.terre, 0.02, by); return; }
+          const w = vn(px * 0.09, py * 0.5);
+          poser(o, R.eau, 0.62 + (f - D.flaques) * 1.2 + (w > 0.78 ? 0.25 : 0), by); return;
+        }
+      }
+      if (T.sol !== 'glace') { const c = caillou(px, py, 0.13, 5, 2.4); if (c >= 0) { poser(o, R.falaise, c, by); return; } }
       const cail = hs(Math.floor(x * 7), Math.floor(y * 9));
       if (cail > 0.985) v = 0.95; else if (cail > 0.975) v = 0.1;
       poser(o, R.terre, v, by); return;
