@@ -206,7 +206,7 @@
   const PAL_LOUP = { corps: '#6c6660', clair: '#d2c6b0', patte: '#a89c86' };
   // Slip Lip garde sa silhouette ; de la planche de Tanguy (graphisme/references/boss-ours.webp) il prend un brun plus chaud,
   // les griffes sombres, les cicatrices claires sur le museau, l'œil ambré et le croc qui dépasse.
-  const PAL_OURS = { corps: '#5e4029', clair: '#8f6845', patte: '#45301f', sombre: '#2a1f1a', griffe: '#2a221c', cicatrice: '#d8b48a' };
+  const PAL_OURS = { corps: '#5e4029', clair: '#8f6845', patte: '#45301f', sombre: '#2a1f1a', griffe: '#2a221c', cicatrice: '#d8b48a', museau: '#a07a52' };
 
   function init(canvas) {
     cv = canvas; ctx0 = cv.getContext('2d');
@@ -924,7 +924,7 @@
     const bas = o.pose === 'prep' ? 3 : 0, av = o.pose === 'frappe' ? 3 : o.pose === 'prep' ? -2 : 0;
     ctx.lineCap = 'round';
     ctx.strokeStyle = c('patte', -0.3); ctx.lineWidth = 4; ligne(-8, -8, -9 - pas * 3, -1); ligne(8, -8, 7 + pas * 3, -1);
-    ctx.fillStyle = c('corps'); ovale(av, -13 + bas, 16, 9);
+    masse([[av, -13 + bas, 16, 9], [5 + av, -16 + bas, 9, 7]], c('corps'), { plat: !!o.flash, poil: 34, graine: 11 }); // le corps trapu et le garrot haut
     ctx.fillStyle = c('sombre'); poly([-14 + av, -16 + bas, -6 + av, -23 + bas, 6 + av, -23.5 + bas, 13 + av, -19 + bas, 4 + av, -18 + bas]);
     ctx.fillStyle = c('sombre'); for (let k = 0; k < 7; k++) { const x = -11 + k * 3.6 + av; poly([x, -20 + bas - (k > 2 ? 1 : 0), x + 1.4, -26 + bas - (k > 2 && k < 6 ? 1.5 : 0), x + 2.6, -20 + bas]); }
     ctx.fillStyle = c('clair', -0.1); ovale(av + 1, -8.5 + bas, 11, 3);
@@ -1295,6 +1295,36 @@
     r = '#' + v.map((x) => Math.max(0, Math.min(255, x)).toString(16).padStart(2, '0')).join('');
     nuances.set(k, r);
     return r;
+  }
+
+  // Une masse de bête en volume : plusieurs ovales soudés en une seule forme au contour lisse, éclairée par le dessus,
+  // l'ombre portée sous le ventre, et un poil en mèches courtes qui suit le corps (plus clair en haut, plus sombre en bas).
+  // E : [[x, y, rx, ry], ...] ; o.plat : une seule couleur (flash, silhouettes au loin) ; o.poil : nombre de mèches ; o.sens : pente des mèches.
+  const hasard = (i, g) => { const v = Math.sin(i * 12.9898 + g * 78.233) * 43758.5453; return v - Math.floor(v); };
+  function masse(E, col, o = {}) {
+    const chemin = () => { ctx.beginPath(); for (const [x, y, rx, ry] of E) { ctx.moveTo(x + rx, y); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); } };
+    ctx.fillStyle = col; chemin(); ctx.fill();
+    if (o.plat) return;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y, rx, ry] of E) { x0 = Math.min(x0, x - rx); x1 = Math.max(x1, x + rx); y0 = Math.min(y0, y - ry); y1 = Math.max(y1, y + ry); }
+    const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2;
+    ctx.save(); chemin(); ctx.clip();
+    // L'ombre du dessous, puis une demi-teinte, puis la lumière du dessus et un reflet plus vif sur l'arête.
+    ctx.fillStyle = nuance(col, -0.34); ctx.beginPath(); ctx.ellipse(cx, y1 + h * 0.18, w * 0.62, h * 0.5, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = nuance(col, -0.16); ctx.beginPath(); ctx.ellipse(cx, y1 + h * 0.05, w * 0.7, h * 0.5, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx - w * 0.04, y0 + h * 0.42, w * 0.5, h * 0.36, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = nuance(col, 0.14); ctx.beginPath(); ctx.ellipse(cx - w * 0.08, y0 + h * 0.12, w * 0.4, h * 0.2, 0, 0, 6.2832); ctx.fill();
+    if (o.reflet !== false) { ctx.fillStyle = nuance(col, 0.26); ctx.beginPath(); ctx.ellipse(cx - w * 0.1, y0 + h * 0.02, w * 0.26, h * 0.08, 0, 0, 6.2832); ctx.fill(); }
+    // Le poil : des mèches courtes et courbes, couchées vers l'arrière.
+    const n = o.poil ?? Math.round(w * h / 30), sens = o.sens ?? 1, g = o.graine || 1;
+    ctx.lineWidth = 1; ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const x = x0 + hasard(i, g) * w, y = y0 + hasard(i + 99, g) * h, u = (y - y0) / h;
+      ctx.strokeStyle = nuance(col, hasard(i + 7, g) < 0.35 ? 0.22 - u * 0.2 : -0.3 - u * 0.12);
+      const l = 2.4 + hasard(i + 3, g) * 2.4;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - l * 0.5 * sens, y + l * 0.4, x - l * 0.7 * sens, y + l); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Un combattant, vu comme une petite marionnette en volume : chaque articulation a une place en 3D (devant, côté, hauteur),
@@ -1875,7 +1905,7 @@
     poly([-12 * et, -17 + bas, -25 * et, -23 + bas - pas * 2, -28 * et, -19 + bas - pas * 2, -22 * et, -14 + bas]);
     ctx.fillStyle = c('clair'); poly([-25 * et, -23 + bas - pas * 2, -28 * et, -19 + bas - pas * 2, -26 * et, -20 + bas]);
     // Le corps : dos sombre, ventre clair.
-    ctx.fillStyle = c('corps'); ovale(0, -14 + bas, 15 * et, 7.5);
+    masse([[0, -14 + bas, 15 * et, 7.5], [7 * et, -16 + bas, 7, 6.5]], c('corps'), { plat: !!o.flash, poil: 30, graine: 13 });
     ctx.fillStyle = c('corps', -0.3); poly([-13 * et, -17 + bas, -4, -21.5 + bas, 9 * et, -20 + bas, 4, -18 + bas, -8, -17 + bas]);
     ctx.fillStyle = c('clair', -0.05); poly([-9 * et, -10 + bas, 10 * et, -11 + bas, 6 * et, -7.5 + bas, -6 * et, -7.5 + bas]);
     ctx.fillStyle = c('clair'); ovale(9 * et, -15 + bas, 6.5, 6.5); // le poitrail
@@ -1885,7 +1915,7 @@
     ligne(-5, -10 + bas, -4 + pas * 5, -1); ligne(11, -10 + bas, 13 - pas * 5, -1);
     // La tête : oreilles dressées, museau, œil jaune, crocs quand il attaque.
     const tx = 16 * et, ty = -20 + bas;
-    ctx.fillStyle = c('corps'); disque(tx, ty, 6.2);
+    masse([[tx, ty, 6.2, 6]], c('corps'), { plat: !!o.flash, poil: 8, graine: 14 });
     ctx.fillStyle = c('corps', -0.25); poly([tx - 3, ty - 4, tx - 1.5, ty - 12, tx + 1.5, ty - 5]);
     ctx.fillStyle = c('corps'); poly([tx, ty - 4.5, tx + 2, ty - 12.5, tx + 4.5, ty - 4]);
     ctx.fillStyle = c('clair', -0.2); poly([tx + 1.4, ty - 5, tx + 2.2, ty - 10, tx + 3.4, ty - 5]);
@@ -1911,58 +1941,88 @@
   }
 
   function dOurs(sx, sy, o) {
-    const c = (k) => (o.flash ? '#ffffff' : PAL_OURS[k]);
-    const griffe = () => (o.flash ? '#ffffff' : PAL_OURS.griffe);
+    const plat = !!o.flash;
+    const c = (k, f) => (o.flash ? '#ffffff' : f ? nuance(PAL_OURS[k], f) : PAL_OURS[k]);
     ctx.save();
     ctx.translate(sx, sy);
     ctx.scale(o.miroir ? -1 : 1, 1);
     if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
     if (o.pose === 'mort') ctx.rotate(-1.35 * Math.min(1, o.p * 1.6));
-    ctx.lineCap = 'round';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 2.6)) : 0;
+    // Une patte : la jambe épaisse qui s'amincit, le pied large, trois griffes sombres et recourbées.
+    const patte = (xa, ya, xb, yb, l, f = 0) => {
+      ctx.strokeStyle = c('patte', f); ctx.lineWidth = l; ligne(xa, ya, xb, yb - 2);
+      ctx.lineWidth = l * 0.72; ligne(xa, ya, (xa + xb) / 2, (ya + yb) / 2);
+      if (!plat) { ctx.strokeStyle = c('patte', f + 0.16); ctx.lineWidth = 1.2; ligne(xa - l * 0.28, ya + 2, xb - l * 0.25, yb - 5); }
+      ctx.fillStyle = c('patte', f - 0.08); ovale(xb + 1.5, yb - 2.2, l * 0.58, 2.8);
+      ctx.fillStyle = c('griffe'); for (let i = 0; i < 3; i++) poly([xb + i * 2.6 - 0.5, yb - 2.5, xb + i * 2.6 + 3.6, yb - 0.6, xb + i * 2.6 + 0.8, yb - 1]);
+    };
+    // Les griffes levées d'une patte avant dressée.
+    const main = (x, y) => {
+      ctx.fillStyle = c('patte', -0.05); ovale(x, y, 5.5, 4.8);
+      ctx.fillStyle = c('griffe'); for (let i = -1; i <= 1; i++) poly([x + i * 3 - 1, y - 3, x + i * 3.4 + 0.6, y - 9.5, x + i * 3 + 1.2, y - 3]);
+    };
+    // La tête de profil : le crâne large, le front, le museau clair qui s'avance, la truffe, les petites oreilles rondes.
+    const tete = (hx, hy, gueule) => {
+      for (const [ex, ey] of [[-6, -10], [3, -12]]) { masse([[hx + ex, hy + ey, 4.4, 4.2]], c('corps', ex < 0 ? -0.12 : 0), { plat, poil: 0 }); if (!plat) { ctx.fillStyle = c('sombre'); disque(hx + ex + 0.6, hy + ey + 0.6, 2); } }
+      masse([[hx, hy, 12.5, 11], [hx + 6, hy - 3, 8, 7.5]], c('corps'), { plat, poil: 26, graine: 3 });
+      masse([[hx + 11, hy + 4.5, 8, 5.6]], c('museau'), { plat, poil: 4, graine: 5, reflet: false });
+      ctx.fillStyle = c('sombre'); ovale(hx + 18, hy + 2.6, 2.8, 2.2);
+      if (plat) return;
+      ctx.fillStyle = '#5a4436'; ctx.fillRect(hx + 17, hy + 1.4, 1.2, 0.8); // le reflet de la truffe
+      ctx.strokeStyle = c('sombre'); ctx.lineWidth = 0.9; ligne(hx + 18, hy + 5, hx + 9, hy + 8.5); // la babine
+      ctx.fillStyle = c('corps', -0.38); poly([hx + 1, hy - 5.5, hx + 9, hy - 4.6, hx + 8, hy - 3]); // l'arcade
+      ctx.fillStyle = c('sombre'); disque(hx + 6, hy - 2.2, 1.6);
+      ctx.fillStyle = '#e8a63a'; ctx.fillRect(hx + 6.2, hy - 3, 1, 1);
+      ctx.strokeStyle = c('cicatrice'); ctx.lineWidth = 0.9; ligne(hx + 2, hy - 7, hx + 9, hy + 1); ligne(hx + 4.5, hy - 8, hx + 11, hy - 0.5);
+      if (gueule) {
+        ctx.fillStyle = '#5c1712'; poly([hx + 7, hy + 7.5, hx + 18, hy + 7, hx + 15, hy + 15, hx + 9, hy + 13]);
+        ctx.fillStyle = '#a8443a'; ovale(hx + 12, hy + 11.5, 3, 1.6);
+        ctx.fillStyle = '#f4efe2'; poly([hx + 15, hy + 7, hx + 16, hy + 11, hx + 17, hy + 7]); poly([hx + 9.5, hy + 7.5, hx + 10.5, hy + 11, hx + 11.5, hy + 7.5]);
+        poly([hx + 14, hy + 15, hx + 14.8, hy + 12, hx + 15.6, hy + 14.6]);
+      } else { ctx.fillStyle = '#f4efe2'; poly([hx + 14, hy + 7.5, hx + 15, hy + 11, hx + 16, hy + 7.5]); } // le croc qui dépasse
+    };
     if (o.debout) {
-      ctx.strokeStyle = c('patte'); ctx.lineWidth = 13; ligne(-9, -26, -11, -3); ligne(9, -26, 11, -3);
-      ctx.fillStyle = c('corps'); ovale(0, -54, 23, 35);
-      ctx.fillStyle = c('clair'); ovale(5, -50, 13, 24);
+      // Dressé : deux jambes, le torse haut, le poitrail clair en pointe, les bras levés, la gueule ouverte.
       const lv = -8 * o.p;
-      ctx.strokeStyle = c('patte'); ctx.lineWidth = 11; ligne(-15, -72, -32, -98 + lv); ligne(15, -72, 34, -94 + lv);
-      ctx.fillStyle = c('corps'); disque(6, -94, 13.5); disque(-3, -105, 4.6); disque(13, -106, 4.6);
-      ctx.fillStyle = c('clair'); ovale(16, -91, 7.5, 5.5);
-      ctx.fillStyle = c('sombre'); disque(21, -92, 2.2); disque(9, -97, 1.6); poly([12, -88, 21, -88, 16, -82]);
-      if (!o.flash) { ctx.fillStyle = '#e8a63a'; ctx.fillRect(8.6, -97.6, 1, 1); ctx.strokeStyle = PAL_OURS.cicatrice; ctx.lineWidth = 0.9; ligne(6, -101, 11, -93); ligne(8.5, -102, 13, -95); }
-      // Les griffes levées, la gueule ouverte, le poil du ventre.
-      ctx.fillStyle = griffe();
-      for (const [x, y] of [[-32, -98 + lv], [34, -94 + lv]]) for (let i = -1; i <= 1; i++) poly([x + i * 3, y - 4, x + i * 3 + 1.2, y - 9, x + i * 3 + 2, y - 4]);
-      ctx.strokeStyle = c('clair', 0.15); ctx.lineWidth = 1;
-      for (const yy of [-62, -54, -46, -38]) ligne(1, yy, 8, yy + 1);
-      ctx.fillStyle = c('corps', -0.3); poly([-23, -60, -14, -84, -6, -86, -16, -40]);
+      patte(-9, -28, -11, -1, 13, -0.14);
+      masse([[-15, -66, 7, 9]], c('patte', -0.1), { plat, poil: 6 }); // l'épaule du fond
+      ctx.strokeStyle = c('patte', -0.14); ctx.lineWidth = 11; ligne(-14, -70, -30, -96 + lv); main(-31, -98 + lv);
+      masse([[0, -50, 21, 28], [2, -74, 17, 14], [0, -32, 16, 12]], c('corps'), { plat, poil: 60, graine: 2 });
+      if (!plat) {
+        ctx.save(); ctx.globalAlpha *= 0.85;
+        masse([[5, -58, 9.5, 18], [4, -40, 6, 8]], c('clair'), { poil: 16, graine: 8, reflet: false });
+        ctx.restore();
+      }
+      patte(9, -28, 11, -1, 14);
+      ctx.strokeStyle = c('patte'); ctx.lineWidth = 12; ligne(14, -70, 33, -92 + lv);
+      ctx.lineWidth = 9; ligne(14, -70, 24, -82 + lv / 2);
+      masse([[13, -68, 8, 9]], c('corps', 0.04), { plat, poil: 8, graine: 4 }); // l'épaule
+      main(34, -94 + lv);
+      tete(4, -93, true);
     } else {
-      const tete = o.pose === 'charge' || o.pose === 'prepCharge' ? 6 : 0, recul = o.pose === 'prepCharge' ? -5 : 0;
-      ctx.strokeStyle = c('patte'); ctx.lineWidth = 11.5;
-      ligne(-22 + recul, -22, -24 - pas * 7 + recul, -3); ligne(-10 + recul, -20, -8 + pas * 7 + recul, -3);
-      ligne(14 + recul, -20, 13 + pas * 7 + recul, -3); ligne(26 + recul, -22, 28 - pas * 7 + recul, -3);
-      ctx.fillStyle = c('corps'); ovale(recul, -32, 36, 21); disque(8 + recul, -46, 17);
-      ctx.fillStyle = c('clair'); ovale(14 + recul, -30, 16, 13);
-      ctx.fillStyle = c('corps'); disque(38 + recul, -36 + tete, 13.5); disque(32 + recul, -48 + tete, 4.8); disque(43 + recul, -49 + tete, 4.8);
-      ctx.fillStyle = c('clair'); ovale(49 + recul, -32 + tete, 7.5, 5.5);
-      // Le dos et la bosse dans l'ombre, la lumière sur le garrot, le poil en mèches.
-      ctx.fillStyle = c('corps', -0.28); poly([-34 + recul, -36, -24 + recul, -50, -6 + recul, -54, -12 + recul, -42, -30 + recul, -24]);
-      ctx.fillStyle = c('clair', 0.12); poly([0 + recul, -60, 14 + recul, -62, 20 + recul, -54, 8 + recul, -55]);
-      ctx.strokeStyle = c('corps', -0.38); ctx.lineWidth = 1;
-      for (const [x, y] of [[-24, -38], [-14, -44], [-4, -40], [6, -46], [-18, -28], [-6, -26]]) ligne(x + recul, y, x + recul - 2, y + 4);
-      ctx.fillStyle = griffe();
-      for (const fx of [-24 - pas * 7, -8 + pas * 7, 13 + pas * 7, 28 - pas * 7]) for (let i = 0; i < 3; i++) ctx.fillRect(fx + recul + 2 + i * 2, -3, 1, 2.4);
-      ctx.fillStyle = c('sombre'); disque(55 + recul, -33 + tete, 2.3); disque(42 + recul, -39 + tete, 1.7);
-      ctx.fillStyle = '#e8a63a'; ctx.fillRect(41.8 + recul, -40 + tete, 1, 1);
-      if (!o.flash) {
-        ctx.strokeStyle = PAL_OURS.cicatrice; ctx.lineWidth = 0.9; ligne(40 + recul, -44 + tete, 46 + recul, -36 + tete); ligne(42.5 + recul, -45 + tete, 48 + recul, -38 + tete);
-        if (!o.gueule) { ctx.fillStyle = '#f4efe2'; poly([49 + recul, -28.5 + tete, 50 + recul, -25 + tete, 51 + recul, -28.5 + tete]); } // le croc qui dépasse
+      const tt = o.pose === 'charge' || o.pose === 'prepCharge' ? 6 : 0, r = o.pose === 'prepCharge' ? -5 : 0;
+      // Les pattes du fond, plus sombres.
+      patte(-12 + r, -24, -9 + pas * 7 + r, -1, 12, -0.18);
+      patte(16 + r, -24, 14 + pas * 7 + r, -1, 12, -0.18);
+      // Le corps : la croupe, le ventre, et la grosse bosse sur les épaules qu'ont les ours.
+      masse([[-15 + r, -31, 21, 19], [3 + r, -32, 28, 20], [13 + r, -42, 16, 14]], c('corps'), { plat, poil: 90, graine: 1 });
+      if (!plat) {
+        // Quelques mèches qui pendent sous le ventre, courtes.
+        ctx.strokeStyle = c('corps', -0.42); ctx.lineWidth = 1.4;
+        for (let i = 0; i < 7; i++) { const x = -24 + i * 6 + r, y = -13.5 + Math.abs(i - 3) * 0.7; ligne(x, y - 2, x - 1.2, y + 2.4); }
       }
-      if (o.gueule) {
-        ctx.fillStyle = '#7a1f17'; poly([44 + recul, -29 + tete, 55 + recul, -29 + tete, 50 + recul, -21 + tete]);
-        ctx.fillStyle = '#f4efe2'; poly([46 + recul, -29 + tete, 47.5 + recul, -25 + tete, 49 + recul, -29 + tete]); poly([51 + recul, -29 + tete, 52.5 + recul, -25 + tete, 54 + recul, -29 + tete]);
+      // Les pattes de devant (de notre côté).
+      patte(-22 + r, -26, -24 - pas * 7 + r, -1, 13.5);
+      patte(25 + r, -28, 28 - pas * 7 + r, -1, 13.5);
+      masse([[24 + r, -33, 8.5, 9]], c('corps', 0.03), { plat, poil: 8, graine: 6 }); // l'épaule
+      masse([[-20 + r, -32, 8, 8]], c('corps', -0.02), { plat, poil: 7, graine: 7 }); // la cuisse
+      tete(39 + r, -37 + tt, o.gueule);
+      if (o.pose === 'frappe') {
+        const fx = 44 + 14 * o.p, fy = -44 + 34 * o.p;
+        ctx.strokeStyle = c('patte'); ctx.lineWidth = 11; ligne(24, -30, fx, fy); main(fx + 2, fy);
       }
-      if (o.pose === 'frappe') { ctx.strokeStyle = c('patte'); ctx.lineWidth = 11; ligne(24, -30, 44 + 14 * o.p, -44 + 34 * o.p); }
     }
     if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 4; i++) { const a = o.tps * 5 + i * 1.57; disque(38 + Math.cos(a) * 16, -58 + Math.sin(a) * 5, 2.4); } }
     ctx.restore();
@@ -1972,16 +2032,8 @@
   function dMammouth(sx, sy, o) {
     const PAL = o.elephant ? PAL_ELEPHANT : PAL_MAMMOUTH;
     const c = (k, f) => o.teinte || (o.flash ? '#ffffff' : f ? nuance(PAL[k] || PAL.corps, f) : PAL[k] || PAL.corps);
-    // Une masse de toison au contour lisse, avec des mèches claires et sombres dessinées dedans.
-    const toison = (x, y, rx, ry, k, f = 0, n = 22) => {
-      ctx.fillStyle = c(k, f); ovale(x, y, rx, ry);
-      if (o.teinte) return;
-      ctx.lineWidth = 1.2;
-      for (let i = 0; i < n * 1.5; i++) {
-        const a = (i / (n * 1.5)) * 6.2832 + 0.2, u = 0.3 + ((i * 3) % 6) * 0.11, x0 = x + Math.cos(a) * rx * u, y0 = y + Math.sin(a) * ry * u;
-        ctx.strokeStyle = c(k, f + (i % 3 ? -0.2 : 0.18)); ligne(x0, y0, x0 + Math.cos(a) * 2, y0 + 6);
-      }
-    };
+    // La toison : des masses en volume au contour lisse, avec le poil dessiné dedans.
+    const toison = (E, k, f = 0, n = 60, g = 1) => masse(E, c(k, f), { plat: !!(o.teinte || o.flash), poil: n, graine: g });
     const s = o.s || 1;
     ctx.save();
     ctx.translate(sx, sy);
@@ -1998,47 +2050,52 @@
     else if (o.pose === 'prepDef') tete = -9 * o.p;
     else if (o.pose === 'frappeDef') tete = -9 + 22 * o.p;
     const levee = o.pose === 'barrit' || o.pose === 'roc' || o.pose === 'cabre';
-    ctx.strokeStyle = c('sombre'); ctx.lineWidth = 16;
-    ligne(-30 + rec, -40, -33 + pas * 7 + rec, -4); ligne(26 + rec, -40, 29 - pas * 7 + rec, -4);
-    ctx.lineWidth = 4; ligne(-50 + rec, -70, -57 + rec, -48);
+    // Une patte de mammouth : une colonne de poil, plus large en haut, le pied rond aux ongles clairs.
+    const colonne = (xa, xb, k, f) => {
+      masse([[(xa + xb) / 2 + rec, -26, 8.5, 15], [xb + rec, -11, 8, 8]], c(k, f), { plat: !!o.flash, poil: 26, graine: Math.round(xa) + 50, reflet: false });
+      ctx.fillStyle = c(k, f - 0.25); ovale(xb + rec, -3.5, 7.5, 2.6);
+      if (!o.flash) { ctx.fillStyle = c('ongle'); for (let i = 0; i < 3; i++) disque(xb + rec - 4 + i * 4, -2.6, 1.5); }
+    };
+    const fourrure = !o.elephant && !o.teinte;
+    // La patte d'éléphant : une colonne de peau grise, des rides en travers, les ongles clairs.
+    const pilier = (xa, xb, f) => {
+      ctx.strokeStyle = c('corps', f); ctx.lineWidth = 15; ligne(xa + rec, -40, xb + rec, -6);
+      ctx.fillStyle = c('corps', f - 0.12); ovale(xb + rec, -4, 8, 3.2);
+      if (o.flash) return;
+      ctx.lineWidth = 2.5; ctx.strokeStyle = c('corps', f + 0.14); ligne(xa + rec - 4.5, -38, xb + rec - 4.5, -8);
+      ctx.strokeStyle = c('corps', f - 0.22); ligne(xa + rec + 5, -38, xb + rec + 5, -7);
+      ctx.strokeStyle = c('corps', f - 0.25); ctx.lineWidth = 0.9; for (const y of [-30, -22, -14]) ligne(xb + rec - 5, y, xb + rec + 4, y + 1);
+      ctx.fillStyle = PAL.ivoire2 || '#cfc0a0'; for (let i = 0; i < 3; i++) disque(xb + rec - 4 + i * 4, -2.4, 1.4);
+    };
+    if (o.elephant && !o.teinte) { pilier(-30, -33 + pas * 7, -0.28); pilier(26, 29 - pas * 7, -0.28); }
+    else if (fourrure) { colonne(-30, -33 + pas * 7, 'corps', -0.3); colonne(26, 29 - pas * 7, 'corps', -0.3); }
+    else { ctx.strokeStyle = c('sombre'); ctx.lineWidth = 16; ligne(-30 + rec, -40, -33 + pas * 7 + rec, -4); ligne(26 + rec, -40, 29 - pas * 7 + rec, -4); }
+    ctx.strokeStyle = c('sombre'); ctx.lineWidth = 4; ligne(-50 + rec, -70, -57 + rec, -48); // la queue
     if (o.elephant) {
       // L'éléphant : peau grise et lisse, dos rond, une housse pourpre bordée d'or sur le dos.
-      ctx.fillStyle = c('corps'); ovale(-6 + rec, -62, 47, 30);
-      ctx.fillStyle = c('sombre'); ovale(-6 + rec, -44, 42, 12);
-      ctx.fillStyle = c('clair'); ovale(-2 + rec, -80, 30, 11);
-      ctx.strokeStyle = c('sombre'); ctx.lineWidth = 1; for (const x of [-34, -24, 22, 30]) ligne(x + rec, -60, x + 2 + rec, -48);
+      masse([[-6 + rec, -62, 47, 30]], c('corps'), { plat: !!(o.flash || o.teinte), poil: 0 });
+      if (!o.flash && !o.teinte) { ctx.strokeStyle = c('corps', -0.22); ctx.lineWidth = 1; for (const x of [-40, -34, 24, 31]) { ligne(x + rec, -58, x + 2 + rec, -44); } for (const x of [-30, -10, 10]) ligne(x + rec, -40, x + 8 + rec, -39); }
       ctx.fillStyle = o.flash ? '#ffffff' : '#6e1f3a'; poly([-26 + rec, -90, 16 + rec, -92, 22 + rec, -62, -30 + rec, -60]);
       ctx.fillStyle = o.flash ? '#ffffff' : '#c9a24a'; poly([-30 + rec, -62, 22 + rec, -64, 22 + rec, -59, -30 + rec, -57]);
       for (let i = 0; i < 5; i++) disque(-24 + i * 11 + rec, -55, 2);
     } else {
-    toison(-6 + rec, -62, 48, 31, 'corps'); toison(12 + rec, -80, 27, 26, 'corps', 0.04, 16);
+    toison([[-6 + rec, -62, 48, 31], [12 + rec, -80, 27, 26]], 'corps', 0, 220, 1);
     // La frange de longs poils qui pend sous le ventre, jusqu'aux genoux.
-    const fr = [-52 + rec, -54];
-    for (let i = 0; i <= 18; i++) { const x = -50 + i * 5 + rec, bas = i % 2 ? -22 - ((i * 5) % 3) * 2 : -32; fr.push(x, bas + (i % 4 === 1 ? pas * 2 : 0)); }
-    fr.push(42 + rec, -54);
-    ctx.fillStyle = c('sombre'); poly(fr);
-    ctx.strokeStyle = c('corps', -0.05); ctx.lineWidth = 1.4; for (let i = 0; i < 18; i++) { const x = -48 + i * 5 + rec; ligne(x, -48, x - 1, -30 + (i % 2) * 5); }
-    ctx.fillStyle = c('clair'); ovale(2 + rec, -86, 28, 11);
+    // Des mèches effilées, en deux rangs : celles du fond plus sombres, celles de devant plus longues et plus claires.
+    const meche = (x, y0, y1, l, k, f, b) => { ctx.fillStyle = c(k, f); poly([x - l, y0, x + l, y0, x + b + 0.6, y1 - 2, x + b, y1]); };
+    for (let rang = 0; rang < 2; rang++) for (let i = 0; i < 17; i++) {
+      const x = -48 + i * 5.6 + rang * 2.8 + rec, bas = -24 - hasard(i + rang * 40, 4) * 9 + (rang ? 0 : -4), b = -1.5 + (i % 3 === 1 ? pas * 1.5 : 0);
+      if (o.teinte) { if (rang) meche(x, -50, bas, 3, 'sombre', 0, b); continue; }
+      meche(x, -50, bas, 3.2, 'corps', rang ? -0.16 - hasard(i, 9) * 0.14 : -0.4, b);
+      if (rang) { ctx.strokeStyle = c('corps', 0.05); ctx.lineWidth = 0.9; ligne(x - 1, -46, x + b - 0.4, bas - 3); }
     }
-    if (!o.teinte && !o.elephant) {
-      // L'épaisse toison : le bas du flanc dans l'ombre, des mèches qui pendent, la lumière sur la bosse.
-      ctx.fillStyle = c('corps', -0.22); poly([-54 + rec, -60, -40 + rec, -82, -26 + rec, -88, -34 + rec, -66, -44 + rec, -44]);
-      ctx.fillStyle = c('clair', 0.15); poly([-6 + rec, -94, 18 + rec, -104, 30 + rec, -96, 12 + rec, -92]);
-      ctx.strokeStyle = c('corps', -0.12); ctx.lineWidth = 2.2;
-      for (let i = 0; i < 12; i++) { const x = -46 + i * 8 + rec, y = -40 - (i % 3) * 4; ligne(x, y + 8, x - 2 + pas, y + 19 + (i % 2) * 4); }
-      ctx.strokeStyle = c('clair', -0.1); ctx.lineWidth = 1;
-      for (const [x, y] of [[-30, -76], [-16, -72], [-2, -70], [-40, -64], [-22, -60], [6, -78]]) ligne(x + rec, y, x + rec - 2, y + 6);
     }
-    ctx.strokeStyle = c('patte'); ctx.lineWidth = 17;
-    ligne(-18 + rec, -38, -16 - pas * 7 + rec, -4); ligne(38 + rec, -38, 40 + pas * 7 + rec, -4);
-    if (!o.elephant && !o.teinte) {
-      // Les ongles clairs au bout des pieds.
-      ctx.fillStyle = c('ongle');
-      for (const fx of [-33 + pas * 7, 29 - pas * 7, -16 - pas * 7, 40 + pas * 7]) for (let i = 0; i < 3; i++) disque(fx + rec - 4 + i * 4, -3, 1.6);
-    }
+    if (o.elephant && !o.teinte) { pilier(-18, -16 - pas * 7, -0.08); pilier(38, 40 + pas * 7, -0.04); }
+    else if (fourrure) { colonne(-18, -16 - pas * 7, 'corps', -0.12); colonne(38, 40 + pas * 7, 'corps', -0.08); }
+    else { ctx.strokeStyle = c('patte'); ctx.lineWidth = 17; ligne(-18 + rec, -38, -16 - pas * 7 + rec, -4); ligne(38 + rec, -38, 40 + pas * 7 + rec, -4); }
     const hx = 48 + rec, hy = -76 + tete;
-    if (o.elephant) { ctx.fillStyle = c('corps'); disque(hx, hy, 21); disque(hx - 3, hy - 19, 9); }
-    else { toison(hx, hy, 21, 21, 'corps', 0.02, 14); toison(hx - 3, hy - 19, 13, 12, 'corps', 0.08, 10); } // le crâne en dôme
+    if (o.elephant) masse([[hx, hy, 21, 21], [hx - 3, hy - 17, 11, 10]], c('corps'), { plat: !!(o.flash || o.teinte), poil: 0 });
+    else toison([[hx, hy, 21, 21], [hx - 3, hy - 19, 13, 12]], 'corps', 0.02, 70, 2); // le crâne en dôme
     if (o.elephant) {
       // La grande oreille qui bat.
       const bat = Math.sin(o.tps * 3) * 3;
