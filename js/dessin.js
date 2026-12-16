@@ -560,22 +560,36 @@
     if (bord) poser(o, R.neige, 0.95, by);
   }
   // Un bras d'eau posé sur le chemin (massif « eau ») : la berge de galets, puis l'eau froide, plus sombre au pied de la berge.
-  function brasDEau(x, y) {
+  function brasDEau(x, y, m = 0.16) {
     const M = N.massifs;
-    if (M) for (const s of M) if (s.eau && x > s.x0 - 0.16 && x < s.x1 + 0.16 && y > s.y0 - 0.16 && y < s.y1 + 0.16) return s;
+    if (M) for (const s of M) if (s.eau && x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < s.y1 + m) return s;
     return null;
   }
   function chemin(x, y, px, py, by, o) {
     const R = T.R, W = N.largeur;
-    const be = y < W ? brasDEau(x, y) : null;
+    const be = y < W ? brasDEau(x, y, 0.5) : null;
     if (be) {
-      const dm = Math.min(x - be.x0, be.x1 - x, y - be.y0, be.y1 - y) + (fbm(x * 3, y * 3) - 0.5) * 0.18;
-      if (dm < 0.05) { poser(o, R.berge, 0.5 + (hs(Math.floor(x * 9), Math.floor(y * 9)) - 0.5) * 0.7, by); return; }
-      let v = 0.4 + (fbm(x * 0.5, y * 0.5) - 0.5) * 0.3 - 0.28 * Math.max(0, 1 - dm / 0.6);
-      const w = vn(px * 0.07, py * 0.42);
-      if (w > 0.8) v += 0.42; else if (w > 0.74) v += 0.18;
-      if (hs(Math.floor(x * 3), Math.floor(y * 3)) > 0.97) v = 0.9; // un bloc de glace qui dérive
-      poser(o, R.eau, v, by); return;
+      // La forme de la mare : un rectangle aux coins arrondis, au bord irrégulier. d : la distance au bord, négative dans l'eau.
+      const r = Math.min(0.6, (be.x1 - be.x0) / 2 - 0.05, (be.y1 - be.y0) / 2 - 0.05);
+      const qx = Math.abs(x - (be.x0 + be.x1) / 2) - ((be.x1 - be.x0) / 2 - r), qy = Math.abs(y - (be.y0 + be.y1) / 2) - ((be.y1 - be.y0) / 2 - r);
+      const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r + (fbm(x * 2.6, y * 2.6) - 0.5) * 0.26;
+      if (d >= 0) {
+        // Autour de l'eau, un anneau de vase mouillée, plus sombre au ras de l'eau ; plus loin, le sol ordinaire.
+        if (d < 0.3) { poser(o, R.berge, 0.2 + d * 1.1 + (hs(Math.floor(x * 9), Math.floor(y * 9)) - 0.5) * 0.3, by); return; }
+      } else {
+        // L'eau est un peu plus basse que le sol : sur la rive d'en face (en haut de l'écran), on voit le talus de terre,
+        // puis l'ombre qu'il jette sur l'eau ; sur la rive proche, un liseré d'écume.
+        const loin = Math.min(y - be.y0, be.x1 - x) < Math.min(be.y1 - y, x - be.x0);
+        if (loin && d > -0.2) { poser(o, R.berge, 0.48 + d * 1.4 + (vn(x * 4, y * 4) - 0.5) * 0.2, by); return; }
+        let v = 0.42 + (fbm(x * 0.5, y * 0.5) - 0.5) * 0.3 - 0.22 * Math.max(0, 1 + d / 0.9);
+        if (loin && d > -0.45) v -= 0.2;
+        if (!loin && d > -0.09) v = 0.88;
+        else if (!loin && d > -0.16 && vn(x * 7, y * 7) > 0.5) v = 0.7;
+        const w = vn(px * 0.07, py * 0.42);
+        if (w > 0.8) v += 0.42; else if (w > 0.74) v += 0.18;
+        if (hs(Math.floor(x * 3), Math.floor(y * 3)) > 0.97) v = 0.9; // un bloc de glace qui dérive
+        poser(o, R.eau, v, by); return;
+      }
     }
     if (y >= W) { // le rebord, côté eau
       poser(o, R.berge, 0.55 + (fbm(x * 2, y * 2) - 0.5) * 0.5 + (y > W + 0.8 ? -0.25 : 0), by); return;
