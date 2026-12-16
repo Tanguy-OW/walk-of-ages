@@ -1214,9 +1214,10 @@
     let pench = 0, bas = 0;
     const marche = o.pose === 'marche' && o.bouge !== false, ph = pasNet(o.marche * 4.2);
     const immobile = o.pose === 'repos' || (o.pose === 'marche' && !marche);
-    if (o.pose === 'touche') { if (o.p < 0.16) { pench = -8; bas = 1.5; } else pench = -3; }
-    else if (o.pose === 'prep') { pench = -3 - cran(Math.min(1, o.p * 3), 2) * 1.5; bas = 1; }
-    else if (o.pose === 'frappe') pench = 5;
+    // Les poses d'après les planches de Tanguy : élan ramassé en arrière, fente en avant au coup, buste rejeté quand on est touché.
+    if (o.pose === 'touche') { if (o.p < 0.16) { pench = -11; bas = 2; } else pench = -5; }
+    else if (o.pose === 'prep') { pench = -4 - cran(Math.min(1, o.p * 3), 2) * 2; bas = 2; }
+    else if (o.pose === 'frappe') { pench = 7; bas = 3; }
     else if (o.pose === 'recup') pench = o.p < 0.25 ? 7 : o.p < 0.6 ? 3 : 0; // le corps dépasse, puis revient
     else if (o.pose === 'garde') { pench = 1.5; bas = 2.5; }
     else if (immobile) bas = [0, 1, 1, 0][Math.floor(o.tps / (o.blesse ? ANIM.reposBlesse : ANIM.repos)) % 4];
@@ -1225,7 +1226,7 @@
     if (o.pose === 'mort') { const k = poseChute(o.p); pench = k[0]; bas = k[1]; ctx.rotate((gx >= 0 ? -1 : 1) * k[2]); }
     else if (o.pose === 'etourdi') ctx.rotate([0.12, 0, -0.12, 0][Math.floor(o.tps / 0.11) % 4]);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const fente = o.pose === 'frappe' || o.pose === 'prep' || o.pose === 'garde' ? 1 : 0;
+    const fente = { frappe: 1.8, prep: 1.2, garde: 0.8, touche: -0.6 }[o.pose] || 0; // l'écart des pieds, l'un devant l'autre
     const morceaux = [];
     const trait = (pts, w, coul) => { ctx.strokeStyle = coul; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); };
     const quad = (q, coul) => { ctx.fillStyle = coul; poly([q[0][0], q[0][1], q[1][0], q[1][1], q[2][0], q[2][1], q[3][0], q[3][1]]); };
@@ -1282,7 +1283,7 @@
       const dec = cote > 0 ? Math.PI : 0;
       const boite0 = o.blesse && cote > 0 ? 0.45 : 1; // blessé : une jambe traîne
       const sw = marche ? Math.sin(ph + dec) * boite0 : 0, lev = marche ? Math.max(0, Math.cos(ph + dec)) * 3 * boite0 : 0;
-      const fa = sw * 7 + fente * cote * 5;
+      const fa = sw * 8.5 + fente * cote * 5;
       const hanche = P3(0, cote * 3.9, 22 - bas), genou = P3(fa * 0.5 + 2.2, cote * 4.4, 12.5 + lev * 0.6 - bas * 0.6), pied = P3(fa, cote * 4.6, lev + 1);
       const f = teinte(0, cote) - (vu(0, cote) < 0 ? 0.14 : 0);
       morceaux.push({ d: -100 + genou[2], f: () => {
@@ -1410,18 +1411,21 @@
     } });
 
     // ---- Les bras : musclés, bracelet de cuir, gros poing.
-    let th = -0.95;
+    // Au repos et en marche, l'arme pend dans la main, pointe vers l'avant et le bas, et se balance au pas.
+    const estoc = !!pal.bouclier; // le légionnaire frappe d'estoc, de derrière son bouclier
+    let th = 1.05 + (marche ? Math.sin(ph) * 0.45 : 0);
     switch (o.pose) {
-      case 'prep': th = -2.3 - 0.35 * cran(o.p, 3); break;
-      case 'frappe': th = -2.2 + 2.9 * cran(o.p, 3); break;
-      case 'recup': th = o.p < 0.25 ? 1.0 : 0.7 - 1.65 * cran(o.p, 4); break;
+      case 'prep': th = estoc ? 0.05 : -2.3 - 0.35 * cran(o.p, 3); break;
+      case 'frappe': th = estoc ? 0.1 : -2.2 + 2.45 * cran(o.p, 3); break; // le coup finit bras tendu, à l'horizontale
+      case 'recup': th = o.p < 0.25 ? 0.25 : 0.25 + 0.8 * cran(o.p, 4); break;
       case 'garde': th = -1.5; break;
       case 'saut': th = -2.7; break;
-      case 'mort': case 'touche': th = 0.5; break;
+      case 'mort': case 'touche': th = estoc ? 1.2 : 0.5; break;
     }
     const epD = P3(pench, 11.4, 43 - bas);
     let coude, main;
     if (o.pose === 'viser') { coude = P3(pench - 3, 10.2, 47 - bas); main = P3(pench - 2, 8.2, 52 - bas); th = -0.08; }
+    else if (estoc && o.pose === 'prep') { coude = P3(pench - 6, 12.8, 37 - bas); main = P3(pench - 1.5, 12.2, 32 - bas); } // le glaive ramené à la hanche
     else {
       const ta = o.pose === 'garde' ? -0.5 : th * 0.8;
       coude = P3(pench + Math.cos(ta + 0.5) * 7, 12.6, 43.5 - bas - Math.sin(ta + 0.5) * 7);
@@ -1449,8 +1453,10 @@
       ctx.fillStyle = c('peau', fD + 0.12); disque(main[0] + 0.8, main[1] - 0.8, 1.6);
     } });
     const epG = P3(pench, -11.4, 43 - bas), pasG = marche ? Math.sin(ph) : 0;
-    const coudeG = o.pose === 'garde' ? P3(pench + 4, -8, 38 - bas) : P3(-pasG * 2.6 + pench * 0.4, -12.8, 35 - bas);
-    const mainG = o.pose === 'garde' ? P3(pench + 8, -2.5, 41 - bas) : P3(-pasG * 5 + pench * 0.5, -12.4, 27.5 - bas);
+    let coudeG = o.pose === 'garde' ? P3(pench + 4, -8, 38 - bas) : P3(-pasG * 2.6 + pench * 0.4, -12.8, 35 - bas);
+    let mainG = o.pose === 'garde' ? P3(pench + 8, -2.5, 41 - bas) : P3(-pasG * 5 + pench * 0.5, -12.4, 27.5 - bas);
+    if (o.pose === 'touche' && !pal.bouclier) { coudeG = P3(pench - 2, -15, 41 - bas); mainG = P3(pench - 3, -19.5, 46 - bas); } // le bras jeté en arrière
+    else if (o.pose === 'frappe' && !pal.bouclier) { coudeG = P3(pench - 4, -13, 37 - bas); mainG = P3(pench - 8, -13.5, 32 - bas); } // l'autre bras équilibre le coup
     const fG = teinte(0, -1);
     morceaux.push({ d: coudeG[2], f: () => {
       bras(epG, coudeG, mainG, fG);
