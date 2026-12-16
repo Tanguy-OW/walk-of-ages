@@ -3006,6 +3006,137 @@
     ctx.restore();
   }
 
+  // Le loup, le molosse et le sanglier en volume, comme l'ours : chaque morceau a sa place en 3D, tournée selon le regard.
+  // Les petites bêtes gardent leurs silhouettes de profil (dos sombre, ventre clair, queue en panache ; corps trapu et crinière du sanglier).
+  function bete3D(o) {
+    const gx = o.gx, gy = o.gy, Rx = -gy, Ry = gx;
+    const P3 = (a, b, h) => [a * gx + b * Rx, 0.5 * (a * gy + b * Ry) - h];
+    const prof = (a, b) => a * gy + b * Ry;
+    const boule = (a, b, h, r) => { const q = P3(a, b, h); return [q[0], q[1], r, r * 0.93]; };
+    return { P3, prof, boule };
+  }
+  function dLoupVolume(sx, sy, o) {
+    const PL = o.pal || PAL_LOUP, plat = !!o.flash;
+    const c = (k, f) => (plat ? '#ffffff' : f ? nuance(PL[k], f) : PL[k]);
+    const { P3, prof, boule } = bete3D(o), gx = o.gx, gy = o.gy;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(o.s, o.s);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    const cote = gx >= 0 ? 1 : -1;
+    if (o.pose === 'mort') ctx.rotate(-cote * (1.45 * poseChute(o.p)[2] / 1.5 + (o.p < ANIM.chute[1] ? 0.25 : 0)));
+    else if (o.pose === 'touche') ctx.rotate(-cote * 0.25);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const bas = o.pose === 'prep' ? 4 : 0, et = o.pose === 'frappe' ? 1.2 : 1;
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 7)) : o.pose === 'frappe' ? 1 : 0;
+    const gueule = o.pose === 'prep' || o.pose === 'frappe';
+    const M = [];
+    // Les pattes : fines, les deux du fond plus sombres.
+    for (const [a, sd, ph] of [[-8, -1, 1], [-8, 1, -1], [9, -1, -1], [9, 1, 1]]) {
+      M.push({ d: prof(a, sd * 4), f: () => {
+        const q0 = P3(a * et, sd * 4, 11 - bas), q1 = P3(a * et + pas * 5 * ph, sd * 4, 0);
+        ctx.strokeStyle = c('patte', prof(0, sd) < 0 ? -0.3 : 0); ctx.lineWidth = 3.5; ligne(q0[0], q0[1], q1[0], q1[1]);
+      } });
+    }
+    // La queue en panache.
+    M.push({ d: prof(-14, 0), f: () => {
+      const q0 = P3(-12 * et, 0, 17 - bas), q1 = P3(-25 * et, 0, 22 - bas + pas * 2), q2 = P3(-28 * et, 0, 18 - bas + pas * 2);
+      ctx.fillStyle = c('corps', -0.15); poly([q0[0], q0[1] - 2.5, q1[0], q1[1] - 1.5, q2[0], q2[1], q0[0], q0[1] + 2.5]);
+      ctx.fillStyle = c('clair'); disque((q1[0] + q2[0]) / 2, (q1[1] + q2[1]) / 2, 1.8);
+    } });
+    if (o.cavalier) M.push({ d: -0.6, f: () => {
+      // Assis : tout ce qui descend sous le dos du loup est caché (de face ou de dos, ses jambes ne pendent pas sous la bête).
+      const q = P3(-2, 0, 21 - bas);
+      ctx.save(); ctx.beginPath(); ctx.rect(-300, -600, 600, 600 + q[1] + 3); ctx.clip();
+      o.cavalier(q[0], q[1]);
+      ctx.restore();
+    } });
+    // Le corps : dos sombre, ventre et poitrail clairs.
+    M.push({ d: 0, f: () => {
+      const E = [boule(-8 * et, 0, 14 - bas, 7), boule(0, 0, 14 - bas, 7.4), boule(8 * et, 0, 16 - bas, 7.2)];
+      masse(E, c('corps'), { plat, poil: 26, graine: 13 });
+      if (plat) return;
+      // La selle sombre du dos.
+      ctx.save(); ctx.globalAlpha *= 0.7; masse([boule(-2 * et, 0, 19 - bas, 5.5), boule(5 * et, 0, 20 - bas, 5)], c('corps', -0.3), { poil: 6, graine: 4, reflet: false }); ctx.restore();
+      // Le ventre clair, vu de côté.
+      const v0 = P3(-8 * et, 0, 9 - bas), v1 = P3(10 * et, 0, 9 - bas);
+      ctx.strokeStyle = c('clair', -0.05); ctx.lineWidth = 3; ligne(v0[0], v0[1], v1[0], v1[1]);
+      if (prof(1, 0) > -0.4) masse([boule(11 * et, 0, 15 - bas, 5.4)], c('clair'), { poil: 4, graine: 6, reflet: false }); // le poitrail
+    } });
+    // La tête : oreilles dressées, museau clair, yeux jaunes, crocs quand il attaque ; collier clouté du molosse.
+    M.push({ d: prof(16, 0) + 0.2, f: () => {
+      const ta = 16 * et, th = 20 - bas, avant = prof(1, 0) > -0.2;
+      const oreilles = () => { for (const sd of [-1, 1]) { const b0 = P3(ta - 1, sd * 3.6, th + 3), b1 = P3(ta + 1, sd * 3.8, th + 11); ctx.fillStyle = c('corps', prof(0, sd) < 0 ? -0.4 : -0.25); poly([b0[0] - 2.8, b0[1], b1[0], b1[1], b0[0] + 2.8, b0[1]]); if (!plat) { ctx.fillStyle = c('clair', -0.2); poly([b0[0] - 1, b0[1] - 0.5, b1[0], b1[1] + 2.5, b0[0] + 1, b0[1] - 0.5]); } } };
+      const museau = () => {
+        const m0 = P3(ta + 3, 0, th - 1), m1 = P3(ta + 12, 0, th - 2.5 - (gueule ? 1.5 : 0));
+        ctx.strokeStyle = c('clair'); ctx.lineWidth = 5.5; ligne(m0[0], m0[1], m1[0], m1[1]);
+        ctx.fillStyle = '#1a1412'; disque(m1[0], m1[1] - 0.6, 1.4);
+        if (gueule && avant && !plat) { const g = P3(ta + 8, 0, th - 6); ctx.fillStyle = '#5a1a14'; ovale(g[0], g[1], 3.4, 2); ctx.fillStyle = '#f4efe2'; ctx.fillRect(g[0] - 2, g[1] - 2, 1, 2); ctx.fillRect(g[0] + 1, g[1] - 2, 1, 2); }
+      };
+      if (!avant) { museau(); }
+      masse([boule(ta, 0, th, 6.2)], c('corps'), { plat, poil: 8, graine: 14 });
+      oreilles();
+      if (avant) museau();
+      if (!plat) for (const sd of [-1, 1]) { if (prof(0.6, sd * 0.8) < 0.05) continue; const e = P3(ta + 3.5, sd * 3, th + 1.5); ctx.fillStyle = '#f5c542'; ctx.fillRect(e[0] - 1.1, e[1] - 0.8, 2.2, 1.6); ctx.fillStyle = '#1a1412'; ctx.fillRect(e[0], e[1] - 0.8, 1, 1.6); }
+      if (PL.collier) {
+        const q = P3(ta - 4, 0, th - 3);
+        ctx.strokeStyle = plat ? '#ffffff' : '#3a2418'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(q[0], q[1], 0.6 + 4 * Math.abs(gy), 4.5, 0, 0.1, 3.04); ctx.stroke(); // le collier : on n'en voit que la moitié de devant
+        if (!plat) { ctx.fillStyle = '#e6dcc4'; for (const k of [-1, 0, 1]) disque(q[0] + k * 2.4 * Math.abs(gy), q[1] + 4.2 - Math.abs(k) * 1.2, 0.9); }
+      }
+    } });
+    M.sort((u, v) => u.d - v.d);
+    for (const m of M) m.f();
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 3; i++) { const a = o.tps * 5 + i * 2.1, q = P3(16, 0, 33); disque(q[0] + Math.cos(a) * 9, q[1] + Math.sin(a) * 3, 1.6); } }
+    ctx.restore();
+  }
+  function dSanglierVolume(sx, sy, o) {
+    const plat = !!o.flash;
+    const c = (k, f) => (plat ? '#ffffff' : f ? nuance(PAL_SANGLIER[k], f) : PAL_SANGLIER[k]);
+    const { P3, prof, boule } = bete3D(o), gx = o.gx;
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(1.2, 1.2);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    const cote = gx >= 0 ? 1 : -1;
+    if (o.pose === 'mort') ctx.rotate(-cote * 1.4 * Math.min(1, o.p * 1.6));
+    else if (o.pose === 'touche') ctx.rotate(-cote * 0.2);
+    ctx.lineCap = 'round';
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 6)) : o.pose === 'frappe' ? 1 : 0;
+    const bas = o.pose === 'prep' ? 3 : 0, av = o.pose === 'frappe' ? 3 : o.pose === 'prep' ? -2 : 0;
+    const M = [];
+    for (const [a, sd, ph] of [[-7, -1, 1], [-7, 1, -1], [9, -1, -1], [9, 1, 1]]) {
+      M.push({ d: prof(a, sd * 5), f: () => { const q0 = P3(a + av * 0.5, sd * 5, 8), q1 = P3(a + pas * 3 * ph, sd * 5, 0); ctx.strokeStyle = c('patte', prof(0, sd) < 0 ? -0.3 : 0); ctx.lineWidth = 4.2; ligne(q0[0], q0[1], q1[0], q1[1]); } });
+    }
+    M.push({ d: prof(-16, 0), f: () => { const q0 = P3(-15 + av, 0, 15 - bas), q1 = P3(-19 + av, 0, 12 - bas); ctx.strokeStyle = c('sombre'); ctx.lineWidth = 1.2; ligne(q0[0], q0[1], q1[0], q1[1]); } });
+    // Le corps trapu, le garrot haut, la crinière sombre le long de l'échine, le ventre plus clair.
+    M.push({ d: 0, f: () => {
+      const E = [boule(-5 + av, 0, 13 - bas, 9), boule(4 + av, 0, 14 - bas, 9.5), boule(8 + av, 0, 17 - bas, 7)];
+      masse(E, c('corps'), { plat, poil: 34, graine: 11 });
+      if (plat) return;
+      ctx.fillStyle = c('sombre');
+      for (let k = 0; k < 7; k++) { const a = -11 + k * 3.6 + av, q = P3(a, 0, 21 - bas + (k > 2 ? 1 : 0)), t = P3(a + 1.4, 0, 26 - bas + (k > 2 && k < 6 ? 1.5 : 0)); poly([q[0] - 1.6, q[1] + 1, t[0], t[1], q[0] + 1.6, q[1] + 1]); }
+      const v0 = P3(-8 + av, 0, 7 - bas), v1 = P3(10 + av, 0, 7 - bas); ctx.strokeStyle = c('clair', -0.1); ctx.lineWidth = 3; ligne(v0[0], v0[1], v1[0], v1[1]);
+    } });
+    // La tête basse en coin, les oreilles, le groin rose, les défenses recourbées, l'œil.
+    M.push({ d: prof(15, 0) + 0.2, f: () => {
+      const ta = 15 + av, th = 12 - bas + (o.pose === 'frappe' ? -2 : 0), avant = prof(1, 0) > -0.2;
+      const groin = () => {
+        const g = P3(ta + 9, 0, th - 2), g0 = P3(ta + 2, 0, th);
+        ctx.strokeStyle = c('corps', -0.1); ctx.lineWidth = 6; ligne(g0[0], g0[1], g[0], g[1]);
+        ctx.fillStyle = c('groin'); ovale(g[0], g[1], 2.2, 2.6);
+        if (!plat) { ctx.fillStyle = '#2a1c14'; ctx.fillRect(g[0] - 0.8, g[1] - 0.6, 0.9, 1); ctx.fillRect(g[0] + 0.4, g[1] - 0.6, 0.9, 1); }
+        for (const sd of [-1, 1]) { const d0 = P3(ta + 6, sd * 2.4, th - 4), d1 = P3(ta + 8, sd * 3.4, th + 1); ctx.strokeStyle = c('defense'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(d0[0], d0[1]); ctx.quadraticCurveTo(d1[0] + 1, d0[1], d1[0], d1[1]); ctx.stroke(); }
+      };
+      if (!avant) groin();
+      masse([boule(ta, 0, th, 6)], c('corps', -0.1), { plat, poil: 6, graine: 12 });
+      for (const sd of [-1, 1]) { const b0 = P3(ta - 2, sd * 3.4, th + 4), b1 = P3(ta - 3, sd * 3.8, th + 10); ctx.fillStyle = c('sombre'); poly([b0[0] - 2, b0[1], b1[0], b1[1], b0[0] + 2, b0[1]]); }
+      if (avant) groin();
+      if (!plat) for (const sd of [-1, 1]) { if (prof(0.6, sd * 0.8) < 0.05) continue; const e = P3(ta + 3, sd * 3, th + 2); ctx.fillStyle = '#2a1c14'; ctx.fillRect(e[0] - 0.8, e[1] - 0.7, 1.6, 1.4); }
+    } });
+    M.sort((u, v) => u.d - v.d);
+    for (const m of M) m.f();
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 3; i++) { const a = o.tps * 5 + i * 2.1, q = P3(14, 0, 30); disque(q[0] + Math.cos(a) * 8, q[1] + Math.sin(a) * 3, 1.6); } }
+    ctx.restore();
+  }
+
   const orient = (fx, fy, e) => {
     const dsx = fx + fy, dsy = (fy - fx) * 0.5;
     if (dsx < -0.08) e._m = true; else if (dsx > 0.08) e._m = false;
@@ -3115,18 +3246,17 @@
       dHumain(p[0], p[1], { pal: e.type === 'eubage' ? PAL_EUBAGE : PAL_BRAISE, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: e.type === 'eubage' ? 'encensoir' : lance ? null : 'tison', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
     } else if (e.type === 'cavalier') {
       // Le cavalier d'abord, assis : le loup, dessiné ensuite, cache ses jambes. Abattu, le loup tombe seul (le cavalier se relève à pied).
-      if (e.etat !== 'mort') {
-        const rp = e.etat === 'prep' ? 'prep' : e.etat === 'frappe' ? 'frappe' : 'repos';
-        dHumain(p[0] + (o.miroir ? 4 : -4), p[1] - 14, { pal: PAL_CHASSEUR, ...regard(e, e.fx, e.fy), marche: 0, pose: rp, p: pp, arme: 'femur', bouge: false, flash, s: 0.78, alpha, tps });
-      }
-      dLoup(p[0], p[1], { pal: PAL_LOUP, miroir: o.miroir, marche: e.marche, pose, p: pp, blesse: false, bouge: e._bouge, flash, s: 1.25, alpha, tps });
-    } else if (e.type === 'sanglier') dSanglier(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose, p: pp, flash, alpha, tps });
+      const rg = regard(e, e.fx, e.fy), rp = e.etat === 'prep' ? 'prep' : e.etat === 'frappe' ? 'frappe' : 'repos';
+      // Le cavalier se dessine au bon rang : après les pattes du fond, avant le corps du loup qui cache ses jambes.
+      const cavalier = e.etat !== 'mort' ? (x, y) => dHumain(x, y + 7, { pal: PAL_CHASSEUR, gx: rg.gx, gy: rg.gy, marche: 0, pose: rp, p: pp, arme: 'femur', bouge: false, flash, s: 0.78 / 1.25, alpha: 1, tps }) : null;
+      dLoupVolume(p[0], p[1], { pal: PAL_LOUP, ...rg, marche: e.marche, pose, p: pp, flash, s: 1.25, alpha, tps, cavalier });
+    } else if (e.type === 'sanglier') dSanglierVolume(p[0], p[1], { ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, flash, alpha, tps });
     else if (ia === 'sonneur') {
       // Il porte la corne à la bouche pour appeler, et la garde à la main le reste du temps.
       dHumain(p[0], p[1], { pal: PAL_SONNEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose: e.etat === 'prep' || e.etat === 'frappe' ? 'viser' : pose, p: pp, arme: 'corne',
         blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.95, alpha, tps });
       if (e.etat === 'prep' || e.etat === 'frappe') { ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + Math.sin(tps * 20) * 0.3).toFixed(2) + ')'; ctx.lineWidth = 2; for (const r of [10, 16]) { ctx.beginPath(); ctx.arc(p[0] + (o.miroir ? -14 : 14), p[1] - 58, r + (tps * 30) % 6, -0.7, 0.7); ctx.stroke(); } }
-    } else if (ia === 'loup') dLoup(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : PAL_LOUP, miroir: o.miroir, marche: e.marche, pose, p: pp, blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: e.type === 'molosse' ? 1.05 : 1, alpha, tps });
+    } else if (ia === 'loup') dLoupVolume(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : PAL_LOUP, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, flash, s: e.type === 'molosse' ? 1.05 : 1, alpha, tps });
     else if (e.type === 'ours') {
       let po = pose, debout = false, gueule = e.etat === 'rugit';
       if (e.etat === 'rugit') { po = 'repos'; debout = true; pp = 1; }
