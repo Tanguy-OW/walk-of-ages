@@ -606,7 +606,12 @@
   stickRepos();
   OA.dessin.init($('scene'));
   appliquerReglages();
-  ecranTitre();
+  // Avec « ?epoque=2 » au bout de l'adresse, on entre directement dans l'acte II : le légionnaire est débloqué
+  // et la partie démarre à son niveau en cours (le premier de Rome s'il n'a jamais joué).
+  if (/[?&]epoque=2\b/.test(location.search)) {
+    if (!save.difficulte) save.difficulte = 'normal';
+    save.heritier = true; changerHeros('rome'); N = NIVEAUX[save.niveau]; sauver(); lancer();
+  } else ecranTitre();
   requestAnimationFrame(boucle);
 
   // Accès pour les tests.
