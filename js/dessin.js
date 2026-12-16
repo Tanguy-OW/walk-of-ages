@@ -164,19 +164,25 @@
     fourrure: '#7a3a2a', bord: '#d9c27a', cheveux: '#c8622a', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#2f5f9f', torque: '#e0b040', moustache: true, boucle: '#d9c27a' };
   const PAL_MOLOSSE = { corps: '#a2602f', clair: '#c98a56', patte: '#8a4e26', collier: true };
   // L'armée d'Hannibal. Le Numide : peau brune, cheveux noirs bouclés, tunique courte claire, javelots.
-  const PAL_NUMIDE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#8a5a3a', jambe: '#8a5a3a', braies: '#d8cdb0',
-    fourrure: '#d8cdb0', bord: '#b8893a', cheveux: '#17120f', arme: '#6b4a2c', pointe: '#c9ccd0', boucle: '#b8893a' };
+  // Le Numide et le Baléare d'après la planche de Tanguy (graphisme/references/ennemis-carthage-1.webp) :
+  // le Numide en tunique de laine écrue, un faisceau de javelots et un petit bouclier rond de cuir à bosse de fer.
+  const PAL_NUMIDE = { style: 'celte', sansCol: true, sandale: true, botte: '#7a4a26', cuir: '#5a3a22', peau: '#a8703f', jambe: '#a8703f', braies: '#e0d2b0',
+    fourrure: '#e0d2b0', bord: '#c8b48e', cheveux: '#17120f', arme: '#b8863a', pointe: '#c9ccd0', boucle: '#b8893a', javelots: true,
+    bouclier: { w: 6.2, h: 6.4, c: '#8a4a26', bord: '#6a3a1e', umbo: '#c0c4c8', dos: '#5a3a22' } };
   // Le Baléare : torse nu, bandeau, fronde de jonc.
-  const PAL_BALEARE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#c08a5e', jambe: '#c08a5e', braies: '#9a8a6a',
-    fourrure: '#9a8a6a', bord: '#d9c27a', cheveux: '#2a1c14', arme: '#8b8257', pointe: '#b9b2a4', bandeau: '#e8e0cc', boucle: '#d9c27a' };
+  const PAL_BALEARE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, botte: '#7a4a26', cuir: '#6a4426', peau: '#b8784a', jambe: '#b8784a', braies: '#6a6a42',
+    fourrure: '#6a6a42', bord: '#d9c27a', cheveux: '#5a3a22', arme: '#d8c49a', pointe: '#b9b2a4', bandeau: '#d8c49a', boucle: '#b8893a', sacoche: true }; // bandeau de corde, short de laine olive, sacoche de peau
   // L'Ibère : tunique blanche bordée de pourpre, petit bouclier rond (la caetra), épée courbe (la falcata).
-  const PAL_IBERE = { style: 'celte', sansCol: true, sandale: true, botte: '#4a3a28', cuir: '#3a2a1c', peau: '#c9956a', jambe: '#c9956a', braies: '#ece4d2',
-    fourrure: '#ece4d2', bord: '#8f1f38', cheveux: '#1e1612', arme: '#4a3423', pointe: '#d0d4d8', boucle: '#c9a24a', bandeau: '#8f1f38',
-    bouclier: { w: 5.6, h: 5.6, c: '#6b3f22', bord: '#c9a24a', dos: '#4a2e1a' } };
+  // L'Ibère et le Libyen d'après la planche de Tanguy (graphisme/references/ennemis-carthage-2.webp).
+  // L'Ibère : tunique écrue brodée de rouge, bonnet de laine, caetra de cuir à bosse de bronze, falcata.
+  const PAL_IBERE = { style: 'celte', sansCol: true, sandale: true, botte: '#7a4a26', cuir: '#5a3a22', peau: '#b8784a', jambe: '#b8784a', braies: '#e6dcc4',
+    fourrure: '#e6dcc4', bord: '#a8282a', cheveux: '#1e1612', arme: '#4a3423', pointe: '#d0d4d8', boucle: '#c9a24a', bonnet: '#b0a080',
+    bouclier: { w: 6, h: 6.2, c: '#7a4422', bord: '#c9a24a', umbo: '#d9b24a', dos: '#5a3a22' } };
   // Le Libyen : tunique de lin, grand bouclier rond de bronze, longue lance.
-  const PAL_LIBYEN = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#5a3a22', peau: '#9a6a46', jambe: '#9a6a46', braies: '#cdbf9a',
-    fourrure: '#cdbf9a', bord: '#b8892e', cheveux: '#17120f', arme: '#6b4a2c', pointe: '#d0d4d8', boucle: '#b8892e', bandeau: '#ece4d2',
-    bouclier: { w: 8.5, h: 9, c: '#b8892e', bord: '#7a5a1e', dos: '#4a3626' } };
+  // Le Libyen : casque de bronze à crête rouge, cuirasse de bronze, lambrequins de cuir sur une tunique écrue, grand bouclier rond de bronze, longue lance.
+  const PAL_LIBYEN = { style: 'rome', sansCol: true, sandale: true, manches: true, casque: '#c08a3a', crete: '#a52a1f', botte: '#7a4a26', cuir: '#6a4426', peau: '#a8703f', jambe: '#a8703f',
+    tunique: '#e6dcc4', fourrure: '#b8843a', bord: '#c9a24a', cheveux: '#17120f', barbe: '#17120f', arme: '#b8863a', pointe: '#d0d4d8', boucle: '#c9a24a', bronze: '#d9b04a',
+    bouclier: { w: 8.5, h: 9, c: '#b8892e', bord: '#d9b04a', umbo: '#d9b04a', dos: '#6b4528' } };
   const PAL_HANNIBAL = { numide: [PAL_NUMIDE, 'sagaie'], baleare: [PAL_BALEARE, 'fronde'], ibere: [PAL_IBERE, 'falcata'], libyen: [PAL_LIBYEN, 'lance'] };
   // Le druide : longue robe blanche, barbe et cheveux blancs, couronne de feuilles de chêne, bâton orné de gui.
   const PAL_DRUIDE = { style: 'celte', sansCol: true, sandale: true, robe: '#e6e0cf', botte: '#5a4630', cuir: '#6b5a3a', peau: '#d2a07c', jambe: '#e6e0cf', braies: '#e6e0cf',
@@ -1551,6 +1557,14 @@
       ctx.strokeStyle = c('fourrure', f - 0.3);
       for (let k = 0; k < 6; k++) { const b = (-8.5 + k * 3.4) * L, q0 = P3(pench - 7, b, H - 10 - (k % 2) * 3), q1 = P3(pench * 0.3 - 8.6, b - 0.6, 17 - bas + (k % 2) * 3); ligne(q0[0], q0[1], q1[0], q1[1]); }
     } });
+    if (pal.javelots) morceaux.push({ d: dosVu ? 0.4 : -101, f: () => {
+      // Le faisceau de javelots de réserve, porté droit contre l'épaule.
+      for (const db of [-1.4, 0, 1.4]) {
+        const t0 = P3(pench - 6, -9 + db, 18 - bas), t1 = P3(pench - 6, -9.5 + db, 64 - bas);
+        ctx.strokeStyle = c('arme'); ctx.lineWidth = 1.2; ligne(t0[0], t0[1], t1[0], t1[1]);
+        ctx.fillStyle = c('pointe'); poly([t1[0], t1[1] - 4, t1[0] - 1.3, t1[1] + 0.5, t1[0] + 1.3, t1[1] + 0.5]);
+      }
+    } });
     if (pal.carquois) morceaux.push({ d: dosVu ? 0.4 : -101, f: () => {
       const f = teinte(-1, 0.3), a0 = P3(pench - 8, 7, 28 - bas), a1 = P3(pench - 8, -8.5, 51 - bas);
       for (const [db, dh] of [[-1.6, 3], [0, 5], [1.6, 2.5]]) {
@@ -1742,11 +1756,11 @@
         for (let k = 0; k <= 6; k++) cim.push(surTete(-6.5 + k * 2.1, 0, 7));
         // Le cimier : un haut éventail de crin rouge, en mèches.
         for (let k = 6; k >= 0; k--) cim.push(surTete(-9 + k * 2.9, 0, 16 - Math.abs(k - 3) * 0.9));
-        ctx.fillStyle = c('tunique', -0.05); poly(cim.flatMap((v) => [v[0], v[1]]));
-        ctx.strokeStyle = c('tunique', -0.05); ctx.lineWidth = 2.6; const c0 = surTete(-2, 0, 7), c1 = surTete(-2.4, 0, 15.5); ligne(c0[0], c0[1], c1[0], c1[1]);
+        ctx.fillStyle = c(pal.crete ? 'crete' : 'tunique', -0.05); poly(cim.flatMap((v) => [v[0], v[1]]));
+        ctx.strokeStyle = c(pal.crete ? 'crete' : 'tunique', -0.05); ctx.lineWidth = 2.6; const c0 = surTete(-2, 0, 7), c1 = surTete(-2.4, 0, 15.5); ligne(c0[0], c0[1], c1[0], c1[1]);
         for (let k = 0; k <= 6; k++) {
           const b0 = surTete(-6.2 + k * 2.05, 0, 7.6), b1 = surTete(-8.4 + k * 2.75, 0, 15.4 - Math.abs(k - 3) * 0.9);
-          ctx.strokeStyle = c('tunique', k % 2 ? -0.28 : 0.2); ctx.lineWidth = 0.9; ligne(b0[0], b0[1], b1[0], b1[1]);
+          ctx.strokeStyle = c(pal.crete ? 'crete' : 'tunique', k % 2 ? -0.28 : 0.2); ctx.lineWidth = 0.9; ligne(b0[0], b0[1], b1[0], b1[1]);
         }
       }
       // Les mèches qui encadrent le visage.
