@@ -2838,6 +2838,174 @@
     ctx.restore();
   }
 
+  // Le mammouth et l'éléphant en volume, comme l'ours : le corps, la tête, les quatre pattes, les oreilles, la trompe et les défenses
+  // sont placés en 3D (a : vers l'avant, b : sur le côté, h : hauteur), tournés selon le regard, et dessinés du plus loin au plus proche.
+  // De profil, la silhouette reste celle d'avant. Les silhouettes au loin (troupeau du décor) gardent l'ancien dessin à plat.
+  // o.cavalier(x, y) : dessine le cavalier assis sur le dos (Hannibal), au bon moment dans l'ordre des morceaux.
+  function dMammouthVolume(sx, sy, o) {
+    const EL = !!o.elephant, PAL = EL ? PAL_ELEPHANT : PAL_MAMMOUTH, plat = !!o.flash;
+    const c = (k, f) => (plat ? '#ffffff' : f ? nuance(PAL[k] || PAL.corps, f) : PAL[k] || PAL.corps);
+    const gx = o.gx, gy = o.gy, Rx = -gy, Ry = gx;
+    const P3 = (a, b, h) => [a * gx + b * Rx, 0.5 * (a * gy + b * Ry) - h];
+    const prof = (a, b) => a * gy + b * Ry;
+    const boule = (a, b, h, r) => { const q = P3(a, b, h); return [q[0], q[1], r, r * 0.93]; };
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
+    const cote = gx >= 0 ? -1 : 1;
+    if (o.pose === 'mort') ctx.rotate(cote * 1.3 * Math.min(1, o.p * 1.3));
+    else if (o.pose === 'cabre') { const q = P3(-30, 0, 0); ctx.translate(q[0], q[1]); ctx.rotate(cote * 0.3 * Math.min(1, o.p * 1.6)); ctx.translate(-q[0], -q[1]); }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const pas = o.pose === 'marche' ? Math.sin(pasNet(o.marche * 2.2)) : o.pose === 'charge' ? Math.sin(pasNet(o.marche * 3)) : 0;
+    const rec = o.pose === 'prepCharge' ? -8 : 0;
+    let tete = 0;
+    if (o.pose === 'prepCharge') tete = 9; else if (o.pose === 'charge') tete = 7;
+    else if (o.pose === 'prepDef') tete = -9 * o.p; else if (o.pose === 'frappeDef') tete = -9 + 22 * o.p;
+    const levee = o.pose === 'barrit' || o.pose === 'roc' || o.pose === 'cabre';
+    const M = [];
+    // Les pattes : colonnes de poil (mammouth) ou de peau grise (éléphant), le pied rond, les ongles clairs tournés vers l'avant.
+    for (const [a, sd, ph] of [[-28, -1, 1], [-28, 1, -1], [30, -1, -1], [30, 1, 1]]) {
+      const sw = pas * 7 * ph, b = sd * 13, f = prof(0, sd) < 0 ? -0.26 : -0.06;
+      M.push({ d: prof(a, b), f: () => {
+        const a0 = a + rec, a1 = a + rec + sw;
+        const E = [boule(a0, b, 38, 9.5), boule((a0 + a1) / 2, b, 24, 8.6), boule(a1, b, 11, 8.4)];
+        masse(E, c('corps', f), { plat, poil: EL ? 0 : 14, graine: Math.round(a + sd * 7) + 50, reflet: false });
+        if (!plat && !EL) meches(E, c('corps', f), { pas: 6, haut: 0.05, graine: Math.round(a + sd) + 3 });
+        if (!plat && EL) { ctx.strokeStyle = c('corps', f - 0.26); ctx.lineWidth = 1; for (const h of [26, 22]) { const q = P3((a0 + a1) / 2, b, h); ctx.beginPath(); ctx.moveTo(q[0] - 5, q[1]); ctx.quadraticCurveTo(q[0], q[1] + 2, q[0] + 5, q[1]); ctx.stroke(); } }
+        const pi = P3(a1, b, 0); ctx.fillStyle = c('corps', f - 0.2); ovale(pi[0], pi[1] - 3, 8.2, 3.2);
+        if (!plat) { ctx.fillStyle = EL ? PAL.ivoire2 : c('ongle'); for (let i = -1; i <= 1; i++) { const q = P3(a1 + 6.5, b + i * 3.6, 1.6); ovale(q[0], q[1], 1.7, 1.2); } }
+      } });
+    }
+    // La queue.
+    M.push({ d: prof(-50, 0), f: () => {
+      const q0 = P3(-48 + rec, 0, 70), q1 = P3(-55 + rec, 0, 46 + (EL ? pas * 2 : 0));
+      ctx.strokeStyle = c('sombre'); ctx.lineWidth = EL ? 3 : 4; ligne(q0[0], q0[1], q1[0], q1[1]);
+      if (EL && !plat) { ctx.lineWidth = 1; for (let k = -1; k <= 1; k++) ligne(q1[0], q1[1], q1[0] + k * 1.8, q1[1] + 6); }
+    } });
+    // Le corps.
+    const CORPS = EL ? [[-24, 60, 29], [-2, 62, 31], [18, 66, 28]] : [[-24, 58, 29], [-2, 61, 32], [16, 72, 28], [10, 86, 18]];
+    M.push({ d: 0, f: () => {
+      const E = CORPS.map(([a, h, r]) => boule(a + rec, 0, h, r));
+      masse(E, c('corps'), { plat, poil: EL ? 50 : 110, graine: EL ? 17 : 1 });
+      if (plat) return;
+      if (!EL) {
+        meches(E, c('corps'), { pas: 9, haut: 0.04, graine: 7 });
+        // La frange de longs poils qui pend sous le ventre, du côté qui nous fait face.
+        for (let i = 0; i < 26; i++) {
+          const t = (i / 26) * 6.2832, ca = Math.cos(t), sb = Math.sin(t), vis = prof(ca * 0.6, sb);
+          if (vis < -0.15) continue;
+          const a = -6 + ca * 32 + rec, b = sb * 22, q0 = P3(a, b, 40), bas = 22 + hasard(i, 4) * 8, q1 = P3(a, b, bas), bb = (i % 3 === 1 ? pas * 1.5 : 0) - 1;
+          ctx.fillStyle = c('corps', vis > 0.4 ? -0.1 - hasard(i, 9) * 0.14 : -0.36);
+          poly([q0[0] - 3.2, q0[1], q0[0] + 3.2, q0[1], q1[0] + bb + 0.6, q1[1] - 2, q1[0] + bb, q1[1]]);
+        }
+      } else {
+        // Les rides du flanc, du côté qui nous fait face.
+        ctx.strokeStyle = c('corps', -0.24); ctx.lineWidth = 1;
+        const sd = Ry >= 0 ? 1 : -1;
+        for (const [a, h, r] of [[-34, 62, 8], [-34, 54, 6], [22, 60, 7], [22, 52, 5]]) { const q = P3(a + rec, sd * 24, h); ctx.beginPath(); ctx.arc(q[0], q[1], r, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
+      }
+    } });
+    if (EL) {
+      // La housse pourpre : posée sur le dos, elle tombe sur les deux flancs ; bordure d'or, palmettes, frange qui bouge au pas.
+      const H = plat ? '#ffffff' : PAL.housse, OR = plat ? '#ffffff' : PAL.or, haut = (b) => 52 + 40 * Math.sqrt(Math.max(0, 1 - (b / 30) * (b / 30)));
+      for (const sd of [-1, 1]) {
+        M.push({ d: prof(0, sd * 20) * 0.5 + 0.2, f: () => {
+          const pts = [], A = [-30, 22];
+          for (let k = 0; k <= 6; k++) { const b = sd * k * 5; pts.push(P3(A[0] + rec, b, haut(b) + 1)); }
+          for (let k = 6; k >= 0; k--) { const b = sd * k * 5; pts.push(P3(A[1] + rec, b, haut(b) + 1)); }
+          pts.push(P3(A[1] + rec, sd * 30, 48), P3(A[0] + rec, sd * 30, 48));
+          // Le dessus et le pan du flanc, sans le recoupement : on trace le contour du pan entier.
+          const pan = [P3(A[0] + rec, 0, 93), P3(A[1] + rec, 0, 93), P3(A[1] + rec, sd * 30, 50), P3(A[1] + rec, sd * 30, 46), P3(A[0] + rec, sd * 30, 46), P3(A[0] + rec, sd * 30, 50)];
+          const bord = [];
+          for (let k = 0; k <= 6; k++) { const b = sd * k * 5; bord.push(P3(A[1] + rec, b, haut(b) + 1)); }
+          const vu = prof(0, sd) > -0.05;
+          ctx.fillStyle = vu ? H : nuance(PAL.housse, -0.25);
+          ctx.beginPath();
+          for (let k = 0; k <= 6; k++) { const q = P3(A[0] + rec, sd * k * 5, haut(sd * k * 5) + 1); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+          { const q = P3(A[0] + rec, sd * 30, 46); ctx.lineTo(q[0], q[1]); }
+          { const q = P3(A[1] + rec, sd * 30, 46); ctx.lineTo(q[0], q[1]); }
+          for (let k = 6; k >= 0; k--) { const q = P3(A[1] + rec, sd * k * 5, haut(sd * k * 5) + 1); ctx.lineTo(q[0], q[1]); }
+          ctx.closePath(); ctx.fill();
+          if (plat || !vu) return;
+          // Le dessus dans la lumière.
+          ctx.fillStyle = nuance(PAL.housse, 0.12);
+          ctx.beginPath();
+          for (let k = 0; k <= 3; k++) { const q = P3(A[0] + rec, sd * k * 5, haut(sd * k * 5) + 1); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+          for (let k = 3; k >= 0; k--) { const q = P3(A[1] + rec, sd * k * 5, haut(sd * k * 5) + 1); ctx.lineTo(q[0], q[1]); }
+          ctx.closePath(); ctx.fill();
+          // La bordure d'or, les palmettes, la frange.
+          const g0 = P3(A[0] + rec, sd * 30, 50), g1 = P3(A[1] + rec, sd * 30, 50);
+          ctx.strokeStyle = OR; ctx.lineWidth = 3; ligne(g0[0], g0[1], g1[0], g1[1]);
+          for (let i = 0; i < 4; i++) {
+            const q = P3(A[0] + rec + 7 + i * 13, sd * 29, 60);
+            ctx.fillStyle = OR; poly([q[0], q[1] + 3, q[0] - 3.2, q[1] - 2.5, q[0] - 1.2, q[1] - 3.5, q[0], q[1] - 6, q[0] + 1.2, q[1] - 3.5, q[0] + 3.2, q[1] - 2.5]);
+          }
+          ctx.strokeStyle = OR; ctx.lineWidth = 1;
+          for (let k = 0; k <= 24; k++) { const q = P3(A[0] + rec + k * 2.17, sd * 30, 48); ligne(q[0], q[1], q[0] + pas * 1.2, q[1] + 4.5); }
+        } });
+      }
+      if (o.cavalier) M.push({ d: prof(-4, 0) + 0.4, f: () => { const q = P3(-4 + rec, 0, 92); o.cavalier(q[0], q[1]); } });
+    }
+    // Les oreilles : petites et velues chez le mammouth ; chez l'éléphant, un grand éventail plat de chaque côté de la tête.
+    const ha = 46 + rec, hh = 78 - tete;
+    for (const sd of [-1, 1]) {
+      M.push({ d: prof(ha - 10, sd * 17), f: () => {
+        const q = P3(ha - 10, sd * 17, hh + 1), lar = Math.hypot(gx, 0.5 * gy);
+        if (!EL) { masse([[q[0], q[1], 4 + 3 * lar, 10]], c('corps', -0.2), { plat, poil: 8, graine: 13, reflet: false }); return; }
+        const bat = Math.sin((o.tps || 0) * 3) * 3, rx = 4 + 13 * lar + bat * 0.3;
+        masse([[q[0], q[1], rx, 19], [q[0], q[1] + 15, rx * 0.65, 9]], c('corps', -0.06), { plat, poil: 0, reflet: false });
+        if (!plat && prof(0, sd) > -0.3) {
+          ctx.fillStyle = c('clair', -0.05); ovale(q[0], q[1] + 1, rx * 0.72, 15);
+          ctx.strokeStyle = c('corps', -0.2); ctx.lineWidth = 0.9; for (const k of [-0.9, -0.3, 0.3, 0.9]) ligne(q[0], q[1] - 2, q[0] + Math.sin(k) * rx * 0.7, q[1] + Math.cos(k) * 13);
+        }
+      } });
+    }
+    // La tête, la trompe, les défenses, les yeux.
+    M.push({ d: prof(ha, 0) + 0.3, f: () => {
+      const avant = prof(1, 0) >= -0.2;
+      const trompe = () => {
+        const t0 = P3(ha + 16, 0, hh - 4), tc = levee ? P3(ha + 42, 0, hh + 8) : P3(ha + 30, 0, hh - 22), t1 = levee ? P3(ha + 30, 0, hh + 44 + Math.sin((o.tps || 0) * 9) * 3) : P3(ha + 20 + pas * 3, 0, hh - 56);
+        ctx.strokeStyle = c(EL ? 'corps' : 'trompe'); ctx.lineWidth = 11;
+        ctx.beginPath(); ctx.moveTo(t0[0], t0[1]); ctx.quadraticCurveTo(tc[0], tc[1], t1[0], t1[1]); ctx.stroke();
+        if (plat) return;
+        ctx.strokeStyle = c(EL ? 'corps' : 'trompe', -0.3); ctx.lineWidth = 1;
+        for (let i = 1; i < 9; i++) {
+          const u = i / 9, A = (1 - u) * (1 - u), B = 2 * u * (1 - u), D = u * u;
+          const x = A * t0[0] + B * tc[0] + D * t1[0], y = A * t0[1] + B * tc[1] + D * t1[1];
+          const dx = 2 * (1 - u) * (tc[0] - t0[0]) + 2 * u * (t1[0] - tc[0]), dy = 2 * (1 - u) * (tc[1] - t0[1]) + 2 * u * (t1[1] - tc[1]), m = Math.hypot(dx, dy) || 1;
+          ligne(x - dy / m * 4.5, y + dx / m * 4.5, x + dy / m * 4.5, y - dx / m * 4.5);
+        }
+      };
+      const defenses = (devant) => {
+        for (const sd of [-1, 1]) {
+          if ((prof(0, sd) > 0) !== devant) continue;
+          const d0 = P3(ha + 8, sd * 7, hh - 14), dc = EL ? P3(ha + 18, sd * 9, hh - 36) : P3(ha + 22, sd * 12, hh - 68), d1 = EL ? P3(ha + 36, sd * 11, hh - 30) : P3(ha + 56, sd * 16, hh - 44);
+          ctx.strokeStyle = c('ivoire'); ctx.lineWidth = EL ? 5 : 7;
+          ctx.beginPath(); ctx.moveTo(d0[0], d0[1]); ctx.quadraticCurveTo(dc[0], dc[1], d1[0], d1[1]); ctx.stroke();
+          if (!plat) { ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(d0[0], d0[1] - 1.5); ctx.quadraticCurveTo(dc[0], dc[1] - 1.5, d1[0], d1[1] - 1.5); ctx.stroke(); }
+        }
+      };
+      const crane = () => {
+        const E = [boule(ha, 0, hh, 21), boule(ha - 3, 0, hh + 17, EL ? 11 : 13)];
+        masse(E, c('corps', EL ? 0 : 0.02), { plat, poil: EL ? 0 : 40, graine: 2 });
+        if (!plat && !EL) meches([boule(ha - 3, 0, hh + 4, 19), E[1]], c('corps', 0.02), { pas: 7, haut: 0.02, graine: 9 });
+        if (plat) return;
+        for (const sd of [-1, 1]) {
+          if (prof(0.55, sd * 0.85) < 0.05) continue;
+          const e = P3(ha + 9, sd * 11, hh + 5);
+          ctx.fillStyle = '#17100c'; disque(e[0], e[1], 2.2); ctx.fillStyle = '#f0e2b4'; ctx.fillRect(e[0] + 0.4, e[1] - 1.2, 1, 1);
+          ctx.strokeStyle = c('corps', -0.35); ctx.lineWidth = 1; ligne(e[0] - 4, e[1] - 4, e[0] + 3, e[1] - 3.5); // le sourcil froncé
+        }
+      };
+      if (avant) { defenses(false); crane(); trompe(); defenses(true); }
+      else { defenses(false); defenses(true); trompe(); crane(); }
+    } });
+    M.sort((u, v) => u.d - v.d);
+    for (const m of M) m.f();
+    if (o.pose === 'etourdi') { ctx.fillStyle = '#fff3b0'; for (let i = 0; i < 5; i++) { const a = (o.tps || 0) * 5 + i * 1.257, q = P3(ha, 0, hh + 36); disque(q[0] + Math.cos(a) * 22, q[1] + Math.sin(a) * 6, 2.8); } }
+    ctx.restore();
+  }
+
   const orient = (fx, fy, e) => {
     const dsx = fx + fy, dsy = (fy - fx) * 0.5;
     if (dsx < -0.08) e._m = true; else if (dsx > 0.08) e._m = false;
@@ -2899,7 +3067,7 @@
       else if (e.etat === 'frappe') po = e.att === 'defenses' ? 'frappeDef' : 'repos';
       else if (e.etat === 'charge') po = 'charge';
       else if (e.etat === 'recup' || e.etat === 'touche') po = 'repos';
-      dMammouth(p[0], p[1], { miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, tps });
+      dMammouthVolume(p[0], p[1], { ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, flash, alpha, tps });
     } else if (e.type === 'hannibal') {
       let po = pose;
       if (e.etat === 'rugit') po = 'barrit';
@@ -2913,8 +3081,10 @@
       if (e.etat === 'prep' && e.att === 'javelots') { rp = 'prep'; rpp = pp; }
       else if (e.etat === 'frappe' && e.att === 'javelots') { rp = 'frappe'; rpp = pp; }
       else if (e.etat === 'mort') { rp = 'mort'; rpp = pp; }
-      if (e.etat !== 'mort' || pp < 0.3) dHumain(p[0] + dxr, p[1] - 80 * s0, { pal: PAL_HANNIBAL_CHEF, ...regard(e, e.fx, e.fy), marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'falcata', bouge: false, flash, s: 1.0, alpha, tps });
-      dMammouth(p[0], p[1], { elephant: true, miroir: o.miroir, marche: e.marche, pose: po, p: pp, flash, alpha, tps });
+      const rg = regard(e, e.fx, e.fy);
+      // Hannibal est assis sur la housse : l'éléphant le dessine au bon moment, entre son dos et sa tête.
+      const cavalier = e.etat !== 'mort' || pp < 0.3 ? (x, y) => dHumain(x, y + 14, { pal: PAL_HANNIBAL_CHEF, gx: rg.gx, gy: rg.gy, marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'falcata', bouge: false, flash, s: 1.0, alpha: 1, tps, assis: true }) : null;
+      dMammouthVolume(p[0], p[1], { elephant: true, ...rg, marche: e.marche, pose: po, p: pp, flash, alpha, tps, cavalier });
     } else if (ia === 'briseur') {
       // Après son coup, l'arme reste plantée : c'est le moment de frapper.
       if (e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
