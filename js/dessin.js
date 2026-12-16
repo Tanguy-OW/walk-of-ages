@@ -136,7 +136,9 @@
   let REG = [], FLANCS = []; // les tronçons du bord haut du chemin, et les flancs de roche tournés vers nous
   let T = THEMES.vallee, gap0 = 0, gap1 = 0; // gap : l'ouverture du défilé au bout du niveau
 
-  const PAL_BRISEUR = { torseNu: true, botte: '#6a4527', cuir: '#5a3a22', peau: '#bf7a4a', jambe: '#bf7a4a', fourrure: '#4a2e1c', bord: '#e2c99a', col: '#3a2416', cheveux: '#1e1612', arme: '#e9dcc0', pointe: '#e9dcc0', peinture: '#b8261c', collier: '#efe6d0', boucle: '#efe6d0', masque: '#ece0c6', cornes: '#e2d3b0' };
+  // Le Briseur d'os, d'après la planche de Tanguy (ennemis-prehistoire-2) : crâne d'aurochs aux cornes sombres, large manteau de mammouth, cicatrices claires.
+  const PAL_BRISEUR = { torseNu: true, botte: '#6a4527', cuir: '#5a3a22', peau: '#b8743f', jambe: '#b8743f', fourrure: '#a89a84', pagne: '#6a4a2e', bord: '#e2d2b0', col: '#b4a68e', cheveux: '#1e1612', arme: '#8a5a32', pointe: '#efe6d0',
+    peinture: '#e6b08a', rayures: true, collier: '#efe6d0', boucle: '#efe6d0', masque: '#ece0c6', cornes: '#3e2e24', loup: true, cape: 'large' };
   const PAL_ELEPHANT = { corps: '#7d7a76', clair: '#9c9893', sombre: '#5a5754', patte: '#6a6763', ivoire: '#efe6cf', ivoire2: '#cfc4a6' };
   // Hannibal : cuirasse de bronze, manteau pourpre, barbe noire, un bandeau sur l'œil perdu.
   const PAL_HANNIBAL_CHEF = { style: 'celte', sansCol: true, sandale: true, botte: '#4a3a28', cuir: '#5a3a22', peau: '#b07a52', jambe: '#b07a52', braies: '#6e1f3a',
@@ -177,9 +179,15 @@
   const PAL_EUBAGE = { style: 'celte', sansCol: true, sandale: true, botte: '#5a4630', cuir: '#4a3220', peau: '#d6a37c', jambe: '#6f7f52', braies: '#6f7f52',
     fourrure: '#cfc7ad', bord: '#d9c27a', cheveux: '#9a6a3a', arme: '#4a3423', pointe: '#ece5d3', peinture: null, moustache: true, boucle: '#d9c27a', barbe: '#9a6a3a' };
   const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
-  const PAL_CHASSEUR = { botte: '#4a3d33', cuir: '#2e2620', peau: '#a87955', jambe: '#3e3530', fourrure: '#4a423d', bord: '#8f8478', cheveux: '#17120f', arme: '#e6dfcf', pointe: '#e6dfcf', peinture: null, masque: '#ece5d3' };
-  const PAL_LANCEUR = { botte: '#5a4a3c', cuir: '#3a2f27', peau: '#a87955', jambe: '#3e3530', fourrure: '#5d5148', bord: '#a39584', cheveux: '#17120f', arme: '#7b6248', pointe: '#ece5d3', peinture: null, masque: '#ece5d3' };
-  const PAL_BRAISE = { botte: '#4a3326', cuir: '#3a2418', peau: '#a87955', jambe: '#3a2a24', fourrure: '#6b3526', bord: '#c9783a', cheveux: '#17120f', arme: '#4a3423', pointe: '#ece5d3', peinture: '#e0832f', masque: '#ece5d3' };
+  // Le Chasseur de la Dent et le lanceur, d'après la planche de Tanguy (graphisme/references/ennemis-prehistoire-1.webp) :
+  // l'un torse nu sous une cape de loup gris, un crâne de loup pour masque ; l'autre en peau claire, demi-masque d'os, carquois au dos.
+  const PAL_CHASSEUR = { torseNu: true, botte: '#6a4a2e', cuir: '#4a3020', peau: '#b0703f', jambe: '#b0703f', fourrure: '#7a726b', pagne: '#6a4a2e', bord: '#d8c8a6', col: '#8a827a', cheveux: '#1e1814',
+    arme: '#e6dfcf', pointe: '#e6dfcf', peinture: '#ece2cc', rayures: true, collier: '#efe6d0', boucle: '#e6dfcf', masque: '#ece5d3', loup: true, cape: true };
+  const PAL_LANCEUR = { botte: '#6a4a2e', cuir: '#4a3020', peau: '#a86c40', jambe: '#7a4e2e', fourrure: '#c4a274', bord: '#dccaa4', cheveux: '#1e1814', arme: '#8a5a32', pointe: '#ece5d3',
+    peinture: null, collier: '#efe6d0', boucle: '#8a6a3a', masque: '#ece5d3', demiMasque: true, carquois: true, baudrier: true, coutures: true };
+  // Le Porte-braise (même planche) : torse nu peint de bandes de cendre, pagne de fourrure, bourse de braises à la ceinture.
+  const PAL_BRAISE = { torseNu: true, botte: '#6a4a2e', cuir: '#4a3020', peau: '#b0703f', jambe: '#b0703f', fourrure: '#5a4232', bord: '#d8c8a6', cheveux: '#1e1814', arme: '#4a3423', pointe: '#ece5d3',
+    peinture: '#bdb6aa', rayures: true, collier: '#efe6d0', boucle: '#e6dfcf', bourse: true, sansCol: true };
   const PAL_LOUP = { corps: '#7d858c', clair: '#b9c0c5', patte: '#5c6369' };
   const PAL_OURS = { corps: '#5a4334', clair: '#8a6c55', patte: '#43322a', sombre: '#2a1f1a' };
 
@@ -1147,7 +1155,19 @@
       ctx.fillStyle = sx(-0.3); for (const [a, b] of [[20, 6.5], [17.5, 7.8], [22, -6.5], [18, 4]]) { const q = P(a, b); ctx.fillRect(q[0] - 0.6, q[1] - 0.6, 1.2, 1.2); }
       ctx.strokeStyle = LIEN; ctx.lineWidth = 1.1; for (const s of [-1, 1]) { const q0 = P(15.5, -3 * s), q1 = P(22.5, 3 * s); ligne(q0[0], q0[1], q1[0], q1[1]); }
       lier(9, 13, 2); lier(-1.5, 2, 2);
-    } else if (type === 'femur') {    } else if (type === 'femur') {
+    } else if (type === 'massueOs') {
+      // La massue du Briseur : un gros tronc ligaturé, hérissé de bouts d'os.
+      manche(-4, 12, 4.2); lier(-3, 2, 2.2);
+      ctx.fillStyle = c('arme'); forme([[10, -3], [16, -5], [27, -5.6], [30, -3], [30, 3], [27, 5.6], [16, 5], [10, 3]]);
+      ctx.fillStyle = c('arme', 0.2); forme([[12, -3], [27, -4.6], [29, -2.4], [15, -1.6]]);
+      lier(14, 19, 5, LIEN); lier(24, 27, 5.4, LIEN);
+      ctx.fillStyle = c('pointe'); for (const [a, b] of [[17, 5.6], [22, -6.2], [26, 6], [29.5, -4], [21, 4.8], [30.5, 1.5]]) { const q = P(a, b); disque(q[0], q[1], 1.5); }
+    } else if (type === 'propulseur') {
+      // Le propulseur : une baguette de bois à crochet au bout, et une prise ligaturée.
+      manche(-3, 17, 2.4); lier(-2.5, 2.5, 1.6);
+      ctx.fillStyle = c('arme', -0.1); forme([[15, -1.3], [19, -1.6], [19.5, -4.4], [17.6, -4.2], [17, -1.6]]);
+      ctx.fillStyle = c('arme', 0.2); { const q = P(19, -3.6); ctx.fillRect(q[0] - 0.5, q[1] - 0.5, 1, 1); }
+    } else if (type === 'femur') {
       ctx.strokeStyle = c('arme'); ctx.lineWidth = 5; ligne(hx - dx * 5, hy - dy * 5, hx + dx * 27, hy + dy * 27);
       ctx.fillStyle = c('arme'); disque(hx + dx * 29 - dy * 4.5, hy + dy * 29 + dx * 4.5, 5.2); disque(hx + dx * 29 + dy * 4.5, hy + dy * 29 - dx * 4.5, 5.2);
       disque(hx - dx * 6, hy - dy * 6, 3.4);
@@ -1335,6 +1355,7 @@
       morceaux.push({ d: -100 + genou[2], f: () => {
         trait([hanche, genou, pied], 7, c('jambe', f));
         trait([mix(hanche, genou, 0.2).map((v, i) => v + (i ? -0.6 : 1.3)), mix(genou, pied, 0.3).map((v, i) => v + (i ? -0.4 : 1.3))], 1.2, c('jambe', f + 0.2));
+        if (pal.coutures) { ctx.fillStyle = c('bord', f - 0.1); for (const u of [0.2, 0.45, 0.7]) { const q = mix(hanche, genou, u); ctx.fillRect(q[0] - 1, q[1] - 0.4, 2, 0.8); } for (const u of [0.25, 0.55]) { const q = mix(genou, pied, u); ctx.fillRect(q[0] - 1, q[1] - 0.4, 2, 0.8); } }
         const hb = pal.sandale ? 6 : 8.5;
         const b0 = P3(fa + 0.6, cote * 4.6, lev + 1.5), b1 = P3(fa * 0.85 + 0.9, cote * 4.5, lev + hb);
         if (pal.sandale && pal.maille) {
@@ -1357,7 +1378,7 @@
     // ---- Le corps : des volumes arrondis. Pagne de fourrure, tunique ou braies ; torse nu sous un gilet, tunique, ou cotte de mailles.
     const H1 = 46 - bas;
     morceaux.push({ d: 0, f: () => {
-      const bas0 = style === 'rome' ? 'tunique' : style === 'celte' ? 'braies' : 'fourrure';
+      const bas0 = pal.pagne ? 'pagne' : style === 'rome' ? 'tunique' : style === 'celte' ? 'braies' : 'fourrure';
       // Une longue robe qui tombe jusqu'aux chevilles, évasée, et ondule au pas.
       if (pal.robe) for (const fc of tube(8 + (marche ? Math.sin(ph) * 0.8 : 0), 10.6, 1.5, 5.4, 7.6, 25 - bas, pench * 0.25, 18)) {
         const f = teinte(fc.n[0], fc.n[1]); facette(fc.q, c('robe', f));
@@ -1432,6 +1453,13 @@
           quad([surFace(q, 0.22, 0.14), surFace(q, 0.78, 0.14), surFace(q, 0.78, 0.5), surFace(q, 0.22, 0.5)], c('bronze', -0.2));
           quad([surFace(q, 0.3, 0.18), surFace(q, 0.74, 0.18), surFace(q, 0.74, 0.44), surFace(q, 0.3, 0.44)], c('bronze', 0.1));
         } else if (pal.peinture) { const p0 = surFace(q, 0.1, 0.1), p1 = surFace(q, 0.9, 0.55); ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2.2; ligne(p0[0], p0[1], p1[0], p1[1]); }
+        if (pal.bourse) {
+          // La bourse de braises, pendue à la ceinture : du cuir, et des braises qui rougeoient par l'ouverture.
+          const b = P3(TD0 + 0.8 + pench * 0.3, 4.2, 22.5 - bas);
+          ctx.fillStyle = c('cuir', f + 0.1); ovale(b[0], b[1], 3.2, 2.8);
+          ctx.fillStyle = o.flash ? '#ffffff' : Math.sin(o.tps * 9) > 0 ? '#ff8a2a' : '#e2561e'; ovale(b[0], b[1] - 1.2, 2, 0.9);
+        }
+        if (pal.baudrier) { const p0 = surFace(q, 0.9, 0.02), p1 = surFace(q, 0.12, 0.92); ctx.strokeStyle = c('cuir', f); ctx.lineWidth = 1.8; ligne(p0[0], p0[1], p1[0], p1[1]); }
         const bk = surFace(q, 0.5, 0.0), by2 = P3(TD0 + 0.6 + pench * 0.3, 0, 25.9 - bas); void bk;
         ctx.fillStyle = c('boucle', 0) || '#efe6d0';
         ctx.fillRect(by2[0] - 3, by2[1] - 0.8, 6, 1.8); ctx.fillRect(by2[0] - 4, by2[1] - 1.8, 2, 3.6); ctx.fillRect(by2[0] + 2, by2[1] - 1.8, 2, 3.6);
@@ -1454,6 +1482,32 @@
         ctx.fillStyle = c('collier');
         for (let k = -2; k <= 2; k++) { const q = P3(5 + pench, k * 2.2, H1 - 3 - (2 - Math.abs(k)) * 0.8); poly([q[0] - 1, q[1], q[0] + 1, q[1], q[0], q[1] + 3]); }
       }
+    } });
+
+    // ---- Au dos : la cape de fourrure qui tombe des épaules, ou le carquois de sagaies en bandoulière.
+    // De dos, elle passe devant le torse ; sinon, derrière tout le corps, jambes comprises.
+    const dosVu = vu(-1, 0) > 0.15;
+    if (pal.cape) morceaux.push({ d: dosVu ? 0.4 : -101, f: () => {
+      const f = teinte(-1, 0), ond = marche ? Math.sin(ph * 2) * 0.8 : 0, H = 46 - bas, L = pal.cape === 'large' ? 1.25 : 1;
+      const pts = [P3(pench - 5, -11.5 * L, H + 1), P3(pench - 6.6, 0, H + 2), P3(pench - 5, 11.5 * L, H + 1)];
+      for (let k = 8; k >= 0; k--) { const b = (-12.5 + k * (25 / 8)) * L, h = (k % 2 ? 15 : 12) - bas + (k % 2 ? 0 : ond); pts.push(P3(pench * 0.3 - 9, b, h)); }
+      ctx.fillStyle = c('fourrure', f - 0.08); poly(pts.flatMap((q) => [q[0], q[1]]));
+      ctx.strokeStyle = c('fourrure', f + 0.18); ctx.lineWidth = 1;
+      for (let k = 0; k < 7; k++) { const b = (-10 + k * 3.3) * L, q0 = P3(pench - 6, b, H - 3 - (k % 2) * 4), q1 = P3(pench * 0.4 - 8, b + 0.8, H - 13 - (k % 3) * 3); ligne(q0[0], q0[1], q1[0], q1[1]); }
+      ctx.strokeStyle = c('fourrure', f - 0.3);
+      for (let k = 0; k < 6; k++) { const b = (-8.5 + k * 3.4) * L, q0 = P3(pench - 7, b, H - 10 - (k % 2) * 3), q1 = P3(pench * 0.3 - 8.6, b - 0.6, 17 - bas + (k % 2) * 3); ligne(q0[0], q0[1], q1[0], q1[1]); }
+    } });
+    if (pal.carquois) morceaux.push({ d: dosVu ? 0.4 : -101, f: () => {
+      const f = teinte(-1, 0.3), a0 = P3(pench - 8, 7, 28 - bas), a1 = P3(pench - 8, -8.5, 51 - bas);
+      for (const [db, dh] of [[-1.6, 3], [0, 5], [1.6, 2.5]]) {
+        // Trois sagaies dépassent, empennées de plumes claires.
+        const t0 = P3(pench - 8, -8.5 + db, 49 - bas), t1 = P3(pench - 8, -11 + db, 56 + dh - bas);
+        ctx.strokeStyle = c('arme', 0.1); ctx.lineWidth = 1; ligne(t0[0], t0[1], t1[0], t1[1]);
+        ctx.fillStyle = '#efe8d8'; poly([t1[0], t1[1], t1[0] - 1.6, t1[1] + 3, t1[0] + 1.6, t1[1] + 3]);
+      }
+      trait([a0, a1], 5.4, c('cuir', f + 0.12));
+      trait([mix(a0, a1, 0.05), mix(a0, a1, 0.95)], 1.4, c('cuir', f + 0.3));
+      for (const u of [0.2, 0.8]) { const q = mix(a0, a1, u); ctx.fillStyle = c('cuir', f - 0.25); disque(q[0], q[1], 2.9); }
     } });
 
     // ---- Les bras : musclés, bracelet de cuir, gros poing.
@@ -1570,7 +1624,7 @@
       const face = gy > -0.4;
       if (face) {
         const fx = hx + gx * 2.7, fy = hy + 0.5 * gy * 2.7 + 1.4, rx = Math.max(2.6, 5 - Math.abs(gx) * 1.3 + Math.max(0, gy) * 0.6);
-        if (pal.masque) {
+        if (pal.masque && !pal.demiMasque) {
           ctx.fillStyle = c('masque'); ovale(fx, fy, rx + 0.4, 5.6);
           ctx.fillStyle = c('masque', -0.24); ovale(fx - gx * 1.6 - 1, fy + 1, Math.max(1.5, rx * 0.6), 4.4);
           ctx.fillStyle = c('masque'); ovale(fx + 0.6, fy - 0.4, Math.max(2, rx - 0.6), 5);
@@ -1579,6 +1633,8 @@
           ctx.fillStyle = c('peau', -0.22); ovale(fx - 1.2 + gx, fy + 1.6, Math.max(1.5, rx * 0.62), 3.6);
           ctx.fillStyle = c('peau'); ovale(fx + 0.5, fy - 0.4, Math.max(2, rx - 1), 4.4);
           ctx.fillStyle = c('peau', 0.18); ctx.fillRect(fx + 1, fy - 3.6, 2, 1.2);
+          // Le demi-masque d'os : un bandeau blanc sur les yeux, le bas du visage à nu.
+          if (pal.demiMasque) { ctx.fillStyle = c('masque', -0.2); ovale(fx, fy - 1.2, rx + 0.9, 3.1); ctx.fillStyle = c('masque'); ovale(fx + 0.4, fy - 1.6, rx + 0.4, 2.6); }
         }
         for (const sd of [-1, 1]) {
           if (vu(0.85, sd * 0.5) < -0.05) continue;
@@ -1591,7 +1647,14 @@
           if (pal.peinture) { ctx.fillStyle = c('peinture'); ctx.fillRect(ex - 1.8, ey + 1.6, 3.6, 1.3); }
         }
         const nz = surTete(7.2, 0, -2.4), bo = surTete(6.6, 0, -5);
-        if (pal.masque) { ctx.fillStyle = '#1a1412'; ctx.fillRect(bo[0] - 2.5, bo[1], 5, 1); ctx.fillStyle = c('masque', 0.15); for (let k = 0; k < 3; k++) ctx.fillRect(bo[0] - 2 + k * 1.6, bo[1] - 0.9, 0.9, 1.1); }
+        if (pal.loup) {
+          // Le museau du crâne de loup (ou d'aurochs), qui avance au-dessus de la bouche, crocs en bas.
+          const m0 = surTete(6, 0, -1.5), m1 = surTete(11.5, 0, -3.6);
+          ctx.strokeStyle = c('masque', -0.18); ctx.lineWidth = 5.4; ligne(m0[0], m0[1] + 0.6, m1[0], m1[1] + 0.6);
+          ctx.strokeStyle = c('masque'); ctx.lineWidth = 4.2; ligne(m0[0], m0[1], m1[0], m1[1]);
+          ctx.fillStyle = '#1a1412'; disque(m1[0], m1[1] - 0.6, 1.2);
+          ctx.fillStyle = c('masque', 0.15); for (const u of [0.35, 0.6, 0.85]) { const q = mix(m0, m1, u); poly([q[0] - 1.3, q[1] + 1.6, q[0] + 0.3, q[1] + 1.6, q[0] - 0.5, q[1] + 3.6]); }
+        } else if (pal.masque && !pal.demiMasque) { ctx.fillStyle = '#1a1412'; ctx.fillRect(bo[0] - 2.5, bo[1], 5, 1); ctx.fillStyle = c('masque', 0.15); for (let k = 0; k < 3; k++) ctx.fillRect(bo[0] - 2 + k * 1.6, bo[1] - 0.9, 0.9, 1.1); }
         else {
           ctx.fillStyle = c('peau', -0.32); ctx.fillRect(nz[0] + (gx > 0 ? 0 : -1), nz[1], 1.3, 2.2);
           ctx.fillStyle = c('peau', -0.48); ctx.fillRect(bo[0] - 1.5, bo[1], 3, 0.9);
@@ -1655,10 +1718,19 @@
           ligne(q0[0], q0[1], q1[0], q1[1]);
         }
       }
-      if (pal.cornes) {
-        ctx.strokeStyle = c('cornes'); ctx.lineWidth = 3.2;
+      if (pal.loup && !pal.cornes) {
+        // Les oreilles dressées du crâne de loup, visibles de tous les côtés.
         for (const sd of [-1, 1]) {
-          const q0 = surTete(0, sd * 5.5, 5), q1 = surTete(0, sd * 12, 9), q2 = surTete(0, sd * 9.5, 20);
+          const q0 = surTete(1.5, sd * 2.6, 6.5), q1 = surTete(-1.5, sd * 7, 6), q2 = surTete(0, sd * 5.4, 13);
+          ctx.fillStyle = c('masque', teinte(0.3, sd) - 0.05); poly([q0[0], q0[1], q1[0], q1[1], q2[0], q2[1]]);
+          ctx.fillStyle = '#5a4438'; const r = mix(mix(q0, q1, 0.5), q2, 0.35); disque(r[0], r[1], 1);
+        }
+      }
+      if (pal.cornes) {
+        ctx.strokeStyle = c('cornes'); ctx.lineWidth = pal.loup ? 4.2 : 3.2;
+        for (const sd of [-1, 1]) {
+          // Le crâne d'aurochs : des cornes qui partent à l'horizontale puis se relèvent ; sinon, des cornes dressées.
+          const q0 = surTete(0, sd * 5.5, 5), q1 = pal.loup ? surTete(0, sd * 15, 5) : surTete(0, sd * 12, 9), q2 = pal.loup ? surTete(0.5, sd * 12, 13) : surTete(0, sd * 9.5, 20);
           ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.quadraticCurveTo(q1[0], q1[1], q2[0], q2[1]); ctx.stroke();
         }
       }
@@ -1962,7 +2034,7 @@
       // Après son coup, l'arme reste plantée : c'est le moment de frapper.
       if (e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
       const g = e.type === 'gesate';
-      dHumain(p[0], p[1], { pal: g ? PAL_GESATE : PAL_BRISEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: g ? 'grandeEpee' : 'femur', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 1.22, alpha, tps });
+      dHumain(p[0], p[1], { pal: g ? PAL_GESATE : PAL_BRISEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, arme: g ? 'grandeEpee' : 'massueOs', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 1.22, alpha, tps });
     } else if (PAL_HANNIBAL[e.type]) {
       // L'armée d'Hannibal : le Numide jette ses javelots et en reprend un, le Libyen pique de sa lance.
       const [pal, arme] = PAL_HANNIBAL[e.type];
@@ -2001,7 +2073,7 @@
       if (lanceur && e.etat === 'prep') pose = 'viser';
       const sansArme = lanceur && !fr && (e.etat === 'frappe' || e.etat === 'recup');
       dHumain(p[0], p[1], { pal: fr ? PAL_FRONDEUR : gau ? PAL_GAULOIS : lanceur ? PAL_LANCEUR : PAL_CHASSEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp,
-        arme: sansArme ? null : fr ? 'fronde' : gau ? 'epee' : lanceur ? 'sagaie' : 'gourdin', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
+        arme: sansArme ? (lanceur && !fr && !gau ? 'propulseur' : null) : fr ? 'fronde' : gau ? 'epee' : lanceur ? (e.etat === 'prep' ? 'sagaie' : 'propulseur') : 'femur', blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.92, alpha, tps });
     }
     if (e.etat !== 'mort') {
       const haut = HAUTEUR[e.type] || 70;
