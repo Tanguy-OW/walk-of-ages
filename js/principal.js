@@ -79,7 +79,14 @@
   const ouvert = (i) => !NIVEAUX[i - 1] || NIVEAUX[i - 1].heros !== NIVEAUX[i].heros || record(NIVEAUX[i - 1]).victoires > 0 || record(NIVEAUX[i]).victoires > 0;
   const nom = () => OA.HEROS.nom;
   const duHeros = () => NIVEAUX.map((n, i) => ({ n, i })).filter((v) => v.n.heros === save.heros);
-  const acteFini = () => { const l = NIVEAUX.filter((n) => n.heros === 'cro'); return record(l[l.length - 1]).victoires > 0; };
+  // Un acte est fini quand son dernier niveau a été gagné.
+  const acteFini = (id = save.heros) => { const l = NIVEAUX.filter((n) => n.heros === id); return l.length > 0 && record(l[l.length - 1]).victoires > 0; };
+  // Les héros ouverts : Dominique d'office, le légionnaire avec l'ancien « heritier », les suivants dans save.ouverts.
+  const estOuvert = (id) => id === 'cro' || (id === 'rome' && save.heritier) || (save.ouverts || []).includes(id);
+  const ouvrirHeros = (id) => { if (id === 'rome') save.heritier = true; else if (!estOuvert(id)) save.ouverts = (save.ouverts || []).concat(id); };
+  // Le héros qui vient après le dernier ouvert, s'il existe dans le jeu.
+  const suivant = () => OA.ORDRE.find((id) => !estOuvert(id) && OA.PERSOS[id]);
+  const avant = (id) => OA.ORDRE[OA.ORDRE.indexOf(id) - 1];
 
   // ---------- Clavier ----------
   const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyQ', 'KeyE'];
@@ -257,7 +264,6 @@
           let t = c.texte;
           if (e.niveau === 2) t = (tactile ? 'Maintiens « Parade »' : 'Tiens L (ou V)') + ' pour encaisser. Levée juste avant le coup, la garde renverse l’adversaire.';
           if (e.niveau === 3) t = OA.HEROS.special + '. ' + (tactile ? '« Spéciale »' : 'K (ou C)') + ' : un bond qui frappe tout autour de toi. Se recharge en ' + P.recharge + ' secondes.';
-          if (e.niveau === 5 && save.heros === 'cro' && !save.heritier) t += ' Le personnage suivant peut être débloqué au camp.';
           annonce('Niveau ' + e.niveau + ' — ' + c.nom, t, 7);
           OA.son.jouer('niveau'); sale = true;
           break;
@@ -353,7 +359,7 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
-      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II jouable : Rome, en quatre niveaux.</p>', 'nu');
+      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II jouable : Rome, en quatre niveaux. Acte III jouable : les Vikings à Paris, en quatre niveaux.</p>', 'nu');
   }
 
   function ecranDifficulte() {
@@ -418,7 +424,7 @@
     }
     h += '</div>';
 
-    h += '<div class="carte"><h2>Trouvé en chemin</h2><p class="note">Ce que laissent les ennemis et les ' + (OA.HEROS.coffre === 'amphore' ? 'amphores' : 'ballots de peaux') + '.</p>'
+    h += '<div class="carte"><h2>Trouvé en chemin</h2><p class="note">Ce que laissent les ennemis et les ' + ({ amphore: 'amphores', coffre: 'coffres' }[OA.HEROS.coffre] || 'ballots de peaux') + '.</p>'
       + '<div class="ligne"><div><b>Potion</b><small>Se garde (' + OA.POTIONS_MAX + ' au plus). Bue, elle rend ' + OA.SOIN_POTION + ' points de vie.</small></div></div>'
       + '<div class="ligne"><div><b>Gigot</b><small>Laissé par les colosses. Rend ' + OA.SOIN_GIGOT + ' points de vie tout de suite.</small></div></div>';
     for (const id of OA.objetsDu(save.heros)) { const o = OA.OBJETS[id]; h += '<div class="ligne"><div><b>' + o.nom + '</b><small>' + o.texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + '</small></div></div>'; }
@@ -435,26 +441,28 @@
         + (ok ? '<button' + (i === save.niveau ? ' class="principal"' : '') + ' data-a="partir" data-v="' + i + '">Partir au combat</button>' : '') + '</div>';
     });
     h += '</div>';
-    if (save.heros === 'rome') h += '<p class="note">L’acte II est complet. L’acte III, le haut Moyen Âge, n’est pas encore fait.</p>';
+    if (save.heros === OA.ORDRE[OA.ORDRE.length - 1]) h += '<p class="note">L’' + OA.HEROS.acte.split(' — ')[0].replace('Acte', 'acte') + ' est le dernier fait pour l’instant. La suite de la frise viendra.</p>';
     h += '</div>';
 
     h += '<div class="carte tout"><h2>La frise des combattants</h2><div class="frise">';
+    const moi = OA.ORDRE.indexOf(save.heros), prochain = suivant();
     OA.FRISE.forEach((f, i) => {
-      const moi = save.heros === 'rome' ? 1 : 0;
-      h += '<div class="' + (i === moi ? 'actif' : i === 1 && !save.heritier ? 'prochain' : '') + '"><b>' + f.epoque + '</b>' + (i === 0 || i === 1 || save.heritier ? f.nom : '?') + '</div>';
+      const id = OA.ORDRE[i], connu = id && (estOuvert(id) || id === prochain);
+      h += '<div class="' + (i === moi ? 'actif' : id && id === prochain ? 'prochain' : '') + '"><b>' + f.epoque + '</b>' + (connu || i <= 1 ? f.nom : '?') + '</div>';
     });
     h += '</div>';
-    if (save.heritier) {
-      const autre = save.heros === 'rome' ? 'cro' : 'rome', pa = OA.PERSOS[autre];
-      h += '<p><b>Deux combattants sont à toi.</b> Chacun garde son expérience, son or et ses armes.</p>'
-        + '<div class="boutons"><button class="mini" data-a="heros" data-v="' + autre + '">Jouer ' + pa.nom + ', ' + pa.titre + '</button></div>';
+    const autres = OA.ORDRE.filter((id) => id !== save.heros && estOuvert(id) && OA.PERSOS[id]);
+    if (autres.length) {
+      h += '<p><b>' + ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq'][autres.length + 1] + ' combattants sont à toi.</b> Chacun garde son expérience, son or et ses armes.</p><div class="boutons">'
+        + autres.map((id) => '<button class="mini" data-a="heros" data-v="' + id + '">Jouer ' + OA.PERSOS[id].nom + ', ' + OA.PERSOS[id].titre + '</button>').join('') + '</div>';
     }
-    else {
-      const c1 = niv >= 5, c2 = acteFini(), c3 = save.or >= OA.PRIX_SUIVANT;
+    if (prochain) {
+      // 17 déc. : finir les quatre niveaux de l'époque d'avant suffit, sans payer d'or ni viser le niveau 5.
+      const prec = avant(prochain), fini = acteFini(prec), pp = OA.PERSOS[prec], i = OA.ORDRE.indexOf(prochain);
       const li = (ok, t) => '<span class="' + (ok ? 'ok' : 'non') + '">' + (ok ? '✓ ' : '○ ') + t + '</span>';
-      h += '<div class="conditions"><b>Pour débloquer le guerrier gréco-romain :</b>'
-        + li(c1, OA.PERSOS.cro.nom + ' au niveau 5') + li(c2, 'l’acte I terminé (le mammouth vaincu)') + li(c3, OA.PRIX_SUIVANT + ' or')
-        + '<button class="mini" data-a="heritier"' + (c1 && c2 && c3 ? '' : ' disabled') + '>Débloquer</button></div>';
+      h += '<div class="conditions"><b>Pour débloquer le ' + OA.FRISE[i].nom.toLowerCase() + ' :</b>'
+        + li(fini, 'les 4 niveaux de l’' + pp.acte.split(' — ')[0].replace('Acte', 'acte') + ' terminés avec ' + pp.nom)
+        + '<button class="mini" data-a="heritier"' + (fini ? '' : ' disabled') + '>Débloquer</button></div>';
     }
     h += '</div></div>';
 
@@ -462,7 +470,7 @@
       + '<details class="outils"' + (outilsOuverts ? ' open' : '') + '><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
       + '<button class="mini" data-a="testNiveau">Monter d’un niveau</button><button class="mini" data-a="testOr">+ 200 or</button>'
       + '<button class="mini" data-a="testOuvrir">Ouvrir tous les niveaux</button>'
-      + (save.heritier ? '' : '<button class="mini" data-a="testRome">Débloquer le légionnaire</button>')
+      + (suivant() ? '<button class="mini" data-a="testRome">Débloquer l’époque suivante</button>' : '')
       + '<button class="mini" data-a="testDiff">Difficulté : ' + OA.DIFFICULTES[save.difficulte || 'normal'].nom + ' (changer)</button>'
       + '<button class="mini" data-a="testEffacer">Effacer la sauvegarde</button></div></details>';
     montrer('camp', h, 'large');
@@ -539,8 +547,8 @@
     camp: () => { sauver(); N = NIVEAUX[save.niveau]; ecranCamp(); },
     partir: lancer,
     diff: (v) => { save = saveDefaut(); OA.HEROS = OA.PERSOS.cro; save.difficulte = v; N = NIVEAUX[0]; sauver(); lancer(); },
-    heros: (v) => { if (!save.heritier) return; changerHeros(v); N = NIVEAUX[save.niveau]; sauver(); ecranCamp(); },
-    testRome: () => { save.heritier = true; changerHeros('rome'); N = NIVEAUX[save.niveau]; sauver(); ecranCamp(); },
+    heros: (v) => { if (!estOuvert(v)) return; changerHeros(v); N = NIVEAUX[save.niveau]; sauver(); ecranCamp(); },
+    testRome: () => { const id = suivant(); if (!id) return; ouvrirHeros(id); changerHeros(id); N = NIVEAUX[save.niveau]; sauver(); ecranCamp(); },
     reprendre: () => { $('ecran').hidden = true; $('b-pause').hidden = false; ecran = 'jeu'; for (const k in touches) touches[k] = false; stickRepos(); },
     equiper: (v) => { if (save.armes.includes(v)) save.arme = v; sauver(); ecranCamp(); },
     ameliorer: (v) => {
@@ -555,8 +563,9 @@
       save.peinture = v; sauver(); ecranCamp();
     },
     heritier: () => {
-      if (niveauDe(save.xp) < 5 || !acteFini() || save.or < OA.PRIX_SUIVANT) return;
-      save.or -= OA.PRIX_SUIVANT; save.heritier = true; OA.son.jouer('achat'); sauver(); ecranCamp();
+      const id = suivant();
+      if (!id || !acteFini(avant(id))) return;
+      ouvrirHeros(id); OA.son.jouer('achat'); sauver(); ecranCamp();
     },
     testNiveau: () => { monterNiveau(); ecranCamp(); },
     testNiveauJeu: () => { monterNiveau(); ACTIONS.reprendre(); },
@@ -614,9 +623,12 @@
   appliquerReglages();
   // Avec « ?epoque=2 » au bout de l'adresse, on entre directement dans l'acte II : le légionnaire est débloqué
   // et la partie démarre à son niveau en cours (le premier de Rome s'il n'a jamais joué).
-  if (/[?&]epoque=2\b/.test(location.search)) {
+  // « ?epoque=3 » fait de même pour l'acte III (et ouvre aussi le légionnaire).
+  const ep = (location.search.match(/[?&]epoque=(\d)\b/) || [])[1], idEp = ep && OA.ORDRE[ep - 1];
+  if (idEp && OA.PERSOS[idEp] && idEp !== 'cro') {
     if (!save.difficulte) save.difficulte = 'normal';
-    save.heritier = true; changerHeros('rome'); N = NIVEAUX[save.niveau]; sauver(); lancer();
+    for (const id of OA.ORDRE.slice(1, OA.ORDRE.indexOf(idEp) + 1)) ouvrirHeros(id);
+    changerHeros(idEp); N = NIVEAUX[save.niveau]; sauver(); lancer();
   } else ecranTitre();
   requestAnimationFrame(boucle);
 

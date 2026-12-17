@@ -14,7 +14,12 @@ globalThis.OA = globalThis.OA || {};
       acte: 'Acte I — Préhistoire', special: 'Le Coup de tonnerre', parure: 'Peintures de guerre', coffre: 'ballot' },
     rome: { id: 'rome', nom: 'Jean-Christophe', titre: 'légionnaire de Rome', pv: 100, vitesse: 4.6, arme: 'glaive',
       acte: 'Acte II — Antiquité', special: 'Le Choc du bouclier', parure: 'Couleurs de la tunique', coffre: 'amphore' },
+    // Acte III, nommé par Tanguy le 17 déc. : un cavalier de la garde du comte Eudes, qui se bat à pied ; son cheval l'attend au camp.
+    franc: { id: 'franc', nom: 'Michel Saint-Michel', titre: 'cavalier du comte Eudes', pv: 100, vitesse: 4.6, arme: 'epee',
+      acte: 'Acte III — Haut Moyen Âge', special: 'La Charge du cavalier', parure: 'Couleurs du manteau', coffre: 'coffre' },
   };
+  // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
+  OA.ORDRE = ['cro', 'rome', 'franc'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -26,12 +31,13 @@ globalThis.OA = globalThis.OA || {};
   ];
 
   // interrompt : si vrai, n'importe quel coup coupe l'attaque d'un ennemi ; sinon seul le 3e coup ou l'attaque spéciale le fait.
+  // 17 déc. : Tanguy trouvait le jeu 10 % trop difficile : dégâts et points de vie des ennemis baissés de 10 % partout.
   OA.DIFFICULTES = {
-    facile: { nom: 'Facile', vies: 5, degats: 0.6, pv: 0.8, attaquants: 1, potions: 2, potion: 0.1, interrompt: true,
+    facile: { nom: 'Facile', vies: 5, degats: 0.54, pv: 0.72, attaquants: 1, potions: 2, potion: 0.1, interrompt: true,
       texte: 'Cinq vies. Les ennemis frappent moins fort, un seul à la fois, et tes coups interrompent presque toutes leurs attaques.' },
-    normal: { nom: 'Normal', vies: 3, degats: 1, pv: 1, attaquants: 2, potions: 1, potion: 0.06, interrompt: false,
+    normal: { nom: 'Normal', vies: 3, degats: 0.9, pv: 0.9, attaquants: 2, potions: 1, potion: 0.06, interrompt: false,
       texte: 'Trois vies. Deux ennemis peuvent t’attaquer en même temps. Une attaque lancée ne s’arrête qu’au troisième coup de ton enchaînement.' },
-    difficile: { nom: 'Difficile', vies: 3, degats: 1.35, pv: 1.25, attaquants: 3, potions: 1, potion: 0.04, interrompt: false,
+    difficile: { nom: 'Difficile', vies: 3, degats: 1.22, pv: 1.12, attaquants: 3, potions: 1, potion: 0.04, interrompt: false,
       texte: 'Trois vies. Les ennemis sont plus solides, frappent plus fort et attaquent à trois.' },
   };
 
@@ -54,6 +60,13 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Le javelot lourd des légions : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans une amphore de la forêt des Boïens' },
     falcata: { heros: 'rome', nom: 'Falcata ibère', degats: 17, portee: 1.4, arc: 1.2, cadence: 1.25, recul: 1.8, fort: true,
       texte: 'L’épée courbe des Ibères, lourde vers la pointe : chaque coup brise les attaques et fait plier les colosses.', origine: 'Dans un coffre carthaginois, sur la Trébie' },
+    // Les armes de Michel, cavalier franc.
+    epee: { heros: 'franc', nom: 'Épée franque', degats: 10, portee: 1.45, arc: 1.1, cadence: 0.85, recul: 1.1, critique: 0.12,
+      texte: 'Longue lame à deux tranchants, bien équilibrée : rapide, et un coup sur huit est critique.' },
+    angon: { heros: 'franc', nom: 'Angon', degats: 13, portee: 2.5, arc: 0.45, cadence: 1, recul: 1.3, fente: 2.3,
+      texte: 'Le javelot franc à crochets : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans un coffre, sur les rives de la Seine' },
+    francisque: { heros: 'franc', nom: 'Francisque', degats: 18, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 1.9, fort: true,
+      texte: 'La hache des Francs, au fer recourbé : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Rollon le Marcheur' },
   };
 
 
@@ -81,6 +94,9 @@ globalThis.OA = globalThis.OA || {};
     // Les mêmes effets à Rome, avec des objets de l'époque.
     ration: { heros: 'rome', nom: 'Ration de légionnaire', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Ration de légionnaire : pain de blé et lard ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     bouclier: { heros: 'rome', nom: 'Bouclier renforcé', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Bouclier renforcé : bordé de fer, il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    galette: { heros: 'franc', nom: 'Galette de seigle', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Galette de seigle : du pain noir et du lard ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    broigne: { heros: 'franc', nom: 'Broigne', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Broigne : une tunique de cuir cousue d’anneaux de fer ; elle divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    eperons: { heros: 'franc', nom: 'Éperons', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Éperons : ceux d’un cavalier de la garde ; tu cours un tiers plus vite pendant 20 secondes.' },
     posca: { heros: 'rome', nom: 'Gourde de posca', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gourde de posca : le vinaigre coupé d’eau des soldats ; tu cours un tiers plus vite pendant 20 secondes.' },
   };
   // Les objets que peut trouver un héros : ceux de son époque.
@@ -220,6 +236,29 @@ globalThis.OA = globalThis.OA || {};
     // Hannibal sur Surus, son dernier éléphant. L'éléphant charge, balaie de la trompe et piétine ; Hannibal, borgne, lance ses javelots d'en haut.
     hannibal: { nom: 'Hannibal sur Surus', boss: true, pv: 1600, vitesse: 1.8, degats: 24, xp: 30, or: [70, 70], rayon: 1.45,
       recup: 0.9, arme: 'falcata', fragile: 1.5 },
+    // Acte III : les Danois de Sigfred devant Paris, 885.
+    // Le pillard : hache et bouclier rond peint, il frappe vite et revient à la charge.
+    pillard: { nom: 'Pillard danois', ia: 'chasseur', pv: 62, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.7, arc: 1.0 },
+    // L'archer : il tire de loin, en ligne droite ; n'importe quel coup interrompt son tir.
+    archer: { nom: 'Archer danois', ia: 'lanceur', pv: 30, vitesse: 2.3, degats: 11, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 0.85, recup: 0.6, pause: 2.0, tireur: true, fleche: true },
+    // Le lancier : grand bouclier, longue lance ; il pique loin, en ligne droite, comme le Libyen.
+    lancier: { nom: 'Lancier danois', ia: 'piquier', pv: 92, vitesse: 2.0, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.7, larg: 0.9 },
+    // Le porte-feu : il jette un pot de poix enflammée là où tu te tiens (un cercle à quitter).
+    portefeu: { nom: 'Porte-feu', ia: 'braise', pv: 36, vitesse: 2.0, degats: 14, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.1, recup: 0.8, pause: 2.5, rayonCoup: 1.3, tireur: true },
+    // Le berserk : torse nu sous une peau d'ours, grande hache à deux mains ; lourd, il ne bronche pas sous les coups simples.
+    berserk: { nom: 'Berserk', ia: 'briseur', pv: 130, vitesse: 1.9, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.5, lourd: true },
+    // Rollon le Marcheur : si grand qu'aucun cheval ne pouvait le porter. Il balaie de sa francisque, fonce épaule en avant,
+    // abat sa hache au sol quand il est blessé, et rameute ses hommes.
+    rollon: { nom: 'Rollon le Marcheur', boss: true, pv: 920, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.75,
+      recup: 0.95, arme: 'francisque' },
+    // Sigfred, roi de mer des Danois : grande hache, mur de boucliers, haches de jet ; il appelle ses équipages.
+    sigfred: { nom: 'Sigfred, roi de mer', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
+      recup: 0.95, fragile: 1.4 },
     druide: { nom: 'Le Druide aux corbeaux', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
@@ -826,5 +865,281 @@ globalThis.OA = globalThis.OA || {};
     ],
   };
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE];
+  // ---------- Acte III : le haut Moyen Âge, les Vikings devant Paris (885-886) ----------
+  // Choix de Tanguy (17 déc.) : le siège de Paris ; Michel Saint-Michel, cavalier franc qui se bat à pied.
+  // Niveau 1 : les rives de la Seine, novembre 885. Les Danois ont débarqué ; les villages brûlent. Le fleuve borde le chemin,
+  // des ruisseaux et des ruines le coupent. 14 pillards, 7 archers, 4 lanciers, 3 porte-feu, 3 berserks.
+  const SEINE = {
+    id: 'seine',
+    heros: 'franc',
+    titre: 'Les rives de la Seine',
+    epoque: 'Haut Moyen Âge',
+    decor: 'seine',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le camp des pillards',
+    musique: { ton: 4 },
+    textes: {
+      libre: ['Les pillards sont dispersés', 'Suis la rive : Paris est au bout.'],
+      victoire: ['La rive est libre', 'Au loin, Michel voit les tours de la Cité, sur son île. Et devant elles, la Seine couverte de navires : sept cents drakkars.'],
+      defaite: 'La Seine te garde',
+    },
+    longueur: 108,
+    largeur: 12,
+    depart: { x: 2.5, y: 6 },
+    intro: [
+      'Novembre 885. Les Danois remontent la Seine : sept cents navires, des milliers d’hommes.',
+      'Ils veulent passer Paris pour piller la Bourgogne. Le comte Eudes a fermé le fleuve et tient la Cité.',
+      'Tu es Michel Saint-Michel, cavalier de sa garde. Ton cheval est tombé. Rejoins Paris par la rive.',
+    ],
+    zones: [
+      { x: 9, x0: 4, x1: 20, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'avant', y: 9 }],
+        [{ t: 'pillard', de: 'avant', y: 6 }, { t: 'archer', de: 'avant', y: 10 }, { t: 'pillard', de: 'haut', x: 16 }]] },
+      { x: 28, x0: 23, x1: 39, vagues: [
+        [{ t: 'archer', de: 'avant', y: 2 }, { t: 'archer', de: 'avant', y: 10 }, { t: 'pillard', de: 'avant', y: 6 }],
+        [{ t: 'lancier', de: 'avant', y: 6 }, { t: 'pillard', de: 'haut', x: 34 }, { t: 'pillard', de: 'arriere', y: 9 }]] },
+      { x: 47, x0: 42, x1: 58, vagues: [
+        [{ t: 'portefeu', de: 'avant', y: 9 }, { t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'haut', x: 52 }],
+        [{ t: 'archer', de: 'haut', x: 54 }, { t: 'lancier', de: 'avant', y: 6 }, { t: 'pillard', de: 'arriere', y: 3 }]] },
+      { x: 66, x0: 61, x1: 77, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'haut', x: 71 }, { t: 'archer', de: 'avant', y: 10 }],
+        [{ t: 'berserk', de: 'avant', y: 6 }, { t: 'portefeu', de: 'avant', y: 10 }],
+        [{ t: 'pillard', de: 'avant', y: 2.5 }, { t: 'archer', de: 'haut', x: 73 }, { t: 'lancier', de: 'arriere', y: 8 }]] },
+      // Le camp des pillards : leurs tentes, leurs feux, leur butin.
+      { x: 88, x0: 83, x1: 106.4, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 4 }, { t: 'pillard', de: 'avant', y: 8 }, { t: 'archer', de: 'haut', x: 94 }, { t: 'archer', de: 'avant', y: 6 }],
+        [{ t: 'berserk', de: 'avant', y: 4 }, { t: 'portefeu', de: 'avant', y: 9 }, { t: 'pillard', de: 'arriere', y: 7 }],
+        [{ t: 'berserk', de: 'avant', y: 8 }, { t: 'lancier', de: 'avant', y: 3 }, { t: 'pillard', de: 'arriere', y: 5 }]] },
+    ],
+    coffres: [
+      { x: 20.8, y: -1.4, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
+      { x: 33.2, y: 11, contenu: [{ k: 'or', n: 14 }, { k: 'soin' }] },
+      { x: 59, y: -1.4, contenu: [{ k: 'arme', id: 'angon' }, { k: 'or', n: 12 }] },
+      { x: 79, y: -1.4, contenu: [{ k: 'potion' }, { k: 'objet', id: 'galette' }, { k: 'or', n: 16 }] },
+    ],
+    // Des ruines de fermes brûlées au milieu du chemin, et deux ruisseaux qui descendent vers la Seine.
+    massifs: [{ x0: 9, x1: 12, y0: 2, y1: 4 }, { x0: 12, x1: 15, y0: 7, y1: 9 },
+      { x0: 26, x1: 28, y0: 5, y1: 12, eau: true }, { x0: 30, x1: 33, y0: 2, y1: 4 },
+      { x0: 46, x1: 49, y0: 2, y1: 5 }, { x0: 51, x1: 54, y0: 7, y1: 9 },
+      { x0: 64, x1: 66, y0: 0, y1: 4, eau: true }, { x0: 64, x1: 66, y0: 7, y1: 12, eau: true }, { x0: 69, x1: 72, y0: 4, y1: 7 },
+      { x0: 89, x1: 92, y0: 2, y1: 4 }, { x0: 89, x1: 92, y0: 8, y1: 10 }],
+    reliefs: [{ x0: 19.3, x1: 22.3, h: -2.8 }, { x0: 38.5, x1: 41.5, h: 2.5 }, { x0: 57.5, x1: 60.5, h: -2.8 }, { x0: 77.5, x1: 80.5, h: -2.8 }],
+    feux: [{ x: 40, y: 10.9 }, { x: 78.6, y: 10.9 }],
+    conseils: [
+      { x: 0, id: 'bouger', texte: 'Flèches ou ZQSD : va vers la droite pour rejoindre Paris.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour rejoindre Paris.' },
+      { x: 19, id: 'coffre', texte: 'Un coffre abandonné par les gens du village, dans un recoin. Frappe-le pour l’ouvrir.' },
+      { x: 22.5, id: 'archer', texte: 'Les archers danois visent avant de tirer : sors de la ligne rouge, ou mets une ruine entre eux et toi.' },
+      { x: 41.5, id: 'portefeu', texte: 'Le porte-feu jette un pot de poix enflammée là où tu te tiens : quitte le cercle rouge.' },
+      { x: 60.5, id: 'berserk', texte: 'Le berserk ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il relève sa hache.' },
+    ],
+  };
+
+  // Niveau 2 : l'abbaye de Saint-Germain, hors des murs. Les moines ont fui dans la Cité avec les reliques ; il en reste une.
+  // Un enclos large, coupé de murs de pierre et de tombes : deux ou trois voies. Au bout, Rollon le Marcheur.
+  const ABBAYE = {
+    id: 'abbaye',
+    heros: 'franc',
+    titre: 'L’abbaye de Saint-Germain',
+    epoque: 'Haut Moyen Âge',
+    decor: 'abbaye',
+    fin: { type: 'defile', objet: 'reliquaire' },
+    bout: 'Rollon le Marcheur',
+    musique: { ton: 1 },
+    textes: {
+      boss: 'On dit qu’aucun cheval ne peut le porter. Alors il marche, et il arrive toujours.',
+      bossTombe: ['Rollon recule', 'Il crie à ses hommes de lever le camp. Le reliquaire de saint Germain est là, dans la poussière.'],
+      victoire: ['Le reliquaire est sauvé', 'Michel sort de l’abbaye, le reliquaire sous le bras. Devant lui, le Petit-Pont et sa tour de bois, la dernière avant la Cité.'],
+      defaite: 'L’abbaye te garde',
+    },
+    longueur: 112,
+    largeur: 14,
+    depart: { x: 2.5, y: 7 },
+    intro: [
+      'Les Danois campent dans l’abbaye de Saint-Germain, hors des murs de Paris.',
+      'Les moines ont fui dans la Cité avec le corps du saint. Mais le reliquaire d’or est resté dans le cloître.',
+      'Entre dans l’enclos. Trouve ta voie entre les murs. Rapporte le reliquaire.',
+    ],
+    zones: [
+      { x: 9, x0: 4, x1: 21, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'avant', y: 11 }, { t: 'archer', de: 'avant', y: 7 }],
+        [{ t: 'pillard', de: 'haut', x: 16 }, { t: 'portefeu', de: 'avant', y: 11 }, { t: 'pillard', de: 'arriere', y: 7 }]] },
+      { x: 29, x0: 24, x1: 42, vagues: [
+        [{ t: 'archer', de: 'avant', y: 2 }, { t: 'archer', de: 'avant', y: 12 }, { t: 'lancier', de: 'avant', y: 7 }],
+        [{ t: 'pillard', de: 'haut', x: 36 }, { t: 'pillard', de: 'avant', y: 4 }, { t: 'berserk', de: 'avant', y: 10 }]] },
+      { x: 50, x0: 45, x1: 63, vagues: [
+        [{ t: 'portefeu', de: 'avant', y: 3 }, { t: 'portefeu', de: 'avant', y: 11 }, { t: 'pillard', de: 'haut', x: 56 }, { t: 'pillard', de: 'avant', y: 7 }],
+        [{ t: 'lancier', de: 'avant', y: 5 }, { t: 'archer', de: 'haut', x: 60 }, { t: 'pillard', de: 'arriere', y: 10 }]] },
+      { x: 71, x0: 66, x1: 85, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'avant', y: 11 }, { t: 'archer', de: 'haut', x: 78 }],
+        [{ t: 'berserk', de: 'avant', y: 7 }, { t: 'archer', de: 'avant', y: 12 }, { t: 'portefeu', de: 'arriere', y: 3 }],
+        [{ t: 'lancier', de: 'avant', y: 4 }, { t: 'pillard', de: 'haut', x: 80 }, { t: 'pillard', de: 'arriere', y: 10 }]] },
+      { x: 97, x0: 92, x1: 110.4, boss: true, vagues: [[{ t: 'rollon', de: 'fond' }]] },
+    ],
+    // Ce que fait venir Rollon, aux deux tiers et au tiers de sa vie.
+    appels: [
+      { texte: 'Rollon frappe son bouclier : ses pillards accourent du cloître.', qui: [{ t: 'pillard', de: 'haut', dx: -4 }, { t: 'pillard', de: 'bas', dx: 4 }] },
+      { texte: 'Rollon hurle : un berserk enjambe le mur.', qui: [{ t: 'berserk', de: 'haut', dx: 0 }, { t: 'archer', de: 'arriere', y: 11 }] },
+    ],
+    coffres: [
+      { x: 22.5, y: -1.5, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
+      { x: 39, y: 12.6, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+      { x: 64.2, y: -1.5, contenu: [{ k: 'potion' }, { k: 'objet', id: 'broigne' }, { k: 'or', n: 16 }] },
+      { x: 89, y: -1.5, contenu: [{ k: 'potion' }, { k: 'objet', id: 'galette' }, { k: 'or', n: 20 }] },
+    ],
+    // Les murs du cloître et les tombes du cimetière : des voies qui se séparent et se rejoignent.
+    massifs: [{ x0: 8, x1: 14, y0: 5, y1: 7 },
+      { x0: 26, x1: 30, y0: 3, y1: 6 }, { x0: 26, x1: 30, y0: 9, y1: 12 }, { x0: 34, x1: 37, y0: 6, y1: 9 },
+      { x0: 47, x1: 53, y0: 4, y1: 6 }, { x0: 47, x1: 53, y0: 9, y1: 11 }, { x0: 57, x1: 59, y0: 6, y1: 9 },
+      { x0: 69, x1: 72, y0: 2, y1: 5 }, { x0: 74, x1: 77, y0: 7, y1: 10 }, { x0: 80, x1: 82, y0: 3, y1: 5 },
+      { x0: 101, x1: 103, y0: 3, y1: 5 }, { x0: 101, x1: 103, y0: 9, y1: 11 }],
+    reliefs: [{ x0: 21, x1: 24, h: -3 }, { x0: 42.5, x1: 45, h: 2.5 }, { x0: 63, x1: 66, h: -3 }, { x0: 87.5, x1: 90.5, h: -3 }],
+    feux: [{ x: 43, y: 13.9 }, { x: 86, y: 13.9 }, { x: 91, y: 7 }],
+    conseils: [
+      { x: 0, id: 'abbaye', texte: 'Les murs du cloître coupent l’enclos : passe au-dessus ou au-dessous. Ils arrêtent aussi les flèches.' },
+      { x: 23.5, id: 'lancier', texte: 'Le lancier danois pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa lance. Une parade au bon moment le renverse.' },
+      { x: 91, id: 'rollon', texte: 'Rollon fonce épaule en avant : écarte-toi, il s’assomme contre les murs. Quand il lève sa hache à deux mains, sors du cercle rouge.' },
+    ],
+  };
+
+  // Niveau 3 : la tour du Petit-Pont, février 886. La Seine en crue a emporté le pont : la tour de bois est coupée de la Cité.
+  // Des bras d'eau débordée coupent la rive ; on ne passe qu'aux gués. Au bout, les Danois assiègent la tour.
+  const PETITPONT = {
+    id: 'petitpont',
+    heros: 'franc',
+    titre: 'La tour du Petit-Pont',
+    epoque: 'Haut Moyen Âge',
+    decor: 'petitpont',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'l’assaut de la tour',
+    musique: { ton: 3 },
+    textes: {
+      libre: ['La tour tient encore', 'Les douze défenseurs t’ouvrent la porte. Passe par la tour : la Cité est derrière.'],
+      victoire: ['Le Petit-Pont est franchi', 'Michel entre dans la Cité par une barque, de nuit. Sur les remparts, le comte Eudes l’attend. Sigfred prépare son dernier assaut.'],
+      defaite: 'La crue te garde',
+    },
+    longueur: 110,
+    largeur: 13,
+    depart: { x: 2.5, y: 9.5 },
+    intro: [
+      'Février 886. La Seine en crue a emporté le Petit-Pont. Sa tour de bois est seule sur la rive, coupée de la Cité.',
+      'Douze hommes la tiennent encore. Les Danois amassent du bois et de la poix pour l’incendier.',
+      'Traverse la rive inondée, de gué en gué. Rejoins la tour avant le feu.',
+    ],
+    zones: [
+      { x: 8, x0: 4, x1: 21, vagues: [
+        [{ t: 'archer', de: 'avant', y: 3 }, { t: 'pillard', de: 'avant', y: 10 }, { t: 'pillard', de: 'avant', y: 6 }],
+        [{ t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'haut', x: 15 }, { t: 'archer', de: 'arriere', y: 10 }, { t: 'portefeu', de: 'avant', y: 6 }]] },
+      { x: 25, x0: 22, x1: 40, vagues: [
+        [{ t: 'archer', de: 'avant', y: 2 }, { t: 'archer', de: 'avant', y: 11 }, { t: 'pillard', de: 'avant', y: 4 }, { t: 'pillard', de: 'avant', y: 10 }],
+        [{ t: 'lancier', de: 'avant', y: 6.5 }, { t: 'portefeu', de: 'haut', x: 35 }, { t: 'pillard', de: 'bas', x: 36 }, { t: 'pillard', de: 'arriere', y: 6.5 }]] },
+      { x: 44, x0: 41, x1: 60, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 2 }, { t: 'pillard', de: 'avant', y: 7 }, { t: 'pillard', de: 'avant', y: 11 }, { t: 'archer', de: 'haut', x: 55 }],
+        [{ t: 'lancier', de: 'avant', y: 4 }, { t: 'berserk', de: 'avant', y: 11 }, { t: 'archer', de: 'bas', x: 51 }]] },
+      { x: 64, x0: 61, x1: 82, vagues: [
+        [{ t: 'lancier', de: 'avant', y: 6.5 }, { t: 'archer', de: 'avant', y: 2 }, { t: 'archer', de: 'avant', y: 11 }],
+        [{ t: 'lancier', de: 'avant', y: 5.5 }, { t: 'portefeu', de: 'avant', y: 9 }, { t: 'pillard', de: 'haut', x: 78 }, { t: 'pillard', de: 'arriere', y: 3 }, { t: 'pillard', de: 'arriere', y: 10 }]] },
+      // L'assaut de la tour : les Danois arrivent de partout, avec leurs fagots et leur poix.
+      { x: 89, x0: 85, x1: 108.4, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 3 }, { t: 'pillard', de: 'avant', y: 10 }, { t: 'portefeu', de: 'avant', y: 6.5 }, { t: 'archer', de: 'haut', x: 96 }],
+        [{ t: 'berserk', de: 'arriere', y: 6.5 }, { t: 'lancier', de: 'bas', x: 94 }, { t: 'archer', de: 'avant', y: 2 }, { t: 'pillard', de: 'haut', x: 100 }],
+        [{ t: 'lancier', de: 'avant', y: 4 }, { t: 'berserk', de: 'avant', y: 9 }, { t: 'portefeu', de: 'arriere', y: 6.5 }, { t: 'pillard', de: 'bas', x: 90 }]] },
+    ],
+    coffres: [
+      { x: 19.5, y: 12, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
+      { x: 53.6, y: 7.5, contenu: [{ k: 'or', n: 18 }, { k: 'objet', id: 'eperons' }] },
+      { x: 58.6, y: -1.5, contenu: [{ k: 'soin' }, { k: 'potion' }, { k: 'or', n: 14 }] },
+      { x: 80.5, y: 1.2, contenu: [{ k: 'potion' }, { k: 'objet', id: 'broigne' }, { k: 'or', n: 18 }] },
+      { x: 83.5, y: -1.5, contenu: [{ k: 'potion' }, { k: 'or', n: 16 }] },
+    ],
+    massifs: [
+      { x0: 9, x1: 13, y0: 6, y1: 8, eau: true }, { x0: 15, x1: 21, y0: 6, y1: 8, eau: true },
+      { x0: 29, x1: 32, y0: 0, y1: 3, eau: true }, { x0: 29, x1: 32, y0: 5, y1: 9, eau: true }, { x0: 29, x1: 32, y0: 11, y1: 13, eau: true },
+      { x0: 35, x1: 37, y0: 2, y1: 4 },
+      { x0: 44, x1: 48, y0: 4, y1: 7, eau: true }, { x0: 44, x1: 47, y0: 10, y1: 13, eau: true }, { x0: 50, x1: 53, y0: 0, y1: 2, eau: true },
+      { x0: 50, x1: 52, y0: 6, y1: 9, eau: true }, { x0: 55, x1: 58, y0: 3, y1: 6, eau: true }, { x0: 55, x1: 57, y0: 9, y1: 13, eau: true },
+      { x0: 70, x1: 74, y0: 0, y1: 5, eau: true }, { x0: 70, x1: 74, y0: 8, y1: 13, eau: true },
+      { x0: 77, x1: 79, y0: 9, y1: 11 },
+      { x0: 92, x1: 95, y0: 2, y1: 4, eau: true }, { x0: 99, x1: 102, y0: 9, y1: 11, eau: true }, { x0: 96, x1: 98, y0: 6, y1: 8 },
+    ],
+    reliefs: [{ x0: 21.3, x1: 24.3, h: 2.5 }, { x0: 56.8, x1: 60, h: -3 }, { x0: 81.6, x1: 84.6, h: -3 }],
+    feux: [{ x: 23, y: 12.9 }, { x: 61, y: 12.9 }, { x: 84, y: 12.9 }],
+    conseils: [
+      { x: 0, id: 'crue', texte: 'La Seine a débordé. On ne marche pas dans l’eau glacée : passe aux gués. Les flèches et les pots de feu, eux, passent par-dessus.' },
+      { x: 84.5, id: 'tour', texte: 'La tour est juste devant. Les Danois vont donner l’assaut : trois vagues. Bois tes potions avant d’avancer.' },
+    ],
+  };
+
+  // Niveau 4, fin de l'acte III : les remparts de la Cité. La rive au pied des murs, des béliers abandonnés, des fossés pleins d'eau.
+  // Au bout, devant la porte, Sigfred et son étendard au corbeau.
+  const CITE = {
+    id: 'cite',
+    heros: 'franc',
+    titre: 'Les remparts de la Cité',
+    epoque: 'Haut Moyen Âge',
+    decor: 'cite',
+    fin: { type: 'defile', objet: 'etendard' },
+    bout: 'Sigfred, roi de mer',
+    musique: { ton: -2 },
+    textes: {
+      boss: 'Sigfred a juré de passer. Il est venu prendre Paris lui-même, sous son étendard au corbeau.',
+      bossTombe: ['Sigfred rompt', 'Il recule vers ses navires. Son étendard au corbeau reste planté dans la boue.'],
+      victoire: ['Paris a tenu', 'Sigfred lève le siège. Michel rapporte l’étendard au corbeau au comte Eudes, sur les remparts. Le troisième âge s’achève.'],
+      defaite: 'Les remparts te gardent',
+    },
+    longueur: 120,
+    largeur: 13,
+    depart: { x: 2.5, y: 6.5 },
+    intro: [
+      'Été 886. Depuis presque un an, Paris tient. Les Danois ont tout essayé : béliers, tours roulantes, navires en feu.',
+      'Ce matin, Sigfred mène lui-même le dernier assaut contre la porte de la Cité.',
+      'Longe les remparts. Trouve Sigfred devant la porte. Abats son étendard.',
+    ],
+    zones: [
+      { x: 8, x0: 4, x1: 22, vagues: [
+        [{ t: 'pillard', de: 'avant', y: 2.5 }, { t: 'pillard', de: 'avant', y: 10.5 }, { t: 'archer', de: 'avant', y: 6.5 }],
+        [{ t: 'pillard', de: 'haut', x: 14 }, { t: 'lancier', de: 'avant', y: 4 }, { t: 'archer', de: 'avant', y: 10 }, { t: 'pillard', de: 'arriere', y: 6 }]] },
+      { x: 27, x0: 23, x1: 42, vagues: [
+        [{ t: 'portefeu', de: 'avant', y: 2 }, { t: 'portefeu', de: 'avant', y: 11 }, { t: 'pillard', de: 'haut', x: 30 }, { t: 'pillard', de: 'haut', x: 36 }],
+        [{ t: 'berserk', de: 'avant', y: 6.5 }, { t: 'archer', de: 'arriere', y: 3 }, { t: 'archer', de: 'arriere', y: 10 }]] },
+      { x: 47, x0: 43, x1: 64, vagues: [
+        [{ t: 'lancier', de: 'avant', y: 4 }, { t: 'lancier', de: 'avant', y: 9 }, { t: 'archer', de: 'haut', x: 58 }],
+        [{ t: 'pillard', de: 'avant', y: 2 }, { t: 'pillard', de: 'avant', y: 11 }, { t: 'portefeu', de: 'arriere', y: 6.5 }, { t: 'pillard', de: 'bas', x: 52 }, { t: 'archer', de: 'avant', y: 6.5 }]] },
+      { x: 70, x0: 66, x1: 88, vagues: [
+        [{ t: 'berserk', de: 'avant', y: 3 }, { t: 'lancier', de: 'avant', y: 10 }, { t: 'archer', de: 'haut', x: 80 }],
+        [{ t: 'archer', de: 'avant', y: 2 }, { t: 'archer', de: 'avant', y: 11 }, { t: 'pillard', de: 'arriere', y: 4 }, { t: 'pillard', de: 'arriere', y: 9 }],
+        [{ t: 'lancier', de: 'avant', y: 5 }, { t: 'portefeu', de: 'avant', y: 8 }, { t: 'pillard', de: 'haut', x: 75 }, { t: 'berserk', de: 'arriere', y: 6.5 }]] },
+      { x: 100, x0: 95, x1: 118.4, boss: true, vagues: [[{ t: 'sigfred', de: 'fond' }]] },
+    ],
+    // Ce que fait venir Sigfred, à 75 %, 50 % et 25 % de sa vie : ses équipages, chacun à sa façon.
+    appels: [
+      { texte: 'Sigfred sonne du cor : un équipage saute de son navire.', qui: [{ t: 'pillard', de: 'bas', dx: -5 }, { t: 'pillard', de: 'bas', dx: 5 }] },
+      { texte: 'Sigfred crie un ordre : ses archers garnissent la rive.', qui: [{ t: 'archer', de: 'arriere', y: 3 }, { t: 'archer', de: 'arriere', y: 10 }] },
+      { texte: 'Sigfred lève son étendard : ses berserks hurlent.', qui: [{ t: 'berserk', de: 'haut', dx: -3 }, { t: 'pillard', de: 'haut', dx: 3 }, { t: 'portefeu', de: 'bas', dx: 0 }] },
+    ],
+    coffres: [
+      { x: 21, y: 12.2, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
+      { x: 22.6, y: -1.5, contenu: [{ k: 'soin' }, { k: 'or', n: 14 }] },
+      { x: 55.5, y: 12, contenu: [{ k: 'potion' }, { k: 'objet', id: 'eperons' }, { k: 'or', n: 18 }] },
+      { x: 64.8, y: -1.5, contenu: [{ k: 'potion' }, { k: 'or', n: 16 }] },
+      { x: 92, y: 12, contenu: [{ k: 'potion' }, { k: 'objet', id: 'broigne' }, { k: 'or', n: 25 }] },
+      { x: 91.5, y: -1.5, contenu: [{ k: 'potion' }, { k: 'objet', id: 'galette' }] },
+    ],
+    // Les fossés pleins d'eau au pied des murs, des béliers et des tours roulantes abandonnés.
+    massifs: [
+      { x0: 10, x1: 19, y0: 6, y1: 9, eau: true },
+      { x0: 28, x1: 31, y0: 3, y1: 5 }, { x0: 33, x1: 36, y0: 8, y1: 10 }, { x0: 38, x1: 40, y0: 4, y1: 6 },
+      { x0: 46, x1: 49, y0: 8, y1: 13, eau: true }, { x0: 52, x1: 54, y0: 6, y1: 13, eau: true }, { x0: 57, x1: 60, y0: 9, y1: 13, eau: true },
+      { x0: 49, x1: 51, y0: 2, y1: 4 },
+      { x0: 70, x1: 76, y0: 4, y1: 6 }, { x0: 78, x1: 83, y0: 8, y1: 11, eau: true }, { x0: 84, x1: 86, y0: 2, y1: 5 },
+      { x0: 103, x1: 106, y0: 2, y1: 4, eau: true }, { x0: 108, x1: 111, y0: 9, y1: 11, eau: true },
+    ],
+    reliefs: [{ x0: 21.5, x1: 24, h: -3 }, { x0: 63.5, x1: 66.2, h: -3 }, { x0: 90.6, x1: 93.6, h: -3 }],
+    feux: [{ x: 23, y: 12.9 }, { x: 65, y: 12.9 }, { x: 93, y: 6.5 }],
+    conseils: [
+      { x: 0, id: 'remparts', texte: 'Les Danois tiennent le pied des remparts. Les fossés sont pleins d’eau : passe sur les levées de terre.' },
+      { x: 94, id: 'sigfred', texte: 'Quand Sigfred lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent.' },
+    ],
+  };
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE];
 })(globalThis.OA);

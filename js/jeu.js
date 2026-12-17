@@ -19,6 +19,10 @@
   const MAMMOUTH = { porteeDef: 3.7, arcDef: 1.1, rayonPietine: 3.9, vitesseCharge: 11.5, rayonRoc: 1.7 };
   const PREP_HANNIBAL = { trompe: 0.75, charge: 0.85, pietine: 1.05, javelots: 0.9 };
   const HANNIBAL = { porteeTrompe: 3.6, arcTrompe: 1.1, rayonPietine: 3.8, vitesseCharge: 12, ecart: 0.24 };
+  const PREP_ROLLON = { balaie: 0.75, epaule: 0.95, abat: 1.15 };
+  const ROLLON = { porteeBalaie: 2.5, arcBalaie: 1.15, rayonAbat: 2.8, vitesseCharge: 9.5 };
+  const PREP_SIGFRED = { hache: 0.7, haches: 0.85, bond: 1.0, mur: 0.35 };
+  const SIGFRED = { porteeHache: 2.6, arcHache: 1.05, rayonBond: 1.9, ecart: 0.2, mur: 2.0 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
   const DRUIDE = { rayonFoudre: 1.15, rayonSouffle: 2.7, porteeBaton: 2.1, arcBaton: 1.0, seuilFuite: 75 };
 
@@ -202,6 +206,11 @@
 
   function blesserEnnemi(P, e, deg, recul, nx, ny, fort) {
     if (e.etat === 'mort') return;
+    // Le mur de bouclier de Sigfred : de face, les coups simples glissent dessus ; un coup fort le brise et le laisse sonné.
+    if (e.etat === 'garde' && nx * e.ax + ny * e.ay < -0.2) {
+      if (!fort) { etincelles(P, e.x - e.ax * 0.6, e.y - e.ay * 0.6, 1.4, 6, '#e8e2d0'); texte(P, e.x, e.y, 2.4, 'BLOQUÉ', '#cfd6dc'); evt(P, 'choc'); return; }
+      e.etat = 'etourdi'; e.etourdi = 1.6; e.nAtt++; texte(P, e.x, e.y, 2.8, 'BOUCLIER BRISÉ', '#ffffff', true); evt(P, 'choc');
+    }
     if (e.d.fragile && e.etat === 'etourdi') deg *= e.d.fragile;
     deg = Math.max(1, Math.round(deg));
     e.pv -= deg;
@@ -731,7 +740,7 @@
         suivre(e, dx, dy, dist);
         if (e.t >= e.dur) {
           e.etat = 'frappe'; e.t = 0;
-          P.projectiles.push({ x: e.x + e.ax * 0.5, y: e.y + e.ay * 0.5, z: 1, vx: e.ax * 11, vy: e.ay * 11, t: 0, vie: 1.3, degats: d.degats, ami: false, src: e, pierre: !!d.pierre });
+          P.projectiles.push({ x: e.x + e.ax * 0.5, y: e.y + e.ay * 0.5, z: 1, vx: e.ax * 11, vy: e.ay * 11, t: 0, vie: 1.3, degats: d.degats, ami: false, src: e, pierre: !!d.pierre, fleche: !!d.fleche });
           evt(P, 'lancer');
         }
       } else if (e.etat === 'frappe') {
@@ -1021,6 +1030,168 @@
             poussiere(P, e.x + e.ax, e.y + e.ay, 12); texte(P, e.x, e.y, 2.6, 'SONNÉ', '#ffffff', true); evt(P, 'choc');
           }
           break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; e.nAtt++; }
+          break;
+      }
+    },
+
+    // Rollon le Marcheur : il balaie de sa francisque (parable), fonce épaule en avant et s'assomme contre les murs,
+    // abat sa hache à deux mains quand il est blessé ; aux deux tiers et au tiers de sa vie, il rameute ses hommes.
+    rollon(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          const appels = P.N.appels || [];
+          e.nAppels = e.nAppels || 0;
+          if (e.nAppels < appels.length && e.pv < e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) {
+            const ap = appels[e.nAppels++];
+            for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            e.etat = 'rugit'; e.t = 0; P.secousse = 8;
+            evt(P, 'rugit'); evt(P, 'renfort', { texte: ap.texte });
+            break;
+          }
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            let att = null;
+            if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist < 4) att = 'abat';
+            else if (dist > 4.5 || e.nAtt % 4 === 3) att = 'epaule';
+            else if (dist < 3.0) att = 'balaie';
+            if (att) {
+              const forme = att === 'balaie' ? { k: 'secteur', r: ROLLON.porteeBalaie, arc: ROLLON.arcBalaie, parable: true }
+                : att === 'abat' ? { k: 'cercle', r: ROLLON.rayonAbat }
+                  : { k: 'couloir', lon: 10, larg: 2.4, fige: 0.6 };
+              annoncer(e, att, PREP_ROLLON[att], forme, dx, dy, dist);
+              evt(P, att === 'epaule' ? 'rugit' : 'grogne');
+              break;
+            }
+          }
+          if (dist > 2.0) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            if (e.att === 'balaie') {
+              e.etat = 'frappe'; e.t = 0;
+              evt(P, 'coupEnnemi');
+              if (dist - j.rayon <= ROLLON.porteeBalaie && (dx * e.ax + dy * e.ay) / dist >= Math.cos(ROLLON.arcBalaie)) blesserJoueur(P, d.degats, e, e, { recul: 8 });
+            } else if (e.att === 'abat') {
+              e.etat = 'frappe'; e.t = 0;
+              secouerSol(P, e.x + e.ax * 0.8, e.y + e.ay * 0.8, ROLLON.rayonAbat, 14, 11);
+              evt(P, 'ecrase');
+              if (hyp(j.x - e.x - e.ax * 0.8, j.y - e.y - e.ay * 0.8) - j.rayon <= ROLLON.rayonAbat) blesserJoueur(P, 25, e, e, { imparable: true, recul: 9 });
+            } else { e.etat = 'charge'; e.t = 0; e.parcouru = 0; e.aTouche = false; }
+          }
+          break;
+        case 'charge':
+          foncer(P, e, dt, dist, ROLLON.vitesseCharge, 24, 1.8, 10);
+          // Un mur ou une tombe l'arrête net : il reste sonné.
+          if (e.etat === 'charge' && e.parcouru > 1.2 && OA.dansMassif(P.N, e.x + e.ax * 1.0, e.y + e.ay * 1.0, 0)) {
+            e.etat = 'etourdi'; e.etourdi = 2.0; e.nAtt++; e.cd = 0.4; P.secousse = 10;
+            poussiere(P, e.x + e.ax, e.y + e.ay, 10); texte(P, e.x, e.y, 2.4, 'SONNÉ', '#ffffff', true); evt(P, 'choc');
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.28) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; e.nAtt++; }
+          break;
+      }
+    },
+
+    // Sigfred, roi de mer : grande hache (parable), deux haches de jet en éventail, un bond qui retombe là où tu es,
+    // et le mur de bouclier : de face, il bloque les coups simples ; un coup fort le brise, ou bien passe derrière lui.
+    sigfred(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          const appels = P.N.appels || [];
+          e.nAppels = e.nAppels || 0;
+          if (e.nAppels < appels.length && e.pv < e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) {
+            const ap = appels[e.nAppels++];
+            for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            e.etat = 'rugit'; e.t = 0; P.secousse = 8;
+            evt(P, 'rugit'); evt(P, 'renfort', { texte: ap.texte });
+            break;
+          }
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            let att = null;
+            if (e.nAtt % 4 === 1 && dist < 4.5) att = 'mur';
+            else if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist > 2.5 && dist < 7) att = 'bond';
+            else if (dist > 4.5 && e.nAtt % 2 === 0) att = 'haches';
+            else if (dist < 3.2) att = 'hache';
+            if (att === 'mur') { e.etat = 'garde'; e.t = 0; evt(P, 'grogne'); break; }
+            if (att) {
+              const forme = att === 'hache' ? { k: 'secteur', r: SIGFRED.porteeHache, arc: SIGFRED.arcHache, parable: true }
+                : att === 'bond' ? { k: 'cercle', r: SIGFRED.rayonBond, x: j.x, y: j.y, fige: 0.45 }
+                  : { k: 'couloir', lon: 10, larg: 2.2, fige: 0.6 };
+              annoncer(e, att, PREP_SIGFRED[att], forme, dx, dy, dist);
+              evt(P, 'grogne');
+              break;
+            }
+          }
+          if (dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'garde':
+          // Derrière son bouclier, il avance pas à pas vers le héros.
+          e.t += dt;
+          viser(e, dx, dy, dist); e.ax = e.fx; e.ay = e.fy;
+          if (dist > 1.8) avancer(e, dx / dist, dy / dist, d.vitesse * 0.45, dt);
+          if (e.t >= SIGFRED.mur) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep': {
+          e.t += dt;
+          const f = e.forme;
+          if (suivre(e, dx, dy, dist) && e.att === 'bond') { f.x = j.x; f.y = j.y; }
+          if (e.t >= e.dur) {
+            if (e.att === 'hache') {
+              e.etat = 'frappe'; e.t = 0;
+              evt(P, 'coupEnnemi');
+              if (dist - j.rayon <= SIGFRED.porteeHache && (dx * e.ax + dy * e.ay) / dist >= Math.cos(SIGFRED.arcHache)) blesserJoueur(P, d.degats, e, e, { recul: 9 });
+            } else if (e.att === 'bond') {
+              // Il retombe au milieu du cercle, la hache la première.
+              e.etat = 'frappe'; e.t = 0;
+              e.x = borne(f.x - e.ax * 0.6, zd.x0, zd.x1); e.y = f.y - e.ay * 0.6;
+              secouerSol(P, f.x, f.y, SIGFRED.rayonBond, 12, 10);
+              evt(P, 'ecrase');
+              if (hyp(j.x - f.x, j.y - f.y) <= SIGFRED.rayonBond + 0.15) blesserJoueur(P, 22, { x: f.x, y: f.y }, null, { recul: 8 });
+            } else {
+              // Deux haches de jet, en éventail.
+              e.etat = 'frappe'; e.t = 0;
+              const a0 = Math.atan2(e.ay, e.ax);
+              for (const k of [-1, 1]) {
+                const a = a0 + k * SIGFRED.ecart, ux = Math.cos(a), uy = Math.sin(a);
+                P.projectiles.push({ x: e.x + ux * 0.8, y: e.y + uy * 0.8, z: 1.2, vx: ux * 11, vy: uy * 11, t: 0, vie: 1.1, degats: 13, ami: false, src: e, hache: true });
+              }
+              evt(P, 'lancer');
+            }
+          }
+          break;
+        }
         case 'frappe':
           e.t += dt;
           if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
