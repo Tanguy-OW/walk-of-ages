@@ -12,7 +12,7 @@
   const SPR = 300, CONTOUR = '#140f0d';
   let N = null, props = [], flocons = [], reflets = [];
   // La taille de l'ombre portée de chaque élément du décor (en cases, multipliée par sa taille).
-  const OMBRE_PROP = { chaumiere: 1.2, croix: 0.3, tombe: 0.3, oriflamme: 0.25, cheval: 0.9, pin: 0.9, chene: 1.2, olivier: 1.0, arbre: 1.0, roc: 0.45, menhir: 0.5, enseigne: 0.25, totem: 0.35, hutte: 1.1, tente: 1.1, portique: 0.4, squelette: 0.5 };
+  const OMBRE_PROP = { pavillon: 1.1, banniere: 0.25, pieu: 0.2, chaumiere: 1.2, croix: 0.3, tombe: 0.3, oriflamme: 0.25, cheval: 0.9, pin: 0.9, chene: 1.2, olivier: 1.0, arbre: 1.0, roc: 0.45, menhir: 0.5, enseigne: 0.25, totem: 0.35, hutte: 1.1, tente: 1.1, portique: 0.4, squelette: 0.5 };
   const cam = { x: 0, y: 0 };
 
   const proj = (x, y, z) => [(x + y) * TW, (y - x) * TH - (z || 0) * TZ];
@@ -66,6 +66,14 @@
     petitpont: { fond: '#2c3036', rocHaut: '#cfd4d6', rocCorps: '#6a6c6e', flocons: 90, flocon: 'rgba(230,236,240,.7)', voile: 'rgba(140,150,160,.1)' },
     // Les remparts de la Cité : un matin d'été, les murs de pierre au-dessus du chemin, la Seine couverte de navires.
     cite: { fond: '#3a3a36', rocHaut: '#cfc6b0', rocCorps: '#7a705e', flocons: 0, flocon: 'rgba(0,0,0,0)', voile: 'rgba(255,230,190,.05)' },
+    // Acte IV. La Loire au printemps : herbe neuve, saules, le fleuve large et bleu, des pétales qui volent.
+    loire: { fond: '#3a4234', rocHaut: '#d4ccb0', rocCorps: '#867c62', flocons: 26, flocon: 'rgba(255,240,245,.8)', voile: 'rgba(255,240,200,.04)' },
+    // La bastille Saint-Loup : la boue piétinée du camp anglais, la fumée des feux.
+    bastille: { fond: '#2e2a24', rocHaut: '#b8aa8a', rocCorps: '#6e6250', flocons: 20, flocon: 'rgba(210,200,190,.5)', voile: 'rgba(160,150,140,.08)' },
+    // Les Augustins : les bancs de sable de la rive sud, un matin clair de mai.
+    augustins: { fond: '#4a4636', rocHaut: '#e0d4ae', rocCorps: '#9a8a64', flocons: 0, flocon: 'rgba(0,0,0,0)', voile: 'rgba(255,236,190,.05)' },
+    // Les Tourelles : le soir du 7 mai, le pont en feu, les braises qui montent.
+    tourelles: { fond: '#2a201c', rocHaut: '#c8b89a', rocCorps: '#76664e', flocons: 50, flocon: 'rgba(255,150,60,.8)', voile: 'rgba(255,110,40,.07)' },
   };
   // Le pixel art : chaque surface a une rampe de couleurs, du plus sombre au plus clair ; le tramage passe de l'une à l'autre.
   // sol : la matière du chemin ; haut : le plateau ; eau : ce qu'il y a en contrebas ; grade : la couleur de la lumière (multiplier, ajouter) ;
@@ -117,6 +125,22 @@
       herbe: ['#3e4628', '#525c32', '#6a743e', '#848e50', '#a2aa6c'], neige: ['#5a5a3a', '#72724a', '#8c8c5e', '#a6a476', '#c0be94'],
       terre: ['#4a3c2c', '#5f4f3b', '#77654d', '#907d63', '#aa977c'], falaise: ['#4a4236', '#5e5546', '#746a58', '#8c826e', '#a69c86'],
       berge: ['#4e4434', '#665a46', '#80735c', '#9a8d74'], eau: ['#1e2c34', '#283a44', '#344a56', '#4e6a76', '#7e9aa4'] },
+    loire: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.55, 4], amb: 1.02, vig: 0.45, grade: [1.0, 1.03, 0.97, 2, 6, 4],
+      herbe: ['#38502a', '#4a6834', '#5e8240', '#7a9c52', '#9cb86c'], neige: ['#4a5a30', '#5e723c', '#768c4a', '#90a65e', '#aec07a'],
+      terre: ['#4a3c2a', '#605038', '#786648', '#927e5c', '#ac9874'], falaise: ['#4a4436', '#5e5846', '#746c58', '#8c846e', '#a69e88'],
+      berge: ['#5a5038', '#74684a', '#8e8260', '#a89c7a'], eau: ['#1a3448', '#22445c', '#305a74', '#4a7a94', '#86aec4'] },
+    bastille: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.3, 3], amb: 0.9, vig: 0.6, grade: [1.02, 0.98, 0.94, 4, 2, 0],
+      herbe: ['#3a3624', '#4e4a2e', '#646038', '#7c7646', '#968e5a'], neige: ['#3e3424', '#524430', '#66573c', '#7c6c4c', '#94835e'],
+      terre: ['#3a2c1e', '#4e3c2a', '#645038', '#7c664a', '#967e60'], falaise: ['#3a3228', '#4c4436', '#625846', '#7a6e5a', '#948870'],
+      berge: ['#3e3222', '#54462e', '#6a5a3c', '#82704e'], eau: ['#1e2620', '#28342c', '#36463a', '#4e6050', '#7a8c78'] },
+    augustins: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.3, 3], amb: 1.04, vig: 0.42, grade: [1.04, 1.01, 0.94, 8, 5, 0],
+      herbe: ['#4e5230', '#646a3c', '#7c844a', '#96a05e', '#b2ba7a'], neige: ['#8a7a54', '#a6946a', '#c0ae82', '#d6c69c', '#e8dcb8'],
+      terre: ['#6a583a', '#84704c', '#9e8a62', '#b8a47c', '#d0be96'], falaise: ['#5a4e38', '#706448', '#887c5c', '#a29674', '#bcb08e'],
+      berge: ['#9a8a62', '#b4a47a', '#cabc94', '#ddd2ae'], eau: ['#1e3a4a', '#284c5e', '#346276', '#4e7e92', '#8ab0c0'] },
+    tourelles: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.35, 4], amb: 0.86, vig: 0.66, grade: [1.08, 0.97, 0.88, 10, 3, 0],
+      herbe: ['#38361e', '#4c4a28', '#626032', '#7c783e', '#989250'], neige: ['#5a4a32', '#705c3e', '#88704c', '#a0885e', '#b8a074'],
+      terre: ['#3e2e20', '#54402c', '#6c543a', '#866c4c', '#a08662'], falaise: ['#3e342a', '#524638', '#685a48', '#80725c', '#9a8c74'],
+      berge: ['#4a3c2a', '#625038', '#7a6648', '#947e5c'], eau: ['#1a2228', '#223038', '#2e4048', '#465c64', '#7a8c90'] },
     nemeton: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.45, 4], amb: 0.82, vig: 0.68, grade: [0.94, 1.02, 0.98, 0, 4, 3],
       herbe: ['#16251a', '#213624', '#2f4a2f', '#41613b', '#5f7f4e'], neige: ['#2c3a26', '#3c4f31', '#51683f', '#6a8450', '#8aa068'],
       terre: ['#2a241b', '#3b3226', '#4e4333', '#635643', '#7b6d57'], falaise: ['#1f2420', '#2d332d', '#3f4740', '#555e55', '#6f786d'],
@@ -144,6 +168,10 @@
     abbaye: { nuage: 0.1 },
     petitpont: { nuage: 0.14 },
     cite: { nuage: 0.12, rayons: ['255,240,210', 0.1] },
+    loire: { nuage: 0.1, rayons: ['255,246,220', 0.12] },
+    bastille: { nuage: 0.18 },
+    augustins: { nuage: 0.08, rayons: ['255,240,200', 0.11] },
+    tourelles: { nuage: 0.16, rayons: ['255,150,80', 0.09] },
   };
   // Deux motifs de 128 × 128 qui se raccordent sur les bords : de gros nuages doux, et des feuillages découpés.
   let TEX_NUAGE = null, TEX_FEUILLES = null;
@@ -182,7 +210,7 @@
   // Vieux-Père d'après la planche de Tanguy (graphisme/references/boss-mammouth.webp) : toison rousse en longues mèches qui pendent
   // jusqu'aux genoux, trompe gris-brun ridée, petite oreille, crâne en dôme, défenses crème recourbées, ongles clairs.
   const PAL_MAMMOUTH = { corps: '#7c4528', clair: '#a8683a', sombre: '#4e2814', patte: '#6e3a20', trompe: '#7a5e4c', ivoire: '#efe2c4', ivoire2: '#cfc0a0', ongle: '#d8c8a8' };
-  const HAUTEUR = { rollon: 150, sigfred: 132, berserk: 96, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -262,8 +290,30 @@
   const PAL_SIGFRED = { style: 'celte', sansCol: true, botte: '#2e2218', cuir: '#3a2618', peau: '#dcae8c', jambe: '#3a3a40', braies: '#3a3a40', fourrure: '#22304e',
     cape: 'large', manteau: '#7a1a1a', bord: '#d9b24a', cheveux: '#e0cc98', barbe: '#e0cc98', moustache: true, torque: '#d9b24a', casque: '#b0b6ba', conique: true,
     arme: '#5a3a22', pointe: '#d8dce0', boucle: '#d9b24a', bouclier: { w: 8.4, h: 8.6, c: '#1e1c1e', peint: '#b0281e', bord: '#d9b24a', umbo: '#d9b24a', dos: '#5a3a22' } };
+  // ---------- Acte IV : Messire Sylvain Mollépée et les Anglais devant Orléans (1429) ----------
+  // Sylvain : armure de plates d'acier poli, bassinet, et par-dessus un tabard à la couleur choisie au camp.
+  const PAL_MOYEN = { style: 'celte', sansCol: true, taille: true, botte: '#7d858c', cuir: '#4a3020', peau: '#d6a47c', jambe: '#9aa3aa', braies: '#9aa3aa',
+    fourrure: '#2f4a7a', cape: true, manteau: '#2f4a7a', bord: '#e6dcc4', cheveux: '#6a4426', moustache: true, arme: '#4a3020', pointe: '#e2e6ea', boucle: '#c9a24a',
+    casque: '#b4bcc2', bassinet: true };
+  // Les Anglais : le tabard blanc à croix rouge de saint Georges, des bassinets d'acier, des jaques matelassées.
+  const ANG = { croixRouge: true, style: 'celte', sansCol: true, botte: '#4a3424', cuir: '#4a3020', peau: '#e0b494', jambe: '#6e665a', braies: '#6e665a', fourrure: '#e8e2d4',
+    bord: '#b8241e', cheveux: '#8a5a2c', moustache: false, arme: '#5a3a22', pointe: '#d0d4d8', boucle: '#8a8a8a' };
+  const PAL_COUTILIER = Object.assign({}, ANG, { casque: '#9aa2a8', bassinet: true, barbe: null,
+    bouclier: { w: 6, h: 6.2, c: '#e8e2d4', peint: '#b8241e', bord: '#8a8a8a', umbo: '#9aa0a4', dos: '#6b4528' } });
+  const PAL_LONGBOW = Object.assign({}, ANG, { fourrure: '#c8bfa8', bonnet: '#b8241e', carquois: true, jambe: '#7a6a50', braies: '#7a6a50', cheveux: '#c9a05a' });
+  const PAL_VOUGIER = Object.assign({}, ANG, { casque: '#8a9298', bassinet: true, fourrure: '#ddd6c4', jambe: '#5a5446', braies: '#5a5446' });
+  const PAL_CANONNIER = Object.assign({}, ANG, { fourrure: '#5a4a3a', bord: '#b8241e', bonnet: '#3a332c', bourse: true, cheveux: '#2a1e16', barbe: '#2a1e16', moustache: true, peau: '#c8906a' });
+  const PAL_CHEVALIER_A = Object.assign({}, ANG, { casque: '#c0c6ca', bassinet: true, visiere: true, botte: '#8a9298', jambe: '#a8b0b6', braies: '#a8b0b6', cape: 'large', manteau: '#e8e2d4' });
+  // Talbot : grande armure, tabard écartelé rouge et or aux lions, plumet sur le bassinet.
+  const PAL_TALBOT = Object.assign({}, ANG, { croixRouge: false, casque: '#cfd5d8', bassinet: true, botte: '#8a9298', jambe: '#b0b8be', braies: '#b0b8be', fourrure: '#a8201a', bord: '#e0b84a',
+    cape: 'large', manteau: '#1e2a52', barbe: '#d8d0c0', moustache: true, cheveux: '#d8d0c0', torque: '#e0b84a' });
+  // Glacidas : armure noircie, tabard blanc à croix rouge, grand manteau rouge, bouclier à croix.
+  const PAL_GLACIDAS = Object.assign({}, ANG, { casque: '#7a8288', bassinet: true, visiere: true, botte: '#5e666c', jambe: '#7a8288', braies: '#7a8288', fourrure: '#e8e2d4', bord: '#b8241e',
+    cape: 'large', manteau: '#8a1a16', bouclier: { w: 8.2, h: 8.6, c: '#e8e2d4', peint: '#b8241e', bord: '#5e666c', umbo: '#9aa0a4', dos: '#5a3a22' } });
   const PAL_VIKINGS = { pillard: [PAL_PILLARD, 'hacheFer', 0.95], archer: [PAL_ARCHER, 'arc', 0.92], lancier: [PAL_LANCIER_D, 'lance', 1.0],
-    portefeu: [PAL_PORTEFEU, 'torche', 0.92], berserk: [PAL_BERSERK, 'hacheDanoise', 1.2] };
+    portefeu: [PAL_PORTEFEU, 'torche', 0.92], berserk: [PAL_BERSERK, 'hacheDanoise', 1.2],
+    coutilier: [PAL_COUTILIER, 'glaive', 0.95], longbow: [PAL_LONGBOW, 'arc', 0.94], vougier: [PAL_VOUGIER, 'hallebarde', 1.0],
+    canonnier: [PAL_CANONNIER, 'torche', 0.92], chevalierA: [PAL_CHEVALIER_A, 'hacheDanoise', 1.18] };
   const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
   // Le Chasseur de la Dent et le lanceur, d'après la planche de Tanguy (graphisme/references/ennemis-prehistoire-1.webp) :
   // l'un torse nu sous une cape de loup gris, un crâne de loup pour masque ; l'autre en peau claire, demi-masque d'os, carquois au dos.
@@ -510,6 +560,52 @@
       rive(5, [[6, 4.4, 1], [18, 6.6, 1], [30, 4.6, 0], [44, 6.2, 1], [57, 4.4, 1], [71, 6.8, 0], [84, 4.6, 1], [97, 6.2, 1]]);
       for (const z of N.zones.slice(1)) props.push({ k: 'oriflamme', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'oriflamme', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
     };
+    // ---------- Acte IV : autour d'Orléans ----------
+    const bannieres = (v) => { for (const z of N.zones.slice(1)) props.push({ k: 'banniere', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1, v }, { k: 'banniere', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1, v }); };
+    // La rive de la Loire : saules et vergers en fleurs, fermes, croix de chemin ; les bannières à fleurs de lis du convoi.
+    DECORS.loire = () => {
+      for (let ix = -18; ix < L; ix++) for (let iy = -12; iy < 0; iy++) {
+        const r = h2(ix + 51, iy);
+        if (r < (iy === -1 ? 0.03 : 0.08)) props.push({ k: 'chene', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix + 9, iy) * 0.4, v: 0 });
+        else if (r > 0.55 && r < 0.7) props.push({ k: 'touffe', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 + h2(ix, iy + 5) * 0.8 });
+        else if (r > 0.97) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.6 });
+      }
+      for (const [x, y] of [[10, -5], [30, -4.6], [49, -5.8], [73, -4.8], [92, -5.4]]) props.push({ k: 'chaumiere', x, y, z: 1, s: 1, v: 0 });
+      for (const x of [19, 63, 99]) props.push({ k: 'croix', x, y: -1.4, z: 1, s: 1 });
+      rive(7, []);
+      bannieres(1);
+    };
+    // La bastille Saint-Loup : les tentes et les feux du camp anglais, une palissade de pieux le long du fossé.
+    DECORS.bastille = () => {
+      for (let ix = -18; ix < L; ix++) {
+        if (h2(ix, 61) < 0.8) props.push({ k: 'pieu', x: ix + 0.5, y: -1.3, z: 1, s: 0.9 + h2(ix, 62) * 0.3 });
+        for (let iy = -12; iy < -2; iy++) { const r = h2(ix + 57, iy); if (r < 0.05) props.push({ k: 'pavillon', x: ix + 0.5, y: iy + 0.5, z: 1, s: 1, v: h2(ix, iy + 9) > 0.5 ? 1 : 0 }); else if (r > 0.6 && r < 0.68) props.push({ k: 'touffe', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 }); }
+      }
+      for (const x of [22, 58, 84]) props.push({ k: 'eglise', x, y: -7, z: 1, s: 1 });
+      for (let ix = -18; ix < L; ix++) { const rb = h2(ix, 83); if (rb < 0.3) props.push({ k: 'touffe', x: ix + 0.5, y: W + 0.55, z: 0, s: 0.8 }); else if (rb > 0.82) props.push({ k: 'pieu', x: ix + 0.5, y: W + 0.5, z: 0, s: 0.9 }); }
+      bannieres(0);
+    };
+    // Les Augustins : les bancs de sable, des saules, le couvent au fond et des vignes sur la levée.
+    DECORS.augustins = () => {
+      for (let ix = -18; ix < L; ix++) for (let iy = -12; iy < 0; iy++) {
+        const r = h2(ix + 67, iy);
+        if (r < (iy === -1 ? 0.03 : 0.07)) props.push({ k: 'chene', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.6 + h2(ix + 9, iy) * 0.4, v: 0 });
+        else if (iy < -2 && (ix % 3 === 0) && r > 0.3 && r < 0.6) props.push({ k: 'pieu', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.6 });
+        else if (r > 0.95) props.push({ k: 'roc', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.6 });
+      }
+      for (const x of [40, 96]) props.push({ k: 'eglise', x, y: -6.5, z: 1, s: 1 });
+      rive(9, []);
+      bannieres(0);
+    };
+    // Les Tourelles : les murs du fort au-dessus du chemin, le fleuve en contrebas.
+    DECORS.tourelles = () => {
+      for (let ix = -18; ix < L; ix++) {
+        props.push({ k: 'rempart', x: ix + 0.5, y: -3.5, z: 1, s: 1, v: ((ix % 10) + 10) % 10 === 4 ? 1 : 0, b: -3.5 - ix - 0.5 });
+        for (let iy = -3; iy < 0; iy++) { const r = h2(ix + 71, iy); if (r < 0.1) props.push({ k: 'touffe', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 }); else if (r > 0.95) props.push({ k: 'pieu', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.8 }); }
+      }
+      rive(11, []);
+      bannieres(0);
+    };
     (DECORS[N.decor] || DECORS.vallee)();
     // Les décors sont écrits pour un chemin tout droit : on les pose sur le chemin qui serpente.
     if (N.vague) for (const p of props) p.y += OA.decalage(N, p.x);
@@ -520,6 +616,7 @@
       props.push({ k: 'colonne', x: ix, y: iy, ix, iy, z: 0, h: 2.7 + Math.min(9, ix - L) * 0.6 + h2(ix, iy) * 0.9, b: iy - ix });
     }
     if (N.heros === 'franc') props.push({ k: 'cheval', x: 1.0, y: 1.0, z: 0, s: 1 });
+    else if (N.heros === 'moyen') props.push({ k: 'banniere', x: 1.0, y: 0.8, z: 0, s: 1, v: 1 }, { k: 'banniere', x: 1.0, y: W - 0.8, z: 0, s: 1, v: 1 });
     else if (N.heros !== 'rome' && N.decor !== 'grotte') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
     // Les recoins et les avancées de roche, posés sur le chemin qui serpente.
     const rel = N.reliefs || [], D = (x) => OA.decalage(N, x);
@@ -554,7 +651,7 @@
       if (HAUTS.has(p.k) && p.x > r.x0 - 3.5 && p.x < r.x1 + 0.3 && p.y > D(p.x) + r.h - 1.2 && p.y < D(p.x) + 1) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
-    const pousse = { seine: 'arbre', abbaye: 'tombe', petitpont: 'arbre', cite: 'touffe', vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
+    const pousse = { loire: 'chene', bastille: 'touffe', augustins: 'chene', tourelles: 'touffe', seine: 'arbre', abbaye: 'tombe', petitpont: 'arbre', cite: 'touffe', vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
     for (const r of rel) {
       if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.6, y: OA.bordHaut(N, r.x1 - 0.6) + 0.45, z: 0, s: 0.55 }); continue; }
       for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = Math.floor(D(ix)); iy < D(ix) + r.h; iy++) {
@@ -565,7 +662,7 @@
       }
     }
     // Les massifs : des amas de gros rochers au milieu du chemin, avec un arbre ou des broussailles selon le lieu.
-    const coiffe = { seine: 'touffe', abbaye: 'croixPierre', petitpont: 'touffe', cite: 'touffe', trebie: 'pin', trasimene: 'touffe', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
+    const coiffe = { loire: 'touffe', bastille: 'pieu', augustins: 'touffe', tourelles: 'touffe', seine: 'touffe', abbaye: 'croixPierre', petitpont: 'touffe', cite: 'touffe', trebie: 'pin', trasimene: 'touffe', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
     for (const s of N.massifs || []) {
       // Un bras d'eau : des roseaux sur les bords, rien au milieu (l'eau est peinte avec le sol).
       if (s.eau) {
@@ -677,6 +774,7 @@
     trebie: { touffes: 0.2, flaques: 0.7, pas: true }, trasimene: { touffes: 0.28, fleurs: 0.2 },
     seine: { touffes: 0.2, feuilles: 0.28, flaques: 0.74 }, abbaye: { touffes: 0.08, mousse: 0.22 },
     petitpont: { touffes: 0.15, flaques: 0.6, pas: true }, cite: { touffes: 0.18, flaques: 0.8 },
+    loire: { touffes: 0.26, fleurs: 0.22 }, bastille: { touffes: 0.1, flaques: 0.6, pas: true }, augustins: { touffes: 0.12, fleurs: 0.06 }, tourelles: { touffes: 0.14, flaques: 0.8 },
   };
   const DT = () => DETAILS[N.decor] || {};
   // Un motif posé sur une grille de l'écran : une case sur quelques-unes porte un objet ;
@@ -1771,6 +1869,40 @@
     ctx.fillStyle = '#c42a1e'; poly([1, -63, 18, -61.5, 13, -56, 1, -55]);
     ctx.fillStyle = '#e8c860'; for (const k of [0, 1, 2]) disque(6 + k * 5, -58 + k * 0.4, 1.3);
   }
+  // Les bannières de 1429 : la croix rouge de saint Georges des Anglais, ou le blanc semé de lis d'or des Français.
+  function dBanniere(france) {
+    ctx.strokeStyle = '#4a321e'; ctx.lineWidth = 2.6; ligne(0, 0, 0.6, -66);
+    ctx.fillStyle = '#c9cdd0'; poly([-1.5, -66, 2.4, -66, 0.6, -73]);
+    ctx.fillStyle = '#b8b0a0'; poly([1, -63, 24, -62, 24, -44, 1, -45]);
+    ctx.fillStyle = '#efe9dc'; poly([1, -63, 22.5, -62, 22.5, -45.5, 1, -46.5]);
+    if (france) { ctx.fillStyle = '#d8a83a'; for (const [a, b] of [[6, -58], [15, -57.5], [10, -52], [19, -51.5], [6, -49.5]]) { poly([a, b - 2.6, a + 1.6, b, a, b + 2, a - 1.6, b]); } }
+    else { ctx.fillStyle = '#b8241e'; ctx.fillRect(9.5, -62.5, 4, 16.5); ctx.fillRect(1, -56.5, 21.5, 4); }
+  }
+  // Un pavillon de toile du camp anglais : une tente ronde rayée, toit en cône, un fanion au sommet.
+  function dPavillon(rouge) {
+    const R = 26, H = 22, T = 44, c1 = rouge ? '#b8342a' : '#2f4a7a', c2 = '#ece4d2';
+    for (let k = 0; k < 8; k++) {
+      const a0 = (k / 8) * Math.PI, a1 = ((k + 1) / 8) * Math.PI, x0 = -Math.cos(a0) * R, x1 = -Math.cos(a1) * R, y0 = Math.sin(a0) * R * 0.45, y1 = Math.sin(a1) * R * 0.45;
+      ctx.fillStyle = k % 2 ? c1 : c2; poly([x0, y0, x1, y1, x1, y1 - H, x0, y0 - H]);
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.05 + 0.25 * (k / 8)).toFixed(2) + ')'; poly([x0, y0, x1, y1, x1, y1 - H, x0, y0 - H]);
+    }
+    ctx.fillStyle = '#2a1c14'; poly([-4, R * 0.45, 4, R * 0.45, 3, R * 0.45 - 15, -3, R * 0.45 - 15]);
+    for (let k = 0; k < 8; k++) {
+      const a0 = (k / 8) * Math.PI, a1 = ((k + 1) / 8) * Math.PI;
+      ctx.fillStyle = k % 2 ? c2 : c1; poly([-Math.cos(a0) * (R + 3), Math.sin(a0) * R * 0.48 - H, -Math.cos(a1) * (R + 3), Math.sin(a1) * R * 0.48 - H, 0, -T - H * 0.4]);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.12 * (1 - k / 8)).toFixed(2) + ')'; poly([-Math.cos(a0) * (R + 3), Math.sin(a0) * R * 0.48 - H, -Math.cos(a1) * (R + 3), Math.sin(a1) * R * 0.48 - H, 0, -T - H * 0.4]);
+    }
+    ctx.strokeStyle = '#4a321e'; ctx.lineWidth = 1.6; ligne(0, -T - H * 0.4, 0, -T - H * 0.4 - 12);
+    ctx.fillStyle = c1; poly([0, -T - H * 0.4 - 12, 10, -T - H * 0.4 - 9, 0, -T - H * 0.4 - 6]);
+  }
+  // Un pieu taillé en pointe : les palissades des bastilles anglaises.
+  function dPieu(s) {
+    const h = 26 * s;
+    ctx.fillStyle = '#4a3220'; poly([-3.2, 0, -3.2, -h, 0, -h - 7, 3.2, -h, 3.2, 0]);
+    ctx.fillStyle = '#6e4c30'; poly([-1, 0, -1, -h, 0, -h - 6, 2.2, -h, 2.2, 0]);
+    ctx.fillStyle = '#c8a878'; poly([0, -h - 7, 3.2, -h, 1.2, -h - 1]);
+    ctx.fillStyle = 'rgba(30,20,12,.5)'; ctx.fillRect(-3.2, -h * 0.45, 6.4, 1.2);
+  }
   // Un drakkar sur la Seine : coque de clin, boucliers peints sur le plat-bord, la voile rayée, la proue en dragon.
   function dDrakkar(voile) {
     const L = 2.6, f = (pts) => poly(pts.flat());
@@ -1984,6 +2116,31 @@
       ctx.fillStyle = BRONZE; forme([[1.8, -4.6], [3.6, -4.6], [3.6, 4.6], [1.8, 4.6]]);
       ctx.fillStyle = c('pointe', -0.12); forme([[3.5, -lw], [lon - 5, -lw], [lon, 0], [lon - 5, lw], [3.5, lw]]);
       ctx.fillStyle = c('pointe', 0.22); forme([[3.5, -lw], [lon - 5, -lw], [lon, 0], [3.5, 0]]);
+    } else if (type === 'batarde') {
+      // L'épée bâtarde : une longue fusée de cuir noir, un pommeau en disque, une garde droite d'acier, une lame longue et effilée.
+      seg(-7, 2, 3, '#2a2420'); lier(-6.5, 1.5, 1.5, '#4a4038');
+      ctx.fillStyle = '#9aa2a8'; { const q = P(-8.4); disque(q[0], q[1], 2.6); } ctx.fillStyle = '#dfe4e8'; { const q = P(-8.8, -0.8); disque(q[0], q[1], 0.9); }
+      ctx.fillStyle = '#9aa2a8'; forme([[1.6, -6], [3.4, -6], [3.4, 6], [1.6, 6]]);
+      ctx.fillStyle = c('pointe', -0.12); forme([[3.3, -2.2], [27, -1.6], [34, 0], [27, 1.6], [3.3, 2.2]]);
+      ctx.fillStyle = c('pointe', 0.25); forme([[3.3, -2.2], [27, -1.6], [34, 0], [3.3, 0]]);
+      ctx.strokeStyle = c('pointe', -0.3); ctx.lineWidth = 0.7; { const q0 = P(5), q1 = P(22); ligne(q0[0], q0[1], q1[0], q1[1]); }
+    } else if (type === 'hallebarde') {
+      // La hallebarde : une longue hampe, une lame de hache d'un côté, un crochet de l'autre, une pique au bout.
+      manche(-14, 33, 2.6); lier(-2, 3, 1.5);
+      ctx.fillStyle = c('pointe', -0.15); forme([[25, 1.2], [31, 1.2], [33, 7.5], [29, 9], [24, 6]]);
+      ctx.fillStyle = c('pointe', 0.2); forme([[25, 1.2], [31, 1.2], [32, 4.5], [26, 3.5]]);
+      ctx.fillStyle = c('pointe', -0.2); forme([[27, -1.2], [30, -1.2], [28, -6], [26.5, -5]]);
+      ctx.fillStyle = c('pointe'); forme([[31, -1.3], [41, 0], [31, 1.3]]);
+      ctx.fillStyle = c('pointe', 0.3); forme([[31, -1.3], [41, 0], [31, 0]]);
+    } else if (type === 'masse') {
+      // La masse d'armes : un manche d'acier, une tête à ailettes en étoile, une pointe au sommet.
+      seg(-4, 16, 2.6, '#6e767c'); lier(-3.5, 3, 1.4, '#3a2a1e');
+      ctx.fillStyle = '#5e666c'; forme([[14, -2], [22, -2], [22, 2], [14, 2]]);
+      for (const k of [-1, 1]) {
+        ctx.fillStyle = c('pointe', -0.15); forme([[14, k * 2], [16, k * 6.2], [21, k * 6.2], [23, k * 2]]);
+        ctx.fillStyle = c('pointe', 0.25); forme([[15, k * 2], [16.5, k * 4.8], [20, k * 4.8], [21.5, k * 2]]);
+      }
+      ctx.fillStyle = c('pointe'); forme([[22, -1.6], [26, 0], [22, 1.6]]);
     } else if (type === 'pilum') {
       // Le pilum : une hampe de bois, un renfort, puis une longue tige de fer à pointe courte.
       // La prise est gainée de rouge, la douille de bronze, la pointe petite et barbelée.
@@ -2321,6 +2478,11 @@
           ctx.fillStyle = c('peau', f + 0.2); const lu = surFace(q, 0.78, 0.2); ctx.fillRect(lu[0] - 2, lu[1], 3, 1.2);
           if (pal.spirales) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 1.1; for (const u of [0.27, 0.73]) { const pq = surFace(q, u, 0.28); spirale(pq[0], pq[1], 3.4, u < 0.5 ? 1 : -1); } }
           else if (pal.peinture) { ctx.strokeStyle = c('peinture'); ctx.lineWidth = 2; for (const dv of pal.col || pal.rayures ? [-0.14, 0, 0.14] : [0]) { const p0 = surFace(q, 0.08, 0.18 + dv), p1 = surFace(q, 0.92, 0.5 + dv); ligne(p0[0], p0[1], p1[0], p1[1]); } }
+        } else if (pal.croixRouge) {
+          // La croix rouge de saint Georges, cousue sur le tabard blanc des Anglais.
+          ctx.fillStyle = '#b8241e';
+          const h0 = surFace(q, 0.5, 0.12), h1 = surFace(q, 0.5, 0.86), g0 = surFace(q, 0.12, 0.38), g1 = surFace(q, 0.88, 0.38);
+          ctx.strokeStyle = '#b8241e'; ctx.lineWidth = 2.6; ligne(h0[0], h0[1], h1[0], h1[1]); ligne(g0[0], g0[1], g1[0], g1[1]);
         } else if (pal.musclee) {
           // La cuirasse sculptée : pectoraux, ligne du ventre et abdominaux en relief, un reflet sur l'épaule.
           ctx.fillStyle = c('fourrure', f - 0.28);
@@ -2641,7 +2803,20 @@
           }
         }
       }
-      if (pal.casque && pal.conique) {
+      if (pal.casque && pal.bassinet) {
+        // Le bassinet de 1429 : une calotte d'acier en ogive qui descend sur la nuque, un camail de mailles sur le cou,
+        // et, pour les chevaliers, une visière à fente.
+        ctx.fillStyle = c('casque', -0.45); ctx.fillRect(hx - 7.6, hy - 1, 15.2, 6.5);
+        ctx.fillStyle = c('casque', -0.25); for (let k = -6; k <= 6; k += 2) ctx.fillRect(hx + k - 0.5, hy + 0.5 + (k & 2 ? 1 : 0), 1, 1);
+        ctx.fillStyle = c('casque', -0.3); poly([hx - 8.6, hy + 1.2, hx - 8, hy - 5.5, hx - 3, hy - 11.8, hx + 1.2, hy - 13.6, hx + 4, hy - 11.6, hx + 8.4, hy - 5.5, hx + 9, hy + 1.2]);
+        ctx.fillStyle = c('casque'); poly([hx - 7, hy + 0.2, hx - 6.4, hy - 5.2, hx - 2.2, hy - 10.8, hx + 1.2, hy - 12.4, hx + 3.4, hy - 10.6, hx + 7, hy - 5.2, hx + 7.4, hy + 0.2]);
+        ctx.fillStyle = c('casque', 0.45); poly([hx + 1.2, hy - 11.8, hx + 3, hy - 10.2, hx + 5.2, hy - 5.8, hx + 3, hy - 6.6]);
+        if (pal.visiere && vu(1, 0) > 0.1) {
+          const v0 = surTete(7.6, -4, -4.6), v1 = surTete(7.6, 4, -4.6), m = surTete(10, 0, -3.6);
+          ctx.fillStyle = c('casque', 0.1); poly([v0[0], v0[1] - 3, v1[0], v1[1] - 3, m[0], m[1] + 4, v0[0], v0[1] + 4]);
+          ctx.fillStyle = '#141414'; ctx.fillRect(Math.min(v0[0], v1[0]), (v0[1] + v1[1]) / 2 - 0.6, Math.abs(v1[0] - v0[0]) + 1, 1.4);
+        }
+      } else if (pal.casque && pal.conique) {
         // Le casque conique des Francs et des Danois : une calotte de fer en pointe, un bandeau au bord, le nasal sur le nez.
         ctx.fillStyle = c('casque', -0.28); poly([hx - 8.4, hy + 0.2, hx - 7.2, hy - 5.5, hx - 2, hy - 11.5, hx + 0.6, hy - 13, hx + 3, hy - 11.5, hx + 8, hy - 5.5, hx + 8.8, hy + 0.2]);
         ctx.fillStyle = c('casque'); poly([hx - 6.8, hy - 0.6, hx - 5.6, hy - 5.4, hx - 1.4, hy - 10.6, hx + 0.6, hy - 12, hx + 2.6, hy - 10.6, hx + 6.6, hy - 5.4, hx + 7.4, hy - 0.6]);
@@ -3587,6 +3762,7 @@
     const coul = OA.PEINTURES[P.save.peinture].couleur;
     const pal = P.save.heros === 'rome' ? Object.assign({}, PAL_LEGION, { tunique: coul, bouclier: Object.assign({}, PAL_LEGION.bouclier, { c: coul }) })
       : P.save.heros === 'franc' ? Object.assign({}, PAL_FRANC, { manteau: coul, bouclier: Object.assign({}, PAL_FRANC.bouclier, { c: coul }) })
+      : P.save.heros === 'moyen' ? Object.assign({}, PAL_MOYEN, { manteau: coul, fourrure: coul })
         : Object.assign({}, PAL_HEROS, { peinture: coul });
     if (j.effets.force > 0) pal.pointe = '#ffd27a';
     // La peau d'ours ramassée se voit : jetée sur les épaules tant qu'elle protège.
@@ -3640,21 +3816,22 @@
       // Hannibal est assis sur la housse : l'éléphant le dessine au bon moment, entre son dos et sa tête.
       const cavalier = e.etat !== 'mort' || pp < 0.3 ? (x, y) => dHumain(x, y + 14, { pal: PAL_HANNIBAL_CHEF, gx: rg.gx, gy: rg.gy, marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'falcata', bouge: false, flash, s: 1.0, alpha: 1, tps, assis: true }) : null;
       dMammouthVolume(p[0], p[1], { elephant: true, ...rg, marche: e.marche, pose: po, p: pp, flash, alpha, tps, cavalier });
-    } else if (e.type === 'rollon') {
+    } else if (e.type === 'rollon' || e.type === 'talbot') {
       // Rollon : la francisque levée pour balayer, à deux mains au-dessus de la tête pour l'abattre, épaule baissée pour foncer.
       let po = pose;
       if (e.etat === 'rugit') { po = 'prep'; pp = 1; }
       else if (e.etat === 'charge') { po = 'frappe'; pp = 0.2; }
       else if (e.etat === 'prep' && e.att === 'epaule') { po = 'garde'; }
-      dHumain(p[0], p[1], { pal: PAL_ROLLON, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'francisque', blesse: false, bouge: e._bouge || e.etat === 'charge', flash, s: 1.5, alpha, tps });
-    } else if (e.type === 'sigfred') {
+      const tb = e.type === 'talbot';
+      dHumain(p[0], p[1], { pal: tb ? PAL_TALBOT : PAL_ROLLON, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: tb ? 'masse' : 'francisque', blesse: false, bouge: e._bouge || e.etat === 'charge', flash, s: 1.5, alpha, tps });
+    } else if (e.type === 'sigfred' || e.type === 'glacidas') {
       // Sigfred : la grande hache ; le bouclier ramené devant lui pour le mur ; le bras en arrière pour les haches de jet.
       let po = pose;
       if (e.etat === 'rugit') { po = 'prep'; pp = 1; }
       else if (e.etat === 'garde') po = 'garde';
       else if (e.etat === 'prep' && e.att === 'bond') { po = 'saut'; }
       const sansArme = e.att === 'haches' && (e.etat === 'frappe');
-      dHumain(p[0], p[1], { pal: PAL_SIGFRED, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: sansArme ? null : 'hacheDanoise', blesse: false, bouge: e._bouge, flash, s: 1.32, alpha, tps });
+      dHumain(p[0], p[1], { pal: e.type === 'glacidas' ? PAL_GLACIDAS : PAL_SIGFRED, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: sansArme ? null : e.type === 'glacidas' ? 'batarde' : 'hacheDanoise', blesse: false, bouge: e._bouge, flash, s: 1.32, alpha, tps });
       if (e.etat === 'garde') { const q = proj(e.x + e.fx * 0.7, e.y + e.fy * 0.7, 1.4); ctx.fillStyle = 'rgba(220,230,240,' + (0.18 + Math.sin(tps * 10) * 0.06).toFixed(2) + ')'; disque(q[0], q[1], 16); }
     } else if (PAL_VIKINGS[e.type]) {
       // Les Danois : chacun à sa façon de se battre (voir donnees.js), chacun son arme.
@@ -3743,6 +3920,7 @@
     const W = P.N.largeur, X0 = c.zx0 - 0.5, X1 = Math.min(P.N.longueur, c.zx1 + 0.6);
     const x0 = Math.max(X0, c.x0), x1 = Math.min(X1, c.x1), y1 = Math.min(W + 1.5, c.y1), bas = W + 1.5;
     const forme = () => solPoly([X0, -0.5, x0, -0.5, x0, y1, x1, y1, x1, -0.5, X1, -0.5, X1, bas, X0, bas], 0);
+    if (c.feu) { tablierEnFeu(P, tps, X0, X1, x0, x1, y1, bas, forme); return; }
     forme();
     ctx.fillStyle = 'rgba(38,56,64,.93)'; ctx.fill();
     ctx.save(); forme(); ctx.clip();
@@ -3766,6 +3944,36 @@
     ctx.beginPath();
     bord.forEach(([x, y], i) => { const p = proj(x, y, 0); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
     ctx.stroke();
+  }
+
+  // Le pont des Tourelles qui brûle sous Glacidas : des planches calcinées, des flammes qui dansent sur le bord du feu.
+  function tablierEnFeu(P, tps, X0, X1, x0, x1, y1, bas, forme) {
+    forme();
+    ctx.fillStyle = 'rgba(30,18,12,.94)'; ctx.fill();
+    ctx.save(); forme(); ctx.clip();
+    // Les planches noircies, avec des fentes qui rougeoient.
+    ctx.lineWidth = 1.4;
+    for (let x = Math.floor(X0); x < X1; x += 0.5) {
+      const a = proj(x, -0.5, 0), b = proj(x, bas, 0);
+      ctx.strokeStyle = 'rgba(10,6,4,.7)'; ligne(a[0], a[1], b[0], b[1]);
+    }
+    for (let i = 0; i < 140; i++) {
+      const gx = X0 + ((i * 5.73) % (X1 - X0)), gy = -0.5 + ((i * 3.31) % (bas + 0.5)), k = 0.5 + 0.5 * Math.sin(tps * 5 + i * 1.7);
+      ctx.fillStyle = 'rgba(255,' + Math.round(90 + 80 * k) + ',30,' + (0.25 + 0.45 * k).toFixed(2) + ')';
+      const q = proj(gx, gy, 0); ctx.fillRect(q[0] - 3, q[1] - 0.8, 6, 1.6);
+    }
+    ctx.restore();
+    // Les flammes, sur toute la ligne du feu.
+    const bord = [[x0, -0.5], [x0, y1], [x1, y1], [x1, -0.5]];
+    for (let s = 0; s < 3; s++) {
+      const [ax, ay] = bord[s], [bx, by] = bord[s + 1], n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) * 2.2));
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, q = proj(ax + (bx - ax) * u, ay + (by - ay) * u, 0), f = 0.5 + 0.5 * Math.sin(tps * 9 + i * 2.3 + s), h = 12 + 14 * f;
+        ctx.fillStyle = 'rgba(255,110,30,.75)'; poly([q[0] - 5, q[1], q[0], q[1] - h, q[0] + 5, q[1]]);
+        ctx.fillStyle = 'rgba(255,220,120,.85)'; poly([q[0] - 2.4, q[1], q[0] + 0.6, q[1] - h * 0.6, q[0] + 2.6, q[1]]);
+      }
+    }
+    lueur(proj((x0 + x1) / 2, y1, 0)[0], proj((x0 + x1) / 2, y1, 0)[1], 260, 0.22 + Math.sin(tps * 6) * 0.04);
   }
 
   // Les zones rouges qui annoncent un coup.
@@ -3904,6 +4112,16 @@
       ctx.fillStyle = '#efe8d6'; poly([x + 8, p[1] - 38, x + 7, p[1] - 30, x + 30, p[1] - 26 + on, x + 34, p[1] - 30 + on]);
       ctx.fillStyle = '#16141a'; poly([x + 13, p[1] - 27, x + 18, p[1] - 33, x + 22, p[1] - 30, x + 28, p[1] - 33, x + 25, p[1] - 26, x + 19, p[1] - 23]);
       for (let k = 0; k < 5; k++) { ctx.fillStyle = '#b0281e'; ctx.fillRect(x + 7 + k * 5.4, p[1] - 20 + on * k / 5 + k * 0.6, 2, 4); }
+    } else if (b.k === 'fin' && (b.id === 'banniere' || b.id === 'lys')) {
+      // La bannière de Talbot, jetée à terre (croix de saint Georges), ou l'étendard blanc de Jeanne, semé de lis, qui passe le pont.
+      const lys = b.id === 'lys';
+      lueur(x, p[1], 120, 0.42 + Math.sin(tps * 4) * 0.08);
+      ctx.strokeStyle = '#4a321e'; ctx.lineWidth = 2.6; ligne(x - 14, p[1] - 2, x + 10, p[1] - 42);
+      const on = Math.sin(tps * 3) * 2;
+      ctx.fillStyle = '#cfc8b8'; poly([x + 8, p[1] - 38, x + 6, p[1] - 20, x + 32, p[1] - 16 + on, x + 36, p[1] - 32 + on]);
+      ctx.fillStyle = '#f2ede2'; poly([x + 8, p[1] - 38, x + 7, p[1] - 30, x + 33, p[1] - 27 + on, x + 36, p[1] - 32 + on]);
+      if (lys) { ctx.fillStyle = '#d8a83a'; for (const [a, c0] of [[13, -31], [21, -29], [29, -27], [16, -24], [25, -22]]) poly([x + a, p[1] + c0 - 2.4 + on * a / 36, x + a + 1.5, p[1] + c0 + on * a / 36, x + a, p[1] + c0 + 1.8 + on * a / 36, x + a - 1.5, p[1] + c0 + on * a / 36]); }
+      else { ctx.fillStyle = '#b8241e'; poly([x + 18, p[1] - 36 + on * 0.5, x + 22, p[1] - 35 + on * 0.6, x + 21, p[1] - 19 + on * 0.6, x + 17, p[1] - 20 + on * 0.5]); poly([x + 7.5, p[1] - 29, x + 34, p[1] - 25 + on, x + 34, p[1] - 21 + on, x + 7, p[1] - 25]); }
     } else if (b.k === 'fin' && b.id === 'feu') {
       lueur(x, p[1], 120, 0.5);
       dFeu(x, p[1], true, tps, true);
@@ -4159,6 +4377,9 @@
         case 'croixPierre': poserDecor('croixPierre', it.x, it.y, it.z, () => dCroix(true), true); break;
         case 'tombe': poserDecor('tombe', it.x, it.y, it.z, () => dTombe(), true); break;
         case 'oriflamme': poserDecor('oriflamme', it.x, it.y, it.z, () => dOriflamme(), true); break;
+        case 'banniere': poserDecor('banniere' + it.v, it.x, it.y, it.z, () => dBanniere(it.v === 1), true); break;
+        case 'pavillon': poserDecor('pavillon' + it.v, it.x, it.y, it.z, () => dPavillon(it.v === 1), true); break;
+        case 'pieu': { const s0 = it.s; poserDecor('pieu' + Math.round(s0 * 12), it.x, it.y, it.z, () => dPieu(s0), true); break; }
         case 'drakkar': poserDecor('drakkar' + it.v, it.x, it.y, it.z, () => dDrakkar(it.v === 1), true, Math.sin(tps * 1.3 + it.x) * 1.5); break;
         case 'rempart': poserDecor('rempart' + it.v, it.x, it.y, it.z, () => dRempart(it.v === 1), false); break;
         case 'eglise': poserDecor('eglise', it.x, it.y, it.z, () => dEglise(), true); break;
@@ -4181,6 +4402,8 @@
           if (pr.fleche) {
             // Une flèche : un trait fin, l'empennage clair, la pointe de fer.
             const f1 = proj(pr.x - ux * 0.55, pr.y - uy * 0.55, pr.z), f2 = proj(pr.x + ux * 0.3, pr.y + uy * 0.3, pr.z); vit(f1, 0.5);
+            // Les flèches de la volée de Talbot ne se parent pas : un halo orange, comme les haches de Rollon.
+            if (pr.lourde && !pr.ami) { const q = proj(pr.x, pr.y, pr.z); ctx.fillStyle = 'rgba(255,150,40,.3)'; disque(q[0], q[1], 9); }
             ctx.strokeStyle = pr.ami ? '#ffe9b0' : '#6a4a2c'; ctx.lineWidth = 1.3; ligne(f1[0], f1[1], f2[0], f2[1]);
             const ex = f2[0] - f1[0], ey = f2[1] - f1[1], l = Math.hypot(ex, ey) || 1, vx = ex / l, vy = ey / l;
             ctx.fillStyle = '#e6dcc0'; poly([f1[0], f1[1], f1[0] - vx * 3 - vy * 2.2, f1[1] - vy * 3 + vx * 2.2, f1[0] + vx * 2, f1[1] + vy * 2]); poly([f1[0], f1[1], f1[0] - vx * 3 + vy * 2.2, f1[1] - vy * 3 - vx * 2.2, f1[0] + vx * 2, f1[1] + vy * 2]);

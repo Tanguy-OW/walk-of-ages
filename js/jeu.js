@@ -1106,7 +1106,7 @@
                   : att === 'jet' ? { k: 'eventail', lon: 9, arc: ROLLON.ecartJet, n: e.pv < e.pvMax * 0.5 ? 5 : 3, imparable: true, fige: 0.7 }
                     : { k: 'couloir', lon: 10, larg: 2.4, fige: 0.6 };
               annoncer(e, att, PREP_ROLLON[att], forme, dx, dy, dist);
-              if (att === 'jet') texte(P, e.x, e.y, 3.2, 'IMPARABLE', '#ffb347', true);
+              if (att === 'jet') texte(P, e.x, e.y, 3.2, e.type === 'talbot' ? 'VOLÉE !' : 'IMPARABLE', '#ffb347', true);
               evt(P, att === 'epaule' ? 'rugit' : 'grogne');
               break;
             }
@@ -1137,7 +1137,9 @@
               const n = e.forme.n, a0 = Math.atan2(e.ay, e.ax);
               for (let k = 0; k < n; k++) {
                 const a = a0 + (k - (n - 1) / 2) * ROLLON.ecartJet, ux = Math.cos(a), uy = Math.sin(a);
-                P.projectiles.push({ x: e.x + ux * 1.0, y: e.y + uy * 1.0, z: 1.5, vx: ux * ROLLON.vitesseJet, vy: uy * ROLLON.vitesseJet, t: 0, vie: 1.2, degats: ROLLON.degatsJet, ami: false, src: e, hache: true, lourde: true });
+                // Talbot, lui, fait tirer ses archers : des flèches plus rapides, tout aussi impossibles à parer.
+                if (e.type === 'talbot') P.projectiles.push({ x: e.x + ux * 1.0, y: e.y + uy * 1.0, z: 1.5, vx: ux * 12, vy: uy * 12, t: 0, vie: 1.0, degats: ROLLON.degatsJet - 2, ami: false, src: e, fleche: true, lourde: true });
+                else P.projectiles.push({ x: e.x + ux * 1.0, y: e.y + uy * 1.0, z: 1.5, vx: ux * ROLLON.vitesseJet, vy: uy * ROLLON.vitesseJet, t: 0, vie: 1.2, degats: ROLLON.degatsJet, ami: false, src: e, hache: true, lourde: true });
               }
               evt(P, 'lancer');
             } else { e.etat = 'charge'; e.t = 0; e.parcouru = 0; e.aTouche = false; }
@@ -1176,7 +1178,8 @@
             const ap = appels[e.nAppels++];
             // La Seine monte d'un cran : l'eau gagne la rive et les deux bouts de l'arène.
             const k = Math.min(e.nAppels, CRUE.y1.length) - 1;
-            if (!P.crue) P.crue = { y1: P.N.largeur, x0: zd.x0, x1: zd.x1, zx0: zd.x0, zx1: zd.x1 };
+            // Sous Glacidas, ce n'est pas l'eau qui monte : c'est le pont qui brûle (même règle, autre dessin).
+            if (!P.crue) P.crue = { y1: P.N.largeur, x0: zd.x0, x1: zd.x1, zx0: zd.x0, zx1: zd.x1, feu: !!d.feu };
             P.crue.cible = { y1: CRUE.y1[k], x0: zd.x0 + CRUE.bord[k], x1: zd.x1 - CRUE.bord[k] };
             for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
             e.etat = 'rugit'; e.t = 0; P.secousse = 8;
@@ -1411,7 +1414,7 @@
     if (e.etat === 'mort') return;
     // Rester dans l'arène.
     const zd = e.zone.def, my = e.boss ? e.rayon * 0.9 : 0.35;
-    e.x = borne(e.x, zd.x0 - 0.2, zd.x1 + 0.3);
+    e.x = borne(e.x, zd.x0, zd.x1);
     if (e.y < OA.yMin(P.N, e.x, my) || e.y > OA.yMax(P.N, e.x, my)) e.sens = -e.sens;
     horsCrue(P, e, my);
     bloquer(P, e, my, true);

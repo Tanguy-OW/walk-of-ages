@@ -17,9 +17,12 @@ globalThis.OA = globalThis.OA || {};
     // Acte III, nommé par Tanguy le 17 déc. : un cavalier de la garde du comte Eudes, qui se bat à pied ; son cheval l'attend au camp.
     franc: { id: 'franc', nom: 'Michel Saint-Michel', titre: 'cavalier du comte Eudes', pv: 100, vitesse: 4.6, arme: 'epee',
       acte: 'Acte III — Haut Moyen Âge', special: 'La Charge du cavalier', parure: 'Couleurs du manteau', coffre: 'coffre' },
+    // Acte IV, nommé par Tanguy le 17 déc. : un homme d'armes en armure de plates, au siège d'Orléans (1429).
+    moyen: { id: 'moyen', nom: 'Messire Sylvain Mollépée', titre: 'homme d’armes du Bâtard d’Orléans', pv: 100, vitesse: 4.6, arme: 'batarde',
+      acte: 'Acte IV — Moyen Âge', special: 'La Ruée en armure', parure: 'Couleurs du tabard', coffre: 'coffre' },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -67,6 +70,13 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Le javelot franc à crochets : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans un coffre, sur les rives de la Seine' },
     francisque: { heros: 'franc', nom: 'Francisque', degats: 18, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 1.9, fort: true,
       texte: 'La hache des Francs, au fer recourbé : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Félicien Maudit-Rouquin' },
+    // Les armes de Sylvain, homme d'armes de 1429.
+    batarde: { heros: 'moyen', nom: 'Épée bâtarde', degats: 11, portee: 1.55, arc: 1.1, cadence: 0.9, recul: 1.15, critique: 0.12,
+      texte: 'L’épée « à une main et demie » : longue lame d’acier, assez légère pour frapper vite. Un coup sur huit est critique.' },
+    hallebarde: { heros: 'moyen', nom: 'Hallebarde', degats: 14, portee: 2.6, arc: 0.5, cadence: 1.05, recul: 1.4, fente: 2.3,
+      texte: 'Une pique, une hache et un crochet au bout d’une longue hampe : très longue portée. Le 3e coup est une fente.', origine: 'Dans un coffre, sur la rive de la Loire' },
+    masse: { heros: 'moyen', nom: 'Masse d’armes', degats: 19, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 2, fort: true,
+      texte: 'Une tête d’acier à ailettes, faite pour cabosser les armures : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Sir Talbot de la Théière' },
   };
 
 
@@ -97,6 +107,9 @@ globalThis.OA = globalThis.OA || {};
     galette: { heros: 'franc', nom: 'Galette de seigle', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Galette de seigle : du pain noir et du lard ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     broigne: { heros: 'franc', nom: 'Broigne', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Broigne : une tunique de cuir cousue d’anneaux de fer ; elle divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     eperons: { heros: 'franc', nom: 'Éperons', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Éperons : ceux d’un cavalier de la garde ; tu cours un tiers plus vite pendant 20 secondes.' },
+    pate: { heros: 'moyen', nom: 'Pâté de Pithiviers', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Pâté de Pithiviers : une croûte dorée farcie d’alouettes ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    pavois: { heros: 'moyen', nom: 'Pavois', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Pavois : le grand bouclier peint des arbalétriers ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    cotignac: { heros: 'moyen', nom: 'Cotignac', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Cotignac : la pâte de coing d’Orléans, très sucrée ; tu cours un tiers plus vite pendant 20 secondes.' },
     posca: { heros: 'rome', nom: 'Gourde de posca', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gourde de posca : le vinaigre coupé d’eau des soldats ; tu cours un tiers plus vite pendant 20 secondes.' },
   };
   // Les objets que peut trouver un héros : ceux de son époque.
@@ -340,6 +353,29 @@ globalThis.OA = globalThis.OA || {};
     // Sigfred, roi de mer des Danois : grande hache, mur de boucliers, haches de jet ; il appelle ses équipages.
     sigfred: { nom: 'Humide Jack', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.95, fragile: 1.4 },
+    // Acte IV : les Anglais devant Orléans, 1429. Tabards blancs à croix rouge, bassinets d'acier.
+    // Le coutilier : épée courte et bouclier rond ; il frappe vite et revient à la charge.
+    coutilier: { nom: 'Coutilier anglais', ia: 'chasseur', pv: 64, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.7, arc: 1.0 },
+    // L'archer au grand arc : il tire de loin, plus souvent que les archers danois ; n'importe quel coup interrompt son tir.
+    longbow: { nom: 'Archer anglais', ia: 'lanceur', pv: 30, vitesse: 2.3, degats: 12, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 0.8, recup: 0.55, pause: 1.7, tireur: true, fleche: true },
+    // Le vougier : une longue vouge ; il pique loin, en ligne droite.
+    vougier: { nom: 'Vougier', ia: 'piquier', pv: 95, vitesse: 2.0, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.8, larg: 0.9 },
+    // Le canonnier : il pointe sa couleuvrine ; un boulet de pierre tombe là où tu te tiens (un grand cercle à quitter).
+    canonnier: { nom: 'Canonnier', ia: 'braise', pv: 38, vitesse: 1.9, degats: 16, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.25, recup: 0.9, pause: 2.8, rayonCoup: 1.5, tireur: true },
+    // Le chevalier anglais : armure complète et hache d'armes à deux mains ; il ne bronche pas sous les coups simples.
+    chevalierA: { nom: 'Chevalier anglais', ia: 'briseur', pv: 140, vitesse: 1.9, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
+    // Talbot, le plus redoutable des capitaines anglais : il se bat comme Rollon (balayage, ruée, coup abattu),
+    // mais ce sont ses archers qui tirent pour lui, en volée.
+    talbot: { nom: 'Sir Talbot de la Théière', ia: 'rollon', boss: true, pv: 940, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
+      recup: 0.95, arme: 'masse' },
+    // Glasdale, capitaine des Tourelles (les Orléanais l'appelaient Glacidas) : il se bat comme Sigfred, et le pont brûle sous lui.
+    glacidas: { nom: 'Glacidas Glace-à-l’eau', ia: 'sigfred', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
+      recup: 0.95, fragile: 1.4, feu: true },
     druide: { nom: 'Ludovic et ses corbeaux désagréables', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
@@ -1222,17 +1258,162 @@ globalThis.OA = globalThis.OA || {};
     ],
   };
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE];
+  // ---------- Acte IV : le Moyen Âge, le siège d'Orléans (avril-mai 1429) ----------
+  // Choix de Tanguy (17 déc.) : Orléans et Jeanne d'Arc ; le héros s'appelle Messire Sylvain Mollépée.
+  // Les quatre terrains reprennent le dessin des niveaux de l'acte III (déjà éprouvés), retournés ou décalés autrement,
+  // et peuplés d'Anglais : chacun remplace un Danois qui se bat de la même façon.
+  const ANGLAIS = { pillard: 'coutilier', archer: 'longbow', lancier: 'vougier', portefeu: 'canonnier', berserk: 'chevalierA', rollon: 'talbot', sigfred: 'glacidas' };
+  const OBJETS_IV = { angon: 'hallebarde', galette: 'pate', broigne: 'pavois', eperons: 'cotignac' };
+  function terrainDe(src, retourne) {
+    const W = src.largeur, c = JSON.parse(JSON.stringify(src));
+    const vy = (y) => (retourne ? W - y : y);
+    const de = (d) => (!retourne ? d : d === 'haut' ? 'bas' : d === 'bas' ? 'haut' : d);
+    const qui = (q) => { q.t = ANGLAIS[q.t] || q.t; if (q.y !== undefined) q.y = vy(q.y); q.de = de(q.de); return q; };
+    for (const z of c.zones) for (const v of z.vagues) v.forEach(qui);
+    for (const ap of c.appels || []) ap.qui.forEach(qui);
+    for (const k of c.coffres) {
+      if (k.y > 0 && k.y < W) k.y = vy(k.y);
+      for (const it of k.contenu) if (it.id) it.id = OBJETS_IV[it.id] || it.id;
+    }
+    if (retourne) for (const m of c.massifs) [m.y0, m.y1] = [W - m.y1, W - m.y0];
+    c.depart.y = vy(c.depart.y);
+    return { longueur: c.longueur, largeur: W, depart: c.depart, zones: c.zones, appels: c.appels, coffres: c.coffres, massifs: c.massifs, reliefs: c.reliefs, feux: c.feux };
+  }
+
+  // Niveau 1 : la rive de la Loire, 29 avril 1429. Le convoi de vivres de la Pucelle remonte vers Orléans par Chécy.
+  const LOIRE = Object.assign(terrainDe(SEINE, true), {
+    id: 'loire',
+    heros: 'moyen',
+    titre: 'La rive de la Loire',
+    epoque: 'Moyen Âge',
+    decor: 'loire',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la porte de Bourgogne',
+    musique: { ton: 5 },
+    textes: {
+      libre: ['La route est ouverte', 'Suis la Loire : le convoi passe derrière toi.'],
+      victoire: ['Le convoi est passé', 'Le soir, Jeanne entre dans Orléans à la lueur des torches. Toute la ville est dans la rue. Sylvain, lui, regarde les bastilles anglaises qui l’encerclent.'],
+      defaite: 'La Loire te garde',
+    },
+    intro: [
+      'Octobre 1428 : les Anglais assiègent Orléans. Six mois plus tard, la ville a faim.',
+      'Fin avril 1429, une jeune fille de dix-sept ans arrive avec un convoi de vivres. On l’appelle la Pucelle.',
+      'Tu es Messire Sylvain Mollépée, homme d’armes. Ouvre la route du convoi le long de la Loire.',
+    ],
+    conseils: [
+      { x: 0, id: 'bouger', texte: 'Flèches ou ZQSD : va vers la droite pour rejoindre Orléans.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour rejoindre Orléans.' },
+      { x: 19, id: 'coffre', texte: 'Un coffre tombé d’une charrette du convoi, dans un recoin. Frappe-le pour l’ouvrir.' },
+      { x: 22.5, id: 'longbow', texte: 'L’archer anglais tire vite et loin. Sors de la ligne rouge, ou mets un obstacle entre lui et toi.' },
+      { x: 41.5, id: 'canonnier', texte: 'Le canonnier pointe sa couleuvrine : un boulet de pierre tombe dans le cercle rouge. Il est large, quitte-le tôt.' },
+      { x: 60.5, id: 'chevalierA', texte: 'Le chevalier anglais ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il relève sa hache.' },
+    ],
+  });
+
+  // Niveau 2 : la bastille Saint-Loup, 4 mai 1429. Un fort anglais de terre et de pieux, à l'est de la ville. Au bout, Talbot.
+  const BASTILLE = Object.assign(terrainDe(ABBAYE, false), {
+    id: 'bastille',
+    heros: 'moyen',
+    titre: 'La bastille Saint-Loup',
+    epoque: 'Moyen Âge',
+    decor: 'bastille',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'Sir Talbot de la Théière',
+    musique: { ton: 2 },
+    textes: {
+      boss: 'Le plus redoutable capitaine anglais. On dit qu’il ne livre jamais bataille avant d’avoir bu son infusion.',
+      bossTombe: ['Sir Talbot recule', 'Il renverse sa théière et sonne la retraite. Sa bannière reste plantée dans la boue.'],
+      victoire: ['Saint-Loup est prise', 'La première bastille anglaise est tombée. Dans Orléans, les cloches sonnent toute la nuit.'],
+      defaite: 'La bastille te garde',
+    },
+    intro: [
+      '4 mai 1429. Les Anglais ont bâti autour d’Orléans des bastilles : des forts de terre, de fossés et de pieux.',
+      'Ce matin, les Orléanais attaquent celle de Saint-Loup, à l’est de la ville. Jeanne accourt, son étendard à la main.',
+      'Franchis les palissades. Trouve le capitaine anglais. Prends sa bannière.',
+    ],
+    appels: [
+      { texte: 'Sir Talbot souffle sur son infusion : ses coutiliers sortent des tentes.', qui: [{ t: 'coutilier', de: 'haut', dx: -4 }, { t: 'coutilier', de: 'bas', dx: 4 }] },
+      { texte: 'Sir Talbot repose sa tasse : un chevalier enjambe la palissade.', qui: [{ t: 'chevalierA', de: 'haut', dx: 0 }, { t: 'longbow', de: 'arriere', y: 11 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'bastille', texte: 'Les palissades coupent le camp : passe au-dessus ou au-dessous. Elles arrêtent aussi les flèches.' },
+      { x: 23.5, id: 'vougier', texte: 'Le vougier pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa vouge. Une parade au bon moment le renverse.' },
+      { x: 91, id: 'talbot', texte: 'Sir Talbot fonce épaule en avant : écarte-toi, il s’assomme contre les palissades. Quand il lève sa masse à deux mains, sors du cercle rouge. Quand ses archers tirent en volée (en orange), la parade ne sert à rien : sors des lignes.' },
+    ],
+  });
+
+  // Niveau 3 : le couvent des Augustins, 6 mai 1429. On passe la Loire par l'île aux Toiles ; les bras du fleuve et les bancs
+  // de sable coupent la rive sud. Au bout, les Anglais tiennent le couvent fortifié.
+  const AUGUSTINS = Object.assign(terrainDe(PETITPONT, true), {
+    id: 'augustins',
+    heros: 'moyen',
+    titre: 'Le couvent des Augustins',
+    epoque: 'Moyen Âge',
+    decor: 'augustins',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'l’assaut des Augustins',
+    musique: { ton: 3 },
+    textes: {
+      libre: ['Les Augustins sont pris', 'Le couvent brûle derrière toi. Devant, au bout du pont, le fort des Tourelles.'],
+      victoire: ['La rive sud est à vous', 'Les Anglais ne tiennent plus que les Tourelles, le fort qui garde le pont d’Orléans. Jeanne veut l’attaquer dès l’aube.'],
+      defaite: 'Les sables te gardent',
+    },
+    intro: [
+      '6 mai 1429. À l’aube, on passe la Loire en barques jusqu’à l’île aux Toiles, puis sur un pont de bateaux.',
+      'Sur la rive sud, les bras du fleuve et les bancs de sable coupent le chemin. Les Anglais tiennent le couvent des Augustins.',
+      'Avance de gué en gué. Prends le couvent.',
+    ],
+    conseils: [
+      { x: 0, id: 'sables', texte: 'Les bras de la Loire coupent la rive. On ne marche pas dans le courant : passe par les bancs de sable. Les flèches, elles, passent par-dessus.' },
+      { x: 84.5, id: 'couvent', texte: 'Le couvent est juste devant. Les Anglais vont le défendre : trois vagues. Bois tes potions avant d’avancer.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte IV : le fort des Tourelles, 7 mai 1429, au bout du pont d'Orléans. Les Orléanais lancent
+  // une barque en feu sous le pont-levis : le tablier brûle. Au bout, Glasdale, que les Orléanais appelaient Glacidas.
+  const TOURELLES = Object.assign(terrainDe(CITE, false), {
+    id: 'tourelles',
+    heros: 'moyen',
+    titre: 'Le fort des Tourelles',
+    epoque: 'Moyen Âge',
+    decor: 'tourelles',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'Glacidas Glace-à-l’eau',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Glacidas a promis de brûler la Pucelle s’il l’attrapait. Pour l’instant, c’est son pont qui brûle.',
+      bossTombe: ['Glacidas tombe à l’eau', 'Le pont-levis cède sous son armure. Il disparaît dans la Loire, et l’étendard de Jeanne passe sur le pont.'],
+      victoire: ['Orléans est délivrée', 'Le 8 mai 1429, les Anglais lèvent le siège. Sylvain rapporte l’étendard de Jeanne dans la ville en fête. Le quatrième âge s’achève.'],
+      defaite: 'Les Tourelles te gardent',
+    },
+    intro: [
+      '7 mai 1429. Il ne reste aux Anglais que les Tourelles, le fort qui ferme le pont d’Orléans.',
+      'L’assaut dure depuis l’aube. Jeanne est blessée d’une flèche à l’épaule ; elle revient au combat le soir.',
+      'Longe le fleuve jusqu’au pont. Glacidas t’attend devant le fort.',
+    ],
+    appels: [
+      { texte: 'Une barque en feu heurte le pont : les planches s’embrasent !', qui: [{ t: 'coutilier', de: 'bas', dx: -5 }, { t: 'coutilier', de: 'bas', dx: 5 }] },
+      { texte: 'Glacidas crie un ordre : ses archers garnissent le fort. Le feu gagne.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
+      { texte: 'Glacidas jure par saint Georges : ses chevaliers chargent. Il ne reste qu’un bout de pont.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'tourelles', texte: 'Les fossés du fort sont pleins d’eau : passe sur les levées de terre.' },
+      { x: 94, id: 'glacidas', texte: 'Quand Glacidas lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent. À chaque appel, le feu gagne le pont et l’arène rétrécit.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   const VIRAGES = {
     vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
     trebie: [4, 40, 0, 86], trasimene: [4, 44, 0, 93], seine: [4, 40, 0], abbaye: [5, 44, 0, 90], petitpont: [4, 42, 0, 86], cite: [4, 46, 0, 93],
+    loire: [4, 42, 0.5], bastille: [4, 40, 0.5, 90], augustins: [4, 46, 0.5, 86], tourelles: [4, 40, 0.5, 93],
   };
   // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
   // qui avance dans l'eau. Un coffre attend au fond de chacun.
   const RECOINS = {
     vallee: [67, 44], grotte: [19, 39], fleuve: [70, 46], steppe: [68, 43], boiens: [26, 46], nemeton: [26, 49],
     trebie: [26.5, 85], trasimene: [28, 70], seine: [25, 44], abbaye: [28, 47], petitpont: [26.5, 86], cite: [28, 71],
+    loire: [31, 54], bastille: [28, 47], augustins: [34, 86], tourelles: [28, 71],
   };
   for (const N of OA.NIVEAUX) {
     const rc = RECOINS[N.id];
