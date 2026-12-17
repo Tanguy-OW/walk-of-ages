@@ -112,6 +112,58 @@ globalThis.OA = globalThis.OA || {};
   OA.bordHaut = (N, x) => { const r = N.reliefs; if (r) for (const s of r) if (x >= s.x0 && x < s.x1) return s.h; return 0; };
   // Le plus petit y permis à quelque chose de rayon m posé en x.
   OA.yMin = (N, x, m) => Math.max(OA.bordHaut(N, x - m), OA.bordHaut(N, x), OA.bordHaut(N, x + m)) + m; // le gigot laissé par un Briseur d'os
+  // Le bord bas du chemin, côté eau. Il vaut la largeur d'ordinaire. Il est plus petit là où l'eau entre dans une baie
+  // et fait serpenter le chemin, plus grand là où une langue de terre avance dans l'eau (un recoin, souvent un coffre au bout).
+  // Chaque rive : { x0, x1, h }, h ajouté à la largeur, au moins 3 cases de large.
+  OA.bordBas = (N, x) => { const d = OA.decalage(N, x), r = N.rives; if (r) for (const s of r) if (x >= s.x0 && x < s.x1) return N.largeur + d + s.h; return N.largeur + d; };
+  // Le chemin serpente : par tronçons, il est décalé vers le bas de d cases ({ x0, x1, d }, au moins 3 cases de large).
+  // Les niveaux sont écrits comme si le chemin allait tout droit ; OA.redresser les pose sur le chemin qui tourne.
+  OA.decalage = (N, x) => { const v = N.virages; if (v) for (const s of v) if (x >= s.x0 && x < s.x1) return s.d; return 0; };
+  // Un chemin qui ondule : par tronçons de 3 cases, un décalage qui suit une vague d'amplitude A et de période P,
+  // nul au départ et à partir de x1 (l'arène du boss, le bout du chemin), avec une montée douce.
+  OA.serpent = (L, A, P, ph = 0, x0 = 6, x1 = L - 8) => {
+    const v = [];
+    for (let x = 0; x < L + 24; x += 3) {
+      const m = x + 1.5, k = Math.max(0, Math.min(1, (m - x0) / 9, (x1 - m) / 9));
+      const d = Math.round(k * A * (0.5 - 0.5 * Math.cos(2 * Math.PI * ((m - x0) / P + ph))));
+      const last = v[v.length - 1];
+      if (last && last.x1 === x && last.d === d) last.x1 = x + 3;
+      else if (d) v.push({ x0: x, x1: x + 3, d });
+    }
+    return v;
+  };
+  OA.redresser = (N) => {
+    if (N.redresse || !N.virages) return;
+    N.redresse = true;
+    const d = (x) => OA.decalage(N, x), orig = N.reliefs || [];
+    const hOrig = (x) => { for (const s of orig) if (x >= s.x0 && x < s.x1) return s.h; return 0; };
+    // Le bord haut, tronçon par tronçon : le décalage du chemin, plus les recoins et avancées d'origine.
+    const cuts = [...new Set([0, N.longueur + 20, ...N.virages.flatMap((s) => [s.x0, s.x1]), ...orig.flatMap((s) => [s.x0, s.x1])])].sort((u, v) => u - v);
+    const rel = [];
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const x0 = cuts[i], x1 = cuts[i + 1], m = (x0 + x1) / 2, h = d(m) + hOrig(m);
+      const last = rel[rel.length - 1];
+      if (last && last.x1 === x0 && last.h === h) last.x1 = x1;
+      else if (h !== 0) rel.push({ x0, x1, h });
+    }
+    N.reliefsOrig = orig.map((s) => ({ x0: s.x0, x1: s.x1, h: s.h, d: d((s.x0 + s.x1) / 2) }));
+    N.reliefs = rel;
+    const dy = (x) => d(x);
+    for (const m of N.massifs || []) { const k = dy((m.x0 + m.x1) / 2); m.y0 += k; m.y1 += k; }
+    for (const c of N.coffres || []) c.y += dy(c.x);
+    for (const f of N.feux || []) f.y += dy(f.x);
+    N.depart.y += dy(N.depart.x);
+    for (const z of N.zones) for (const v of z.vagues) for (const q of v) {
+      if (q.y === undefined) continue;
+      q.y += q.de === 'avant' ? dy(z.x1 - 2) : q.de === 'arriere' ? dy(z.x0 + 2) : 0;
+    }
+    const zb = N.zones.find((z) => z.boss);
+    for (const ap of N.appels || []) for (const q of ap.qui) if (q.y !== undefined && zb) q.y += q.de === 'avant' ? dy(zb.x1 - 2) : dy(zb.x0 + 2);
+  };
+  // Le plus grand y permis à quelque chose de rayon m posé en x.
+  OA.yMax = (N, x, m) => Math.min(OA.bordBas(N, x - m), OA.bordBas(N, x), OA.bordBas(N, x + m)) - m;
+  // Le milieu du chemin en x, sans compter les recoins.
+  OA.milieu = (N, x) => { const d = OA.decalage(N, x); return (Math.max(d, OA.bordHaut(N, x)) + Math.min(N.largeur + d, OA.bordBas(N, x))) / 2; };
   OA.POTIONS_MAX = 4;
 
   // Les massifs : des blocs de roche posés au milieu du chemin ({ x0, x1, y0, y1 }, en cases entières). On passe au-dessus ou au-dessous :
@@ -147,7 +199,7 @@ globalThis.OA = globalThis.OA || {};
       const C = [[x0 - e, y0 - e], [x1 + e, y0 - e], [x1 + e, y1 + e], [x0 - e, y1 + e]];
       let choix = null, mieux = 1e9;
       // Ce qu'il reste à parcourir depuis chaque coin : en ligne droite si le but est en vue, sinon par un coin voisin.
-      const dehors = (c) => c[1] < OA.yMin(N, c[0], 0.3) || c[1] > N.largeur - 0.3;
+      const dehors = (c) => c[1] < OA.yMin(N, c[0], 0.3) || c[1] > OA.yMax(N, c[0], 0.3);
       const reste = C.map((c, i) => {
         if (dehors(c)) return 1e9;
         if (libre(c[0], c[1], bx, by)) return d(c[0], c[1], bx, by);
@@ -1142,4 +1194,27 @@ globalThis.OA = globalThis.OA || {};
   };
 
   OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE];
+  // Les virages de chaque niveau : le chemin ne va plus tout droit.
+  const VIRAGES = {
+    vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
+    trebie: [4, 40, 0, 86], trasimene: [4, 44, 0, 93], seine: [4, 40, 0], abbaye: [5, 44, 0, 90], petitpont: [4, 42, 0, 86], cite: [4, 46, 0, 93],
+  };
+  // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
+  // qui avance dans l'eau. Un coffre attend au fond de chacun.
+  const RECOINS = {
+    vallee: [67, 44], grotte: [19, 39], fleuve: [70, 46], steppe: [68, 43], boiens: [26, 46], nemeton: [26, 49],
+    trebie: [26.5, 85], trasimene: [28, 70], seine: [25, 44], abbaye: [28, 47], petitpont: [26.5, 86], cite: [28, 71],
+  };
+  for (const N of OA.NIVEAUX) {
+    const rc = RECOINS[N.id];
+    if (rc && !N.virages) {
+      N.reliefs = (N.reliefs || []).concat([{ x0: rc[0], x1: rc[0] + 4, h: -4 }]);
+      N.rives = [{ x0: rc[1], x1: rc[1] + 5, h: 4 }];
+      N.coffres.push({ x: rc[0] + 2, y: -3, contenu: [{ k: 'or', n: 20 }, { k: 'soin' }] });
+      N.coffres.push({ x: rc[1] + 2.5, y: N.largeur + 2.6, contenu: [{ k: 'or', n: 30 }] });
+    }
+    const v = VIRAGES[N.id];
+    if (v && !N.virages) N.virages = OA.serpent(N.longueur, v[0], v[1], v[2], 6, v[3] === undefined ? N.longueur - 8 : v[3]);
+    OA.redresser(N);
+  }
 })(globalThis.OA);

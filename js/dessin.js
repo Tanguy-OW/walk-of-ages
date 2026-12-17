@@ -508,6 +508,8 @@
       for (const z of N.zones.slice(1)) props.push({ k: 'oriflamme', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1 }, { k: 'oriflamme', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1 });
     };
     (DECORS[N.decor] || DECORS.vallee)();
+    // Les décors sont écrits pour un chemin tout droit : on les pose sur le chemin qui serpente.
+    if (N.virages) for (const p of props) p.y += OA.decalage(N, p.x);
     // La paroi au bout du chemin : percée d'une grotte, ou ouverte par un défilé.
     const prof = defile ? 14 : 9;
     for (let ix = L; ix < L + prof; ix++) for (let iy = -12; iy < W + 10; iy++) {
@@ -521,32 +523,45 @@
     REG = []; FLANCS = [];
     let xc = -1e6;
     for (const r of rel) {
-      REG.push({ x0: xc, x1: r.x0, h: 0 }, { x0: r.x0, x1: r.x1, h: r.h });
+      if (r.x0 > xc) REG.push({ x0: xc, x1: r.x0, h: 0 });
+      REG.push({ x0: r.x0, x1: r.x1, h: r.h });
       xc = r.x1;
-      // Un flanc est visible là où le bord monte en allant vers la droite ; là où il descend, la roche cache ce qui est derrière.
-      if (r.h > 0) { FLANCS.push({ c: r.x0, bas: 0, haut: r.h }); props.push({ k: 'masque', c: r.x1, hg: r.h, hd: 0, x: r.x1, y: r.h, z: 0, b: r.h - r.x1 - 0.25 }); }
-      else { FLANCS.push({ c: r.x1, bas: r.h, haut: 0 }); props.push({ k: 'masque', c: r.x0, hg: 0, hd: r.h, x: r.x0, y: 0, z: 0, b: -r.x0 - 0.25 }); }
     }
     REG.push({ x0: xc, x1: 1e6, h: 0 });
+    // À chaque marche du bord haut : un flanc est visible là où le bord monte en allant vers la droite ;
+    // là où il descend, la roche cache ce qui est derrière.
+    for (let i = 0; i + 1 < REG.length; i++) {
+      const c = REG[i].x1, hl = REG[i].h, hr = REG[i + 1].h;
+      if (hr > hl) FLANCS.push({ c, bas: hl, haut: hr });
+      else if (hr < hl) props.push({ k: 'masque', c, hg: hl, hd: hr, x: c, y: hl, z: 0, b: hl - c - 0.25 });
+    }
+    // Les recoins et avancées d'origine, posés sur le chemin qui serpente.
+    const orig = N.reliefsOrig || rel.map((r) => ({ x0: r.x0, x1: r.x1, h: r.h, d: 0 }));
     const dansRelief = (x, y, r, marge) => x > r.x0 - marge && x < r.x1 + marge;
     for (let i = props.length - 1; i >= 0; i--) {
       const p = props[i];
       if (p.k === 'masque' || p.k === 'colonne') continue;
-      const r = rel.find((r) => dansRelief(p.x, p.y, r, 0));
+      const r = orig.find((r) => dansRelief(p.x, p.y, r, 0));
       // Ce qui est accroché au bord du chemin (torches, fresques, totems) suit la roche.
-      if (r && Math.abs(p.y) <= 0.6) { p.y += r.h; continue; }
+      if (r && Math.abs(p.y - r.d) <= 0.6) { p.y += r.h; continue; }
       // Rien ne pousse au milieu d'un recoin.
-      const rc = rel.find((r) => r.h < 0 && dansRelief(p.x, p.y, r, 0.35));
-      if (rc && p.y < 0 && p.y > rc.h - 0.6) props.splice(i, 1);
+      const rc = orig.find((r) => r.h < 0 && dansRelief(p.x, p.y, r, 0.35));
+      if (rc && p.y < rc.d && p.y > rc.d + rc.h - 0.6) props.splice(i, 1);
+    }
+    // Devant une anse, les grands arbres et les bâtisses cacheraient le héros qui y entre : on dégage la vue.
+    const HAUTS = new Set(['arbre', 'chene', 'pin', 'olivier', 'chaumiere', 'hutte', 'eglise', 'rempart', 'totem', 'menhir', 'stalag']);
+    for (const r of orig) if (r.h < 0) for (let i = props.length - 1; i >= 0; i--) {
+      const p = props[i];
+      if (HAUTS.has(p.k) && p.x > r.x0 - 3.5 && p.x < r.x1 + 0.3 && p.y > r.d + r.h - 1.2 && p.y < r.d + 1) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
     const pousse = { seine: 'arbre', abbaye: 'tombe', petitpont: 'arbre', cite: 'touffe', vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
-    for (const r of rel) {
-      if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.h + 0.45, z: 0, s: 0.55 }); continue; }
-      for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = 0; iy < r.h - 0.3; iy++) {
+    for (const r of orig) {
+      if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.d + r.h + 0.45, z: 0, s: 0.55 }); continue; }
+      for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = r.d; iy < r.d + r.h - 0.3; iy++) {
         const q = h2(ix + 5, iy + 50), x = ix + 0.5 + (h2(ix, iy + 7) - 0.5) * 0.4, y = iy + 0.5;
         if (x > r.x1 - 0.3) continue;
-        if (q < (iy + 1 > r.h - 0.8 ? 0.25 : 0.5)) props.push({ k: pousse, x, y, z: 1, s: 0.75 + h2(ix + 9, iy) * 0.6 });
+        if (q < (iy + 1 > r.d + r.h - 0.8 ? 0.25 : 0.5)) props.push({ k: pousse, x, y, z: 1, s: 0.75 + h2(ix + 9, iy) * 0.6 });
         else if (q > 0.85) props.push({ k: 'roc', x, y, z: 1, s: 0.6 + h2(ix, iy + 5) * 0.6 });
       }
     }
@@ -570,9 +585,20 @@
       props.push({ k: coiffe, x: cx + 0.1, y: cy - 0.1, z: 0.9, s: coiffe === 'pin' ? 0.7 : 1.2, v: 1, b: cy - cx + 0.6 });
       if (s.x1 - s.x0 > 2) props.push({ k: coiffe === 'pin' || coiffe === 'chene' ? 'roc' : coiffe, x: s.x0 + 0.8, y: s.y1 - 0.7, z: 0.8, s: 0.9, b: s.y1 - 0.7 - s.x0 - 0.8 + 0.5 });
     }
+    // Les baies et les langues de terre : ce qui poussait sur la rive et se retrouve dans l'eau disparaît, et inversement.
+    if (N.rives) for (let i = props.length - 1; i >= 0; i--) {
+      const p = props[i];
+      if (p.k === 'colonne' || p.k === 'masque') continue;
+      const yb = OA.bordBas(N, p.x);
+      if ((p.y <= W + 0.3 && p.y > yb - 0.3) || (p.y > W + 0.3 && p.y < yb + 1.4)) props.splice(i, 1);
+    }
     for (const p of props) if (p.b === undefined) p.b = p.y - p.x;
     // Les éclats de lumière sur l'eau : sur le lac en contrebas et sur les bras d'eau du chemin.
-    for (let i = 0; i < L * 3; i++) reflets.push({ x: -10 + h2(i, 401) * (L + 10), y: W + 1.6 + h2(i, 402) * 8, z: -0.6, ph: h2(i, 403) * 6.28, v: 0.8 + h2(i, 404) * 1.6, l: 1 + Math.floor(h2(i, 405) * 3) });
+    for (let i = 0; i < L * 3; i++) {
+      const x = -10 + h2(i, 401) * (L + 10), yb = Math.min(W, OA.bordBas(N, x));
+      const y = yb + 1.6 + h2(i, 402) * (8 + W - yb);
+      if (y > OA.bordBas(N, x) + 1.5) reflets.push({ x, y, z: -0.6, ph: h2(i, 403) * 6.28, v: 0.8 + h2(i, 404) * 1.6, l: 1 + Math.floor(h2(i, 405) * 3) });
+    }
     for (const s of N.massifs || []) if (s.eau) {
       const nb = Math.round((s.x1 - s.x0) * (s.y1 - s.y0) * 1.5);
       for (let i = 0; i < nb; i++) reflets.push({ x: s.x0 + 0.2 + h2(i + s.x0, s.y0 + 7) * (s.x1 - s.x0 - 0.4), y: s.y0 + 0.2 + h2(s.y1, i + 9) * (s.y1 - s.y0 - 0.4), z: 0, ph: h2(i, s.x1) * 6.28, v: 0.8 + h2(s.x0, i) * 1.6, l: 1 + Math.floor(h2(i, 77) * 2) });
@@ -738,9 +764,9 @@
       if (zb >= 0) { paroi(ub, zb, px, py, by, o); if (flanc) { o[0] *= 0.74; o[1] *= 0.74; o[2] *= 0.8; } return; }
       if (y < OA.bordHaut(N, x)) return paroi(px / TW, (-(px / TW) * TH - py) / TZ, px, py, by, o);
     }
-    if (y < W + 1) return chemin(x, y, px, py, by, o);
-    const bm = b - 0.6 * TZ / TH, ym = (a + bm) / 2, xm = (a - bm) / 2;
-    if (ym < W + 1) { const u = px / TW - W - 1; return berge(u, -((W + 1 - u) * TH - py) / TZ / 0.6, px, py, by, o); }
+    if (y < OA.bordBas(N, x) + 1) return chemin(x, y, px, py, by, o);
+    const bm = b - 0.6 * TZ / TH, ym = (a + bm) / 2, xm = (a - bm) / 2, Y = OA.bordBas(N, xm) + 1;
+    if (ym < Y) { const u = px / TW - Y; return berge(u, -((Y - u) * TH - py) / TZ / 0.6, px, py, by, o); }
     return eau(xm, ym, px, py, by, o);
   }
   function herbe(x, y, px, py, by, o, rampe, dens, haut) {
@@ -793,8 +819,8 @@
     return null;
   }
   function chemin(x, y, px, py, by, o) {
-    const R = T.R, W = N.largeur;
-    const be = y < W ? brasDEau(x, y, 0.5) : null;
+    const R = T.R, W = N.largeur, yb = OA.bordBas(N, x);
+    const be = y < yb ? brasDEau(x, y, 0.5) : null;
     if (be) {
       // La forme de la mare : un rectangle aux coins arrondis, au bord irrégulier. d : la distance au bord, négative dans l'eau.
       const r = Math.min(0.6, (be.x1 - be.x0) / 2 - 0.05, (be.y1 - be.y0) / 2 - 0.05);
@@ -818,13 +844,13 @@
         poser(o, R.eau, v, by); return;
       }
     }
-    if (y >= W) { // le rebord, côté eau
-      poser(o, R.berge, 0.55 + (fbm(x * 2, y * 2) - 0.5) * 0.5 + (y > W + 0.8 ? -0.25 : 0), by); return;
+    if (y >= yb) { // le rebord, côté eau
+      poser(o, R.berge, 0.55 + (fbm(x * 2, y * 2) - 0.5) * 0.5 + (y > yb + 0.8 ? -0.25 : 0), by); return;
     }
-    // Le chemin de terre serpente : il s'écarte des avancées de roche.
-    let av = 0;
-    for (let k = -2; k <= 2; k++) av += Math.max(0, OA.bordHaut(N, x + k * 0.8));
-    const centre = (av / 5 + W) / 2 + Math.sin(x * 0.21) * 1.2;
+    // Le chemin de terre serpente : il s'écarte des avancées de roche et des baies.
+    let av = 0, ab = 0;
+    for (let k = -3; k <= 3; k++) { av += Math.max(0, OA.bordHaut(N, x + k * 0.9)); ab += Math.min(W, OA.bordBas(N, x + k * 0.9)); }
+    const centre = (av / 7 + ab / 7) / 2 + Math.sin(x * 0.21) * 1.2;
     const dc = Math.abs(y + 0.5 - centre) + (fbm(x * 1.4, y * 1.4) - 0.5) * 1.1;
     if (dc < 1.35) {
       let v = 0.46 + (fbm(x * 1.1, y * 1.1) - 0.5) * 0.45 + (vn(x * 0.8, y * 6) - 0.5) * 0.3;
@@ -873,7 +899,7 @@
     poser(o, T.R.berge, w, by);
   }
   function eau(x, y, px, py, by, o) {
-    const R = T.R, W = N.largeur;
+    const R = T.R, W = OA.bordBas(N, x);
     if (T.eau === 'glace') return glace(x, y, by, o, R.glace);
     let v = 0.32 + (fbm(x * 0.35, y * 0.35) - 0.5) * 0.3;
     v -= 0.3 * Math.max(0, 1 - (y - W - 1) / 0.9); // l'ombre de la berge sur l'eau
@@ -929,7 +955,7 @@
         const r = hs(gx, gy);
         if (r < 0.7) continue;
         const a = gx / TW, b = (gy - 0.6 * TZ) / TH;
-        if ((a + b) / 2 < W + 1.4) continue;
+        if ((a + b) / 2 < OA.bordBas(N, (a - b) / 2) + 1.4) continue;
         const f = Math.sin(tps * 2.2 + r * 40);
         if (f < 0.55) continue;
         ctx.fillRect(gx + Math.round(r * 12), gy, f > 0.85 ? 4 : 2, 1);
@@ -941,7 +967,7 @@
     ctx.fillStyle = '#e4ddcc';
     for (let ix = xMin; ix <= xMax; ix++) for (let iy = 0; iy < W; iy++) {
       const r = h2(ix + 31, iy + 17);
-      if (r > 0.09 || r < 0.065 || iy < OA.bordHaut(N, ix + 0.5) + 0.3) continue;
+      if (r > 0.09 || r < 0.065 || iy < OA.bordHaut(N, ix + 0.5) + 0.3 || iy > OA.bordBas(N, ix + 0.5) - 1) continue;
       const p = proj(ix + 0.3 + r * 4, iy + 0.5, 0), x = Math.round(p[0]), y = Math.round(p[1]);
       ctx.fillRect(x - 4, y, 8, 1); ctx.fillRect(x - 5, y - 1, 2, 3); ctx.fillRect(x + 3, y - 1, 2, 3);
       ctx.fillStyle = '#7d7466'; ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillStyle = '#e4ddcc';
@@ -3982,7 +4008,7 @@
     const j = P.joueur, W = N.largeur;
     const k = Math.abs(j.x + 1.6 - cam.x) > 9 ? 1 : 1 - Math.exp(-dt * 5); // après une reprise, la caméra saute au lieu de glisser
     cam.x += (j.x + 1.6 - cam.x) * k;
-    cam.y += (W / 2 + (j.y - W / 2) * 0.55 - cam.y) * k;
+    cam.y += (W / 2 + (j.y - W / 2) * 0.7 - cam.y) * k;
     const cs = proj(cam.x, cam.y, 0);
     const sx = (Math.random() - 0.5) * P.secousse, sy = (Math.random() - 0.5) * P.secousse;
     // Tout se dessine dans la petite image ; les déplacements tombent sur des pixels entiers, pour que rien ne tremble.
@@ -4007,7 +4033,7 @@
       ctx.strokeStyle = 'rgba(190,50,36,' + a.toFixed(2) + ')'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 7]);
       for (const bx of [zd.x0 - 0.45, zd.x1 + 0.45]) {
         if (bx > N.longueur - 0.5) continue;
-        const p1 = proj(bx, 0, 0), p2 = proj(bx, W, 0);
+        const p1 = proj(bx, OA.decalage(N, bx), 0), p2 = proj(bx, OA.decalage(N, bx) + W, 0);
         ligne(p1[0], p1[1], p2[0], p2[1]);
       }
       ctx.setLineDash([]);

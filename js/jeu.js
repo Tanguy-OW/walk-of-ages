@@ -168,7 +168,7 @@
       if (!b.fixe && (b.z > 0 || b.vz > 0)) {
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= 20 * dt;
         if (b.z <= 0) { b.z = 0; b.vz = 0; }
-        b.x = borne(b.x, 0.5, N.longueur - 1); b.y = borne(b.y, OA.yMin(N, b.x, 0.5), N.largeur - 0.5);
+        b.x = borne(b.x, 0.5, N.longueur - 1); b.y = borne(b.y, OA.yMin(N, b.x, 0.5), OA.yMax(N, b.x, 0.5));
         horsMassif(N, b, 0.3);
       }
       if (b.age < 0.45 || j.etat === 'mort') continue;
@@ -236,14 +236,14 @@
     // Le combat du bout du chemin est gagné : la vie revient en entier.
     const j = P.joueur;
     if (j.etat !== 'mort' && j.pv < j.pvMax) { texte(P, j.x, j.y, 2.1, 'Vie pleine', '#9be38c', true); j.pv = j.pvMax; evt(P, 'potion'); }
-    P.butin.push({ k: 'fin', id: P.N.fin.objet, x: P.N.longueur - 1.6, y: P.N.largeur / 2, z: 0, vx: 0, vy: 0, vz: 0, age: 0, fixe: true });
+    P.butin.push({ k: 'fin', id: P.N.fin.objet, x: P.N.longueur - 1.6, y: OA.milieu(P.N, P.N.longueur - 1.6), z: 0, vx: 0, vy: 0, vz: 0, age: 0, fixe: true });
   }
 
   function tuer(P, e, nx, ny) {
     e.etat = 'mort'; e.t = 0; e.jeton = false; e.pv = 0; e.z = 0;
     e.kx = (nx || 0) * 6; e.ky = (ny || 0) * 6;
     const lieu = { x: borne(e.x, 0.6, P.N.longueur - 1.2), y: 0 };
-    lieu.y = borne(e.y, OA.yMin(P.N, lieu.x, 0.6), P.N.largeur - 0.6);
+    lieu.y = borne(e.y, OA.yMin(P.N, lieu.x, 0.6), OA.yMax(P.N, lieu.x, 0.6));
     horsMassif(P.N, lieu, 0.4);
     const bx = lieu.x, by = lieu.y;
     gainXp(P, e.d.xp);
@@ -252,7 +252,7 @@
     if (e.d.demonte && !P.bossMort) {
       // Le loup s'effondre ; son cavalier roule à terre, se relève et reprend le combat à pied.
       const c = apparaitre(P, e.d.demonte, { de: 'avant', y: e.y }, e.zone);
-      c.x = c.ex = borne(e.x + (ny || 0) * 0.8, 0.6, P.N.longueur - 0.6); c.y = c.ey = borne(e.y - (nx || 0) * 0.8, 0.6, P.N.largeur - 0.6);
+      c.x = c.ex = borne(e.x + (ny || 0) * 0.8, 0.6, P.N.longueur - 0.6); c.y = c.ey = borne(e.y - (nx || 0) * 0.8, OA.yMin(P.N, c.x, 0.6), OA.yMax(P.N, c.x, 0.6));
       c.etat = 'touche'; c.t = 0.6; c.cd = 1.2; c.kx = (nx || 0) * 3; c.ky = (ny || 0) * 3; c.d0 = 1;
       horsMassif(P.N, c, c.rayon);
       texte(P, c.x, c.y, 2.4, 'Désarçonné !', '#ffffff', true);
@@ -481,7 +481,7 @@
 
     for (const f of P.feux) if (!f.allume && j.x >= f.x - 0.6) {
       f.allume = true;
-      P.reprise = { x: f.x, y: N.largeur / 2 };
+      P.reprise = { x: f.x, y: OA.milieu(N, f.x) };
       evt(P, 'feu');
     }
     if (P.premiere) for (const c of N.conseils) if (!P.vus[c.id] && j.x >= c.x) {
@@ -523,13 +523,20 @@
   // Garde quelque chose (rayon m) hors de la roche : contre une paroi de face, il glisse le long ;
   // contre le flanc d'une avancée, il est arrêté, et glisse vers le chemin s'il en touche le coin (toujours, pour les ennemis).
   function bloquer(P, o, m, toujours) {
-    const N = P.N, W = N.largeur;
-    if (o.y > W - m) o.y = W - m;
-    const ym = OA.yMin(N, o.x, m);
+    const N = P.N;
+    const ym = OA.yMin(N, o.x, m), yM = OA.yMax(N, o.x, m);
+    // Côté eau, la même chose que côté roche : on glisse le long de la rive, le flanc d'une baie nous arrête.
+    if (o.y > yM) {
+      const px = o._px === undefined ? o.x : o._px, py = o._py === undefined ? yM : o._py;
+      if (py <= yM) o.y = py;
+      else if (o.y <= OA.yMax(N, px, m)) { if (toujours || o.y - yM < 0.6) o.y = Math.max(ym, o.y - 0.05); o.x = px; }
+      else if (py <= OA.yMax(N, px, m)) { o.x = px; o.y = py; }
+      else o.y = yM;
+    }
     if (o.y < ym) {
       const px = o._px === undefined ? o.x : o._px, py = o._py === undefined ? ym : o._py;
       if (py >= ym) o.y = py;
-      else if (o.y >= OA.yMin(N, px, m)) { if (toujours || ym - o.y < 0.6) o.y = Math.min(W - m, o.y + 0.05); o.x = px; }
+      else if (o.y >= OA.yMin(N, px, m)) { if (toujours || ym - o.y < 0.6) o.y = Math.min(OA.yMax(N, o.x, m), o.y + 0.05); o.x = px; }
       else if (py >= OA.yMin(N, px, m)) { o.x = px; o.y = py; }
       else o.y = ym;
     }
@@ -562,8 +569,8 @@
     if (sp.de === 'avant') { e.x = zd.x1 + 3 + R() * 2; e.y = sp.y + dy; e.ex = zd.x1 - 1.5 - R() * 2; e.ey = e.y; }
     else if (sp.de === 'arriere') { e.x = zd.x0 - 3 - R() * 2; e.y = sp.y + dy; e.ex = zd.x0 + 1.5 + R() * 2; e.ey = e.y; }
     else if (sp.de === 'haut') { const h = OA.bordHaut(P.N, sp.x); e.x = sp.x; e.y = h - 1.3; e.z = 1; e.ex = sp.x; e.ey = h + 1.3; }
-    else if (sp.de === 'bas') { e.x = sp.x; e.y = W + 1.4; e.z = -0.6; e.ex = sp.x; e.ey = W - 1.3; }
-    else if (sp.de === 'fond') { e.x = P.N.longueur + 1.6 + (d.rayon - 1) * 2; e.y = W / 2; e.ex = zd.x1 - 3.5 - (d.rayon - 1) * 2; e.ey = W / 2; }
+    else if (sp.de === 'bas') { const yb = OA.bordBas(P.N, sp.x); e.x = sp.x; e.y = yb + 1.4; e.z = -0.6; e.ex = sp.x; e.ey = yb - 1.3; }
+    else if (sp.de === 'fond') { e.x = P.N.longueur + 1.6 + (d.rayon - 1) * 2; e.ex = zd.x1 - 3.5 - (d.rayon - 1) * 2; e.y = e.ey = OA.milieu(P.N, e.ex); }
     e.ex = borne(e.ex, zd.x0 + 0.5, zd.x1 - 0.5);
     // Pendant la crue, on débarque sur ce qui reste de rive.
     if (P.crue) { e.ex = borne(e.ex, P.crue.x0 + 1, P.crue.x1 - 1); e.ey = Math.min(e.ey, P.crue.y1 - 1.3); }
@@ -616,7 +623,7 @@
     e.x += e.ax * v * dt; e.y += e.ay * v * dt;
     e.parcouru += v * dt; e.marche += v * dt;
     if (!e.aTouche && dist < e.rayon + j.rayon + 0.15) { e.aTouche = true; blesserJoueur(P, deg, e, e, { imparable: true, recul: 11 }); }
-    const mur = e.x <= zd.x0 + 0.8 || e.x >= zd.x1 - 0.3 || e.y <= my || e.y >= W - my;
+    const mur = e.x <= zd.x0 + 0.8 || e.x >= zd.x1 - 0.3 || e.y <= OA.yMin(P.N, e.x, my) + 0.01 || e.y >= OA.yMax(P.N, e.x, my) - 0.01;
     if (mur && e.parcouru > 1.5) {
       e.etat = 'etourdi'; e.etourdi = sonne; e.nAtt++; e.cd = 0.4;
       P.secousse = 12;
@@ -1320,7 +1327,7 @@
             for (const s of [-1, 1]) {
               const c = apparaitre(P, 'corbeau', { de: 'avant', y: e.y }, e.zone), a = Math.atan2(dy, dx) + s * 1.2;
               c.x = e.x; c.y = e.y; c.z = c.z0 = 1.6;
-              c.ex = borne(e.x + Math.cos(a) * 2.2, zd.x0 + 0.6, zd.x1 - 0.6); c.ey = borne(e.y + Math.sin(a) * 2.2, 0.6, P.N.largeur - 0.6);
+              c.ex = borne(e.x + Math.cos(a) * 2.2, zd.x0 + 0.6, zd.x1 - 0.6); c.ey = borne(e.y + Math.sin(a) * 2.2, OA.yMin(P.N, c.ex, 0.6), OA.yMax(P.N, c.ex, 0.6));
               c.d0 = hyp(c.ex - c.x, c.ey - c.y) || 1;
             }
             e.etat = 'frappe'; e.t = 0;
@@ -1361,7 +1368,7 @@
     const j = P.joueur, zd = e.zone.def, W = P.N.largeur;
     let mieux = null, bd = -1;
     for (let i = 0; i < 24; i++) {
-      const x = zd.x0 + 2 + R() * (zd.x1 - zd.x0 - 4), y = 1.5 + R() * (W - 3);
+      const x = zd.x0 + 2 + R() * (zd.x1 - zd.x0 - 4), y = OA.yMin(P.N, x, 1.5) + R() * Math.max(0, OA.yMax(P.N, x, 1.5) - OA.yMin(P.N, x, 1.5));
       if (OA.dansMassif(P.N, x, y, e.rayon + 0.4) || y < OA.yMin(P.N, x, e.rayon)) continue;
       const d = hyp(x - j.x, y - j.y);
       if (d > bd && d < 9.5) { bd = d; mieux = [x, y]; }
@@ -1403,7 +1410,7 @@
     // Rester dans l'arène.
     const zd = e.zone.def, my = e.boss ? e.rayon * 0.9 : 0.35;
     e.x = borne(e.x, zd.x0 - 0.5, zd.x1 + 0.8);
-    if (e.y < OA.yMin(P.N, e.x, my) || e.y > W - my) e.sens = -e.sens;
+    if (e.y < OA.yMin(P.N, e.x, my) || e.y > OA.yMax(P.N, e.x, my)) e.sens = -e.sens;
     horsCrue(P, e, my);
     bloquer(P, e, my, true);
   }
@@ -1439,7 +1446,7 @@
     for (let i = P.projectiles.length - 1; i >= 0; i--) {
       const p = P.projectiles[i];
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      let fini = p.t >= p.vie || p.y < -1 || p.y > W + 1;
+      let fini = p.t >= p.vie || p.y < -1 || p.y > Math.max(W, OA.bordBas(P.N, p.x)) + 1;
       if (!fini && OA.dansMassif(P.N, p.x, p.y, 0) && !OA.dansMassif(P.N, p.x, p.y, 0).eau) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
       if (!fini && !p.ami && hyp(p.x - j.x, p.y - j.y) < 0.6 && j.z < 0.6) {
         const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null, { nonParable: !!p.lourde, recul: p.lourde ? 7 : 5 });
