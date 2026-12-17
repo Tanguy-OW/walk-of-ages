@@ -162,7 +162,10 @@
       TEX_FEUILLES[y * n + x] = f > 0.52 ? 1 : f > 0.47 ? 0.55 : 0;
     }
   }
-  let REG = [], FLANCS = []; // les tronçons du bord haut du chemin, et les flancs de roche tournés vers nous
+  let HMAX = 0; // le bord haut le plus bas du niveau : au-delà, aucune paroi
+  let TAB0 = 0, TABN = 0, TABH = new Float32Array(1), TABB = new Float32Array(1);
+  const tab = (T, x) => { let f = (x - TAB0) * 16; if (f <= 0) return T[0]; if (f >= TABN) return T[TABN]; const i = f | 0; f -= i; return T[i] + (T[i + 1] - T[i]) * f; };
+  const bH = (x) => tab(TABH, x), bB = (x) => tab(TABB, x);
   let T = THEMES.vallee, gap0 = 0, gap1 = 0; // gap : l'ouverture du défilé au bout du niveau
 
   // Le Briseur d'os, d'après la planche de Tanguy (ennemis-prehistoire-2) : crâne d'aurochs aux cornes sombres, large manteau de mammouth, cicatrices claires.
@@ -509,7 +512,7 @@
     };
     (DECORS[N.decor] || DECORS.vallee)();
     // Les décors sont écrits pour un chemin tout droit : on les pose sur le chemin qui serpente.
-    if (N.virages) for (const p of props) p.y += OA.decalage(N, p.x);
+    if (N.vague) for (const p of props) p.y += OA.decalage(N, p.x);
     // La paroi au bout du chemin : percée d'une grotte, ou ouverte par un défilé.
     const prof = defile ? 14 : 9;
     for (let ix = L; ix < L + prof; ix++) for (let iy = -12; iy < W + 10; iy++) {
@@ -518,50 +521,46 @@
     }
     if (N.heros === 'franc') props.push({ k: 'cheval', x: 1.0, y: 1.0, z: 0, s: 1 });
     else if (N.heros !== 'rome' && N.decor !== 'grotte') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
-    // Les recoins et les avancées de roche.
-    const rel = (N.reliefs || []).slice().sort((u, v) => u.x0 - v.x0);
-    REG = []; FLANCS = [];
-    let xc = -1e6;
+    // Les recoins et les avancées de roche, posés sur le chemin qui serpente.
+    const rel = N.reliefs || [], D = (x) => OA.decalage(N, x);
+    // Les deux bords, mis en table (16 points par case) : le sol les consulte pour chaque pixel.
+    TAB0 = -30; TABN = Math.ceil((L + 60) * 16);
+    TABH = new Float32Array(TABN + 1); TABB = new Float32Array(TABN + 1);
+    for (let i = 0; i <= TABN; i++) { const x = TAB0 + i / 16; TABH[i] = OA.bordHaut(N, x); TABB[i] = OA.bordBas(N, x); }
+    HMAX = -1e9;
+    for (let x = -2; x < L + 2; x += 0.25) HMAX = Math.max(HMAX, bH(x));
+    HMAX += 0.5;
+    // Là où le bord haut redescend vers la droite, la roche cache ce qui se tient juste derrière elle.
     for (const r of rel) {
-      if (r.x0 > xc) REG.push({ x0: xc, x1: r.x0, h: 0 });
-      REG.push({ x0: r.x0, x1: r.x1, h: r.h });
-      xc = r.x1;
+      const rr = Math.min(1.5, (r.x1 - r.x0) / 4);
+      const [c, hg, hd] = r.h > 0 ? [r.x1 - rr / 2, OA.bordHaut(N, r.x1 - rr), OA.bordHaut(N, r.x1)] : [r.x0 + rr / 2, OA.bordHaut(N, r.x0), OA.bordHaut(N, r.x0 + rr)];
+      props.push({ k: 'masque', c, hg, hd, x: c, y: hg, z: 0, b: hg - c - 0.25 });
     }
-    REG.push({ x0: xc, x1: 1e6, h: 0 });
-    // À chaque marche du bord haut : un flanc est visible là où le bord monte en allant vers la droite ;
-    // là où il descend, la roche cache ce qui est derrière.
-    for (let i = 0; i + 1 < REG.length; i++) {
-      const c = REG[i].x1, hl = REG[i].h, hr = REG[i + 1].h;
-      if (hr > hl) FLANCS.push({ c, bas: hl, haut: hr });
-      else if (hr < hl) props.push({ k: 'masque', c, hg: hl, hd: hr, x: c, y: hl, z: 0, b: hl - c - 0.25 });
-    }
-    // Les recoins et avancées d'origine, posés sur le chemin qui serpente.
-    const orig = N.reliefsOrig || rel.map((r) => ({ x0: r.x0, x1: r.x1, h: r.h, d: 0 }));
     const dansRelief = (x, y, r, marge) => x > r.x0 - marge && x < r.x1 + marge;
     for (let i = props.length - 1; i >= 0; i--) {
       const p = props[i];
       if (p.k === 'masque' || p.k === 'colonne') continue;
-      const r = orig.find((r) => dansRelief(p.x, p.y, r, 0));
+      const r = rel.find((r) => dansRelief(p.x, p.y, r, 0));
       // Ce qui est accroché au bord du chemin (torches, fresques, totems) suit la roche.
-      if (r && Math.abs(p.y - r.d) <= 0.6) { p.y += r.h; continue; }
+      if (r && Math.abs(p.y - D(p.x)) <= 0.6) { p.y += OA.bosse(r, p.x); continue; }
       // Rien ne pousse au milieu d'un recoin.
-      const rc = orig.find((r) => r.h < 0 && dansRelief(p.x, p.y, r, 0.35));
-      if (rc && p.y < rc.d && p.y > rc.d + rc.h - 0.6) props.splice(i, 1);
+      const rc = rel.find((r) => r.h < 0 && dansRelief(p.x, p.y, r, 0.35));
+      if (rc && p.y < D(p.x) && p.y > OA.bordHaut(N, p.x) - 0.6) props.splice(i, 1);
     }
     // Devant une anse, les grands arbres et les bâtisses cacheraient le héros qui y entre : on dégage la vue.
     const HAUTS = new Set(['arbre', 'chene', 'pin', 'olivier', 'chaumiere', 'hutte', 'eglise', 'rempart', 'totem', 'menhir', 'stalag']);
-    for (const r of orig) if (r.h < 0) for (let i = props.length - 1; i >= 0; i--) {
+    for (const r of rel) if (r.h < 0) for (let i = props.length - 1; i >= 0; i--) {
       const p = props[i];
-      if (HAUTS.has(p.k) && p.x > r.x0 - 3.5 && p.x < r.x1 + 0.3 && p.y > r.d + r.h - 1.2 && p.y < r.d + 1) props.splice(i, 1);
+      if (HAUTS.has(p.k) && p.x > r.x0 - 3.5 && p.x < r.x1 + 0.3 && p.y > D(p.x) + r.h - 1.2 && p.y < D(p.x) + 1) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
     const pousse = { seine: 'arbre', abbaye: 'tombe', petitpont: 'arbre', cite: 'touffe', vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
-    for (const r of orig) {
-      if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.5, y: r.d + r.h + 0.45, z: 0, s: 0.55 }); continue; }
-      for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = r.d; iy < r.d + r.h - 0.3; iy++) {
-        const q = h2(ix + 5, iy + 50), x = ix + 0.5 + (h2(ix, iy + 7) - 0.5) * 0.4, y = iy + 0.5;
-        if (x > r.x1 - 0.3) continue;
-        if (q < (iy + 1 > r.d + r.h - 0.8 ? 0.25 : 0.5)) props.push({ k: pousse, x, y, z: 1, s: 0.75 + h2(ix + 9, iy) * 0.6 });
+    for (const r of rel) {
+      if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.6, y: OA.bordHaut(N, r.x1 - 0.6) + 0.45, z: 0, s: 0.55 }); continue; }
+      for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = Math.floor(D(ix)); iy < D(ix) + r.h; iy++) {
+        const q = h2(ix + 5, iy + 50), x = ix + 0.5 + (h2(ix, iy + 7) - 0.5) * 0.4, y = iy + 0.5, bord = OA.bordHaut(N, x);
+        if (y < D(x) || y > bord - 0.3) continue;
+        if (q < (y > bord - 1.3 ? 0.25 : 0.5)) props.push({ k: pousse, x, y, z: 1, s: 0.75 + h2(ix + 9, iy) * 0.6 });
         else if (q > 0.85) props.push({ k: 'roc', x, y, z: 1, s: 0.6 + h2(ix, iy + 5) * 0.6 });
       }
     }
@@ -742,32 +741,43 @@
   function texel(px, py, o) {
     const L = N.longueur, W = N.largeur, R = T.R, a = px / TW, b = py / TH, by = BAYER[(py & 3) * 4 + (px & 3)];
     const b1 = b + TZ / TH, x1 = (a - b1) / 2, y1 = (a + b1) / 2;
-    if (x1 < L) { const h1 = OA.bordHaut(N, x1); if (y1 < h1) return plateau(x1, y1, px, py, by, o, y1 - h1); }
+    if (x1 < L) { const h1 = bH(x1); if (y1 < h1) return plateau(x1, y1, px, py, by, o, y1 - h1); }
     const x = (a - b) / 2, y = (a + b) / 2;
     if (x >= L) return chemin(x, W / 2, px, py, by, o);
-    if (y < W) {
-      // Les parois : celles de face (le long du chemin, au fond des recoins, devant les avancées) et les flancs tournés vers nous.
-      // Le rayon qui descend vers le sol rencontre d'abord la plus haute.
-      let zb = -1, ub = 0, flanc = false;
-      for (const r of REG) {
-        const xw = px / TW - r.h;
-        if (xw < r.x0 || xw >= r.x1) continue;
-        const z = ((r.h - xw) * TH - py) / TZ;
-        if (z >= 0 && z <= 1 && z > zb) { zb = z; ub = xw; flanc = false; }
+    if (y < HMAX) {
+      // Le rayon descend du haut de la paroi vers le sol : là où il entre pour la première fois dans la roche, on voit la paroi.
+      const dedans = (z) => { const bz = b + z * TZ / TH, xx = (a - bz) / 2; return xx < L && (a + bz) / 2 < bH(xx); };
+      let zp = 1;
+      for (let i = 1; i <= 8; i++) {
+        const z = 1 - i / 8;
+        if (!dedans(z)) { zp = z; continue; }
+        let hi = zp, lo = z;
+        for (let k = 0; k < 6; k++) { const m = (hi + lo) / 2; if (dedans(m)) lo = m; else hi = m; }
+        const zh = (hi + lo) / 2, bz = b + zh * TZ / TH, xh = (a - bz) / 2, yh = (a + bz) / 2;
+        paroi(xh + yh * 0.6, zh, px, py, by, o);
+        // La paroi tournée vers la gauche (là où le bord monte vers la droite) est dans l'ombre.
+        const pente = (bH(xh + 0.12) - bH(xh - 0.12)) / 0.24;
+        if (pente > 0) { const f = 1 - 0.26 * Math.min(1, pente / 1.5); o[0] *= f; o[1] *= f; o[2] *= Math.min(1, f * 1.08); }
+        return;
       }
-      for (const f of FLANCS) {
-        const yw = px / TW - f.c;
-        if (yw < f.bas || yw > f.haut) continue;
-        const z = ((yw - f.c) * TH - py) / TZ;
-        if (z >= 0 && z <= 1 && z > zb) { zb = z; ub = yw + f.c * 0.7 + 40; flanc = true; }
-      }
-      if (zb >= 0) { paroi(ub, zb, px, py, by, o); if (flanc) { o[0] *= 0.74; o[1] *= 0.74; o[2] *= 0.8; } return; }
-      if (y < OA.bordHaut(N, x)) return paroi(px / TW, (-(px / TW) * TH - py) / TZ, px, py, by, o);
     }
-    if (y < OA.bordBas(N, x) + 1) return chemin(x, y, px, py, by, o);
-    const bm = b - 0.6 * TZ / TH, ym = (a + bm) / 2, xm = (a - bm) / 2, Y = OA.bordBas(N, xm) + 1;
-    if (ym < Y) { const u = px / TW - Y; return berge(u, -((Y - u) * TH - py) / TZ / 0.6, px, py, by, o); }
-    return eau(xm, ym, px, py, by, o);
+    if (y < bB(x) + 1) return chemin(x, y, px, py, by, o);
+    // La berge : une pente qui descend de 0,6 jusqu'à l'eau. Le rayon y entre là où il repasse sous le bord.
+    const terre = (z) => { const bz = b + z * TZ / TH, xx = (a - bz) / 2; return (a + bz) / 2 < bB(xx) + 1; };
+    let zp = 0;
+    for (let i = 1; i <= 6; i++) {
+      const z = -0.6 * i / 6;
+      if (!terre(z)) { zp = z; continue; }
+      let hi = zp, lo = z;
+      for (let k = 0; k < 6; k++) { const m = (hi + lo) / 2; if (terre(m)) lo = m; else hi = m; }
+      const zh = (hi + lo) / 2, xh = (a - (b + zh * TZ / TH)) / 2;
+      berge(xh, -zh / 0.6, px, py, by, o);
+      const pente = (bB(xh + 0.12) - bB(xh - 0.12)) / 0.24;
+      if (pente > 0) { const f = 1 - 0.26 * Math.min(1, pente / 1.5); o[0] *= f; o[1] *= f; o[2] *= f; }
+      return;
+    }
+    const bm = b - 0.6 * TZ / TH;
+    return eau((a - bm) / 2, (a + bm) / 2, px, py, by, o);
   }
   function herbe(x, y, px, py, by, o, rampe, dens, haut) {
     if (dens > 0 && detailHerbe(px, py, by, o, rampe)) return;
@@ -819,7 +829,7 @@
     return null;
   }
   function chemin(x, y, px, py, by, o) {
-    const R = T.R, W = N.largeur, yb = OA.bordBas(N, x);
+    const R = T.R, W = N.largeur, yb = bB(x);
     const be = y < yb ? brasDEau(x, y, 0.5) : null;
     if (be) {
       // La forme de la mare : un rectangle aux coins arrondis, au bord irrégulier. d : la distance au bord, négative dans l'eau.
@@ -849,7 +859,7 @@
     }
     // Le chemin de terre serpente : il s'écarte des avancées de roche et des baies.
     let av = 0, ab = 0;
-    for (let k = -3; k <= 3; k++) { av += Math.max(0, OA.bordHaut(N, x + k * 0.9)); ab += Math.min(W, OA.bordBas(N, x + k * 0.9)); }
+    for (let k = -3; k <= 3; k++) { av += Math.max(0, bH(x + k * 0.9)); ab += Math.min(W, bB(x + k * 0.9)); }
     const centre = (av / 7 + ab / 7) / 2 + Math.sin(x * 0.21) * 1.2;
     const dc = Math.abs(y + 0.5 - centre) + (fbm(x * 1.4, y * 1.4) - 0.5) * 1.1;
     if (dc < 1.35) {
@@ -899,7 +909,7 @@
     poser(o, T.R.berge, w, by);
   }
   function eau(x, y, px, py, by, o) {
-    const R = T.R, W = OA.bordBas(N, x);
+    const R = T.R, W = bB(x);
     if (T.eau === 'glace') return glace(x, y, by, o, R.glace);
     let v = 0.32 + (fbm(x * 0.35, y * 0.35) - 0.5) * 0.3;
     v -= 0.3 * Math.max(0, 1 - (y - W - 1) / 0.9); // l'ombre de la berge sur l'eau
@@ -955,7 +965,7 @@
         const r = hs(gx, gy);
         if (r < 0.7) continue;
         const a = gx / TW, b = (gy - 0.6 * TZ) / TH;
-        if ((a + b) / 2 < OA.bordBas(N, (a - b) / 2) + 1.4) continue;
+        if ((a + b) / 2 < bB((a - b) / 2) + 1.4) continue;
         const f = Math.sin(tps * 2.2 + r * 40);
         if (f < 0.55) continue;
         ctx.fillRect(gx + Math.round(r * 12), gy, f > 0.85 ? 4 : 2, 1);
@@ -967,7 +977,7 @@
     ctx.fillStyle = '#e4ddcc';
     for (let ix = xMin; ix <= xMax; ix++) for (let iy = 0; iy < W; iy++) {
       const r = h2(ix + 31, iy + 17);
-      if (r > 0.09 || r < 0.065 || iy < OA.bordHaut(N, ix + 0.5) + 0.3 || iy > OA.bordBas(N, ix + 0.5) - 1) continue;
+      if (r > 0.09 || r < 0.065 || iy < bH(ix + 0.5) + 0.3 || iy > bB(ix + 0.5) - 1) continue;
       const p = proj(ix + 0.3 + r * 4, iy + 0.5, 0), x = Math.round(p[0]), y = Math.round(p[1]);
       ctx.fillRect(x - 4, y, 8, 1); ctx.fillRect(x - 5, y - 1, 2, 3); ctx.fillRect(x + 3, y - 1, 2, 3);
       ctx.fillStyle = '#7d7466'; ctx.fillRect(x - 3, y + 1, 7, 1); ctx.fillStyle = '#e4ddcc';

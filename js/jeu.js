@@ -529,6 +529,7 @@
     if (o.y > yM) {
       const px = o._px === undefined ? o.x : o._px, py = o._py === undefined ? yM : o._py;
       if (py <= yM) o.y = py;
+      else if (o.y - yM <= 1.6 * Math.abs(o.x - px) + 0.02) o.y = yM; // une rive en pente douce : on glisse le long
       else if (o.y <= OA.yMax(N, px, m)) { if (toujours || o.y - yM < 0.6) o.y = Math.max(ym, o.y - 0.05); o.x = px; }
       else if (py <= OA.yMax(N, px, m)) { o.x = px; o.y = py; }
       else o.y = yM;
@@ -536,6 +537,7 @@
     if (o.y < ym) {
       const px = o._px === undefined ? o.x : o._px, py = o._py === undefined ? ym : o._py;
       if (py >= ym) o.y = py;
+      else if (ym - o.y <= 1.6 * Math.abs(o.x - px) + 0.02) o.y = ym; // une paroi en pente douce : on glisse le long
       else if (o.y >= OA.yMin(N, px, m)) { if (toujours || ym - o.y < 0.6) o.y = Math.min(OA.yMax(N, o.x, m), o.y + 0.05); o.x = px; }
       else if (py >= OA.yMin(N, px, m)) { o.x = px; o.y = py; }
       else o.y = ym;
@@ -1409,7 +1411,7 @@
     if (e.etat === 'mort') return;
     // Rester dans l'arène.
     const zd = e.zone.def, my = e.boss ? e.rayon * 0.9 : 0.35;
-    e.x = borne(e.x, zd.x0 - 0.5, zd.x1 + 0.8);
+    e.x = borne(e.x, zd.x0 - 0.2, zd.x1 + 0.3);
     if (e.y < OA.yMin(P.N, e.x, my) || e.y > OA.yMax(P.N, e.x, my)) e.sens = -e.sens;
     horsCrue(P, e, my);
     bloquer(P, e, my, true);
