@@ -29,6 +29,13 @@
   const PREP_TALBOT = { masse: 0.75 };
   const TALBOT = { porteeMasse: 2.5, arcMasse: 1.1, rayonFleche: 1.0, degFleche: 12, the: 3.4, soin: 0.045, brule: 2.4 };
   // Glacidas Glace-à-l'eau : trois coups d'épée d'affilée (parables), la bombarde du fort, des pots de poix qui laissent du feu.
+  // Acte V. Hans Coucou-Horloge : espadon, toupie (puis le tournis), pendules à coucou qui sonnent au bout du compte à rebours.
+  const PREP_HANS = { espadon: 0.7, toupie: 0.85 };
+  const HANS = { porteeEspadon: 2.8, arcEspadon: 1.3, rayonToupie: 2.0, dureeToupie: 2.2, vitToupie: 2.3, tournis: 2.3, rayonPendule: 1.6, tic: 2.6, degPendule: 14 };
+  // Le Cardinal Fondu : crosse en deux coups, pots de fondue (le fromage colle et ralentit), prêche (on l'interrompt en le frappant ;
+  // sinon il se bénit et ne craint plus rien quelques secondes, et deux enfants perdus accourent).
+  const PREP_CARDINAL = { crosse: 0.6, suite: 0.36, fondue: 0.95 };
+  const CARDINAL = { porteeCrosse: 2.5, arcCrosse: 1.1, rayonFondue: 1.7, fromage: 7, dpsFromage: 4, ralenti: 0.5, flaquesMax: 4, preche: 2.6, halo: 4.5, sonne: 2.4 };
   const PREP_GLACIDAS = { combo: 0.6, suite: 0.34, poix: 0.9 };
   const GLACIDAS = { porteeEpee: 2.4, arcEpee: 1.0, bande: 2.4, degBombarde: 22, rayonPoix: 1.3, feu: 8, dpsFeu: 7, feuxMax: 6 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
@@ -60,7 +67,7 @@
       joueur: {
         x: N.depart.x, y: N.depart.y, z: 0, fx: 1, fy: 0, kx: 0, ky: 0, rayon: 0.38,
         pv: pvMax, pvMax, etat: 'libre', t: 0, combo: 0, tampon: false, aFrappe: false,
-        invul: 0, cdSpecial: 0, tGarde: 0, marche: 0, bouge: false, potions: Math.min(OA.POTIONS_MAX, diff.potions + bo.potions),
+        invul: 0, cdSpecial: 0, rechargeTir: 0, tGarde: 0, marche: 0, bouge: false, potions: Math.min(OA.POTIONS_MAX, diff.potions + bo.potions),
         effets: { force: 0, peau: 0, vif: 0 },
       },
       ennemis: [], projectiles: [], butin: [], effets: [], textes: [], dangers: [],
@@ -187,6 +194,24 @@
   // ---------- Coups du héros ----------
   function viserAuto(P) {
     const j = P.joueur, arme = OA.ARMES[P.save.arme];
+    if (arme.tir) {
+      // L'arme à feu vise l'ennemi le plus proche devant soi (dans un large cône), sinon le plus proche tout court.
+      let cible = null, best = 1e9;
+      for (const e of P.ennemis) {
+        if (e.etat === 'mort' || e.etat === 'cache' || Math.abs(e.z) > 0.7) continue;
+        const dx = e.x - j.x, dy = e.y - j.y, d = hyp(dx, dy) || 0.001;
+        if (d - e.rayon > arme.portee + 0.5) continue;
+        const cos = (dx * j.fx + dy * j.fy) / d, cout = d * (cos > 0.6 ? 1 : 3);
+        if (cout < best) { best = cout; cible = e; }
+      }
+      if (!cible) for (const c of P.coffres) {
+        if (c.ouvert) continue;
+        const d = hyp(c.x - j.x, c.y - j.y);
+        if (d < 1.6 && d < best) { best = d; cible = c; }
+      }
+      if (cible) { const dx = cible.x - j.x, dy = cible.y - j.y, m = hyp(dx, dy); if (m > 0.01) { j.fx = dx / m; j.fy = dy / m; } }
+      return;
+    }
     let cible = null, bd = arme.portee + 0.9;
     for (const e of P.ennemis) {
       if (e.etat === 'mort' || e.etat === 'cache' || Math.abs(e.z) > 0.7) continue;
@@ -221,6 +246,10 @@
     }
     // Talbot frappé pendant son thé : la tasse vole, il se brûle et reste sonné.
     if (e.etat === 'the') { e.etat = 'etourdi'; e.etourdi = TALBOT.brule; e.nAtt++; texte(P, e.x, e.y, 2.8, 'THÉ RENVERSÉ !', '#ffffff', true); etincelles(P, e.x, e.y, 1.6, 10, '#c98a3a'); evt(P, 'choc'); }
+    // Le Cardinal béni : rien ne l'atteint tant que brille son halo.
+    if (e.halo > 0) { etincelles(P, e.x, e.y, 1.6, 6, '#ffe58a'); texte(P, e.x, e.y, 2.4, 'BÉNI', '#ffe58a'); evt(P, 'choc'); return; }
+    // Le Cardinal frappé pendant son prêche : il perd le fil, et reste sonné.
+    if (e.etat === 'preche') { e.etat = 'etourdi'; e.etourdi = CARDINAL.sonne; texte(P, e.x, e.y, 2.8, 'SERMON INTERROMPU !', '#ffffff', true); evt(P, 'choc'); }
     if (e.d.fragile && e.etat === 'etourdi') deg *= e.d.fragile;
     deg = Math.max(1, Math.round(deg));
     e.pv -= deg;
@@ -280,8 +309,28 @@
     }
   }
 
+  // Les armes à feu : une balle part dans la direction visée. Elle traverse jusqu'à perce ennemis ; puis il faut recharger.
+  function tirer(P) {
+    const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir;
+    P.projectiles.push({ x: j.x + j.fx * 0.7, y: j.y + j.fy * 0.7, z: 1.15, vx: j.fx * t.vitesse, vy: j.fy * t.vitesse, t: 0, vie: (arme.portee + 0.6) / t.vitesse,
+      degats: degatsJoueur(P), ami: true, balle: true, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort });
+    j.rechargeTir = t.recharge;
+    j.kx -= j.fx * 1.2; j.ky -= j.fy * 1.2;
+    P.effets.push({ type: 'tir', x: j.x + j.fx * 0.9, y: j.y + j.fy * 0.9, z: 1.15, ang: Math.atan2(j.fy, j.fx), t: 0, vie: 0.5, gros: t.vitesse > 22 });
+    P.secousse = Math.max(P.secousse, arme.fort ? 5 : 2.5);
+    P.stats.coups++;
+    evt(P, 'tir', { gros: !!arme.fort });
+  }
+  // La durée d'un coup : préparation, coup, fin. Une arme à feu épaule, tire, et se relève aussitôt ; elle recharge en marchant.
+  function tempsCoup(arme, n) {
+    if (arme.tir) return [arme.tir.prep, arme.tir.prep + 0.06, arme.tir.prep + 0.26];
+    const c = COUPS[n], cad = arme.cadence;
+    return [c.prep * cad, (c.prep + c.actif) * cad, (c.prep + c.actif + c.recup) * cad];
+  }
+
   function frapper(P, n) {
     const j = P.joueur, arme = OA.ARMES[P.save.arme], c = COUPS[n];
+    if (arme.tir) { tirer(P); return; }
     const cosA = Math.cos(arme.arc), fort = n === 2 || !!arme.fort;
     let touche = false;
     const dansArc = (x, y, r) => {
@@ -403,6 +452,7 @@
     const j = P.joueur, N = P.N, niv = niveau(P);
     j.invul = Math.max(0, j.invul - dt);
     j.cdSpecial = Math.max(0, j.cdSpecial - dt);
+    j.rechargeTir = Math.max(0, (j.rechargeTir || 0) - dt);
     for (const k in j.effets) j.effets[k] = Math.max(0, j.effets[k] - dt);
     j.x += j.kx * dt; j.y += j.ky * dt;
     const fr = Math.exp(-9 * dt);
@@ -431,7 +481,9 @@
       j.changer = 0;
     }
 
-    const vit = OA.HEROS.vitesse * (j.effets.vif > 0 ? 1.3 : 1);
+    // La fondue du Cardinal colle aux bottes : on y avance à moitié moins vite.
+    j.colle = P.dangers.some((g) => g.effet === 'fromage' && g.tombe && dansDanger(g, j.x, j.y, 0));
+    const vit = OA.HEROS.vitesse * (j.effets.vif > 0 ? 1.3 : 1) * (j.colle ? CARDINAL.ralenti : 1);
     const mm = hyp(inp.mx, inp.my);
     const marcher = (f) => {
       if (!mm) return;
@@ -443,7 +495,8 @@
 
     switch (j.etat) {
       case 'libre':
-        if (inp.attaque) demarrerAttaque(P, 0, inp);
+        if (inp.attaque && OA.ARMES[P.save.arme].tir && j.rechargeTir > 0) { if (!j.avertiTir) { j.avertiTir = true; texte(P, j.x, j.y, 2.3, 'Rechargement…', '#d8d0bc', false); } marcher(1); }
+        else if (inp.attaque) demarrerAttaque(P, 0, inp);
         else if (inp.special && niv >= 3 && j.cdSpecial <= 0) {
           j.etat = 'special'; j.t = 0; j.aFrappe = false; j.cdSpecial = P.recharge;
           j.invul = Math.max(j.invul, SPECIAL.fin + 0.1);
@@ -452,9 +505,16 @@
         else marcher(1);
         break;
       case 'attaque': {
-        const c = COUPS[j.combo], cad = OA.ARMES[P.save.arme].cadence;
-        const tPrep = c.prep * cad, tActif = tPrep + c.actif * cad, tFin = tActif + c.recup * cad;
+        const c = COUPS[j.combo], arme = OA.ARMES[P.save.arme];
+        const [tPrep, tActif, tFin] = tempsCoup(arme, j.combo);
         j.t += dt;
+        if (arme.tir) {
+          // Épauler, tirer, se relever : pas d'enchaînement, on ne bouge pas en visant.
+          if (!j.aFrappe && j.t >= tPrep) { j.aFrappe = true; frapper(P, 0); }
+          if (inp.garde && niv >= 2 && j.aFrappe) { j.etat = 'garde'; j.tGarde = 0; evt(P, 'garde'); break; }
+          if (j.t >= tFin) { j.etat = 'libre'; j.combo = 0; j.avertiTir = false; }
+          break;
+        }
         // La garde peut couper la fin d'un coup : on n'est jamais coincé dans son attaque.
         if (inp.garde && niv >= 2 && j.aFrappe) { j.etat = 'garde'; j.tGarde = 0; j.combo = 0; evt(P, 'garde'); break; }
         const pasA = c.pas * (j.combo === 2 && OA.ARMES[P.save.arme].fente ? OA.ARMES[P.save.arme].fente : 1);
@@ -530,16 +590,24 @@
         g.tombe = true;
         if (g.effet === 'boulet') { for (let y = OA.yMin(P.N, g.x, 0); y < OA.yMax(P.N, g.x, 0); y += 1.5) poussiere(P, g.x, y, 3); P.secousse = Math.max(P.secousse, 14); evt(P, 'ecrase'); }
         else if (g.effet === 'poix') { etincelles(P, g.x, g.y, 0.3, 12, '#ffb14a'); evt(P, 'tison'); }
+        else if (g.effet === 'pendule') { poussiere(P, g.x, g.y, 6); etincelles(P, g.x, g.y, 0.6, 12, '#ffd27a'); texte(P, g.x, g.y, 1.6, 'COUCOU !', '#ffe6a8', true); P.secousse = Math.max(P.secousse, 7); evt(P, 'ecrase'); }
+        else if (g.effet === 'fromage') { etincelles(P, g.x, g.y, 0.3, 10, '#f2d36a'); evt(P, 'tison'); }
         else { etincelles(P, g.x, g.y, 0.2, 5, '#e6dcc0'); }
         if (sol && dansDanger(g, j.x, j.y, j.rayon * 0.4)) blesserJoueur(P, g.deg, g.k === 'bande' ? { x: g.x, y: j.y } : g, null, { nonParable: true, imparable: true, recul: g.effet === 'boulet' ? 10 : 5 });
       }
       if (g.tombe && g.t < g.dur + g.reste) {
         g.tick -= dt;
-        if (g.tick <= 0 && sol && dansDanger(g, j.x, j.y, 0)) { g.tick = 0.5; blesserJoueur(P, g.dps * 0.5, g, null, { nonParable: true, imparable: true, recul: 4 }); }
+        if (g.tick <= 0 && sol && dansDanger(g, j.x, j.y, 0)) { g.tick = 0.5; blesserJoueur(P, g.dps * 0.5, g, null, { nonParable: true, imparable: true, recul: g.effet === 'fromage' ? 0.5 : 4 }); }
       } else if (g.tombe) P.dangers.splice(i, 1);
     }
   }
   // Un feu de poix qui prend sur le pont ; au-delà de feuxMax, le plus ancien s'éteint.
+  // Une flaque de fondue : elle colle et brûle un peu ; au-delà de flaquesMax, la plus ancienne refroidit.
+  function flaqueDeFondue(P, x, y) {
+    const fl = P.dangers.filter((g) => g.effet === 'fromage');
+    if (fl.length >= CARDINAL.flaquesMax) P.dangers.splice(P.dangers.indexOf(fl[0]), 1);
+    danger(P, { k: 'cercle', x, y, r: CARDINAL.rayonFondue, dur: 0.01, deg: 10, effet: 'fromage', reste: CARDINAL.fromage, dps: CARDINAL.dpsFromage });
+  }
   function feuDePoix(P, x, y) {
     const feux = P.dangers.filter((g) => g.effet === 'poix');
     if (feux.length >= GLACIDAS.feuxMax) P.dangers.splice(P.dangers.indexOf(feux[0]), 1);
@@ -794,7 +862,7 @@
       const d = e.d, j = P.joueur, zd = e.zone.def;
       if (e.etat === 'approche') {
         viser(e, dx, dy, dist);
-        const meute = P.ennemis.filter((o) => o.type === 'sanglier' && o.etat !== 'mort').length;
+        const meute = P.ennemis.filter((o) => o.type === (d.appelle || 'sanglier') && o.etat !== 'mort').length;
         if (j.etat !== 'mort' && e.cd <= 0 && meute < 2 && e.nAtt < 2) annoncer(e, 'appel', d.prep, { k: 'cercle', r: 0.9, x: e.x, y: e.y, fige: 0 }, dx, dy, dist);
         else if (dist < 4.5) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
         else if (dist > 8) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
@@ -805,10 +873,10 @@
           e.etat = 'frappe'; e.t = 0;
           // Deux sangliers sortent des fourrés, de part et d'autre du chemin.
           for (const de of ['haut', 'bas']) {
-            const x = borne(j.x + (R() - 0.5) * 4, zd.x0 + 1, zd.x1 - 1), s = apparaitre(P, 'sanglier', { de, x }, e.zone);
+            const x = borne(j.x + (R() - 0.5) * 4, zd.x0 + 1, zd.x1 - 1), s = apparaitre(P, d.appelle || 'sanglier', { de, x }, e.zone);
             s.cd = 0.6 + R() * 0.5;
           }
-          texte(P, e.x, e.y, 2.4, 'Sangliers !', '#ffd36a', true);
+          texte(P, e.x, e.y, 2.4, d.cri || 'Sangliers !', '#ffd36a', true);
           e.nAtt++; // deux appels au plus : sa corne s'essouffle
           evt(P, 'grogne');
         }
@@ -835,7 +903,9 @@
         suivre(e, dx, dy, dist);
         if (e.t >= e.dur) {
           e.etat = 'frappe'; e.t = 0;
-          P.projectiles.push({ x: e.x + e.ax * 0.5, y: e.y + e.ay * 0.5, z: 1, vx: e.ax * 11, vy: e.ay * 11, t: 0, vie: 1.3, degats: d.degats, ami: false, src: e, pierre: !!d.pierre, fleche: !!d.fleche });
+          const v = d.balle ? 17 : 11;
+          P.projectiles.push({ x: e.x + e.ax * 0.5, y: e.y + e.ay * 0.5, z: 1, vx: e.ax * v, vy: e.ay * v, t: 0, vie: 14.3 / v, degats: d.degats, ami: false, src: e, pierre: !!d.pierre, fleche: !!d.fleche, balle: !!d.balle });
+          if (d.balle) P.effets.push({ type: 'tir', x: e.x + e.ax * 0.8, y: e.y + e.ay * 0.8, z: 1.1, ang: Math.atan2(e.ay, e.ax), t: 0, vie: 0.45, gros: false });
           evt(P, 'lancer');
         }
       } else if (e.etat === 'frappe') {
@@ -1468,6 +1538,161 @@
       }
     },
 
+    // Hans Coucou-Horloge, capitaine des piquiers d'Uri. Près de toi, un large coup d'espadon (parable).
+    // Tous les trois coups, il tourne sur lui-même, espadon tendu, et te poursuit (la toupie : sors du cercle et fuis-le) ;
+    // après, il a le tournis : il titube, sans défense. De loin, il pose ses pendules à coucou : quand le coucou sort, elles éclatent.
+    hans(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 0) {
+              annoncer(e, 'toupie', PREP_HANS.toupie, { k: 'cercle', r: HANS.rayonToupie, imparable: true }, dx, dy, dist);
+              texte(P, e.x, e.y, 3.3, 'LA TOUPIE !', '#ffb347', true); evt(P, 'grogne'); break;
+            }
+            if (dist > 4.2 || e.nAtt % 3 === 1) {
+              // Les pendules : une à tes pieds, les autres dans l'arène ; chacune sonne un peu après la précédente.
+              const n = e.pv < e.pvMax * 0.5 ? 4 : 3, pts = [[j.x, j.y]];
+              while (pts.length < n) pts.push(auHasard(P, zd, 1));
+              pts.forEach(([x, y], k) => danger(P, { k: 'cercle', x, y, r: HANS.rayonPendule, dur: HANS.tic + k * 0.4, deg: HANS.degPendule, effet: 'pendule' }));
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'TIC-TAC…', '#ffe6a8', true); evt(P, 'lancer');
+              break;
+            }
+            if (dist < 3.2) {
+              annoncer(e, 'espadon', PREP_HANS.espadon, { k: 'secteur', r: HANS.porteeEspadon, arc: HANS.arcEspadon, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--;
+          }
+          if (dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          if (e.att !== 'toupie') suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            if (e.att === 'toupie') { e.etat = 'toupie'; e.t = 0; e.tick = 0; evt(P, 'coupEnnemi'); break; }
+            e.etat = 'frappe'; e.t = 0;
+            evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= HANS.porteeEspadon && (dx * e.ax + dy * e.ay) / dist >= Math.cos(HANS.arcEspadon)) blesserJoueur(P, d.degats, e, e, { recul: 8 });
+          }
+          break;
+        case 'toupie':
+          // Il tourne et te poursuit ; tout ce qui entre dans le cercle est frappé.
+          e.t += dt; e.tick -= dt;
+          e.fx = Math.cos(e.t * 14); e.fy = Math.sin(e.t * 14);
+          if (dist > 0.6) avancer(e, dx / dist, dy / dist, HANS.vitToupie, dt);
+          if (e.tick <= 0 && dist - j.rayon <= HANS.rayonToupie) { e.tick = 0.6; blesserJoueur(P, d.degats * 0.45, e, e, { nonParable: true, imparable: true, recul: 7 }); }
+          if (e.t >= HANS.dureeToupie) { e.etat = 'etourdi'; e.etourdi = HANS.tournis; e.t = 0; texte(P, e.x, e.y, 2.8, 'IL A LE TOURNIS !', '#ffffff', true); }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Le Cardinal Fondu, qui mène les Suisses au combat. Près de toi, deux coups de crosse (chacun se pare). De loin, un pot
+    // de fondue : là où il tombe, le fromage colle (on y marche moitié moins vite) et brûle un peu. Tous les quatre coups,
+    // il prêche : frappe-le (une balle suffit), il perd le fil et reste sonné. Sinon, il se bénit : rien ne l'atteint
+    // quelques secondes, et deux enfants perdus accourent.
+    cardinal(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      if (e.halo > 0) e.halo = Math.max(0, e.halo - dt);
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 4 === 2 && !(e.halo > 0)) {
+              e.etat = 'preche'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'MES FRÈRES…', '#ffe6a8', true); evt(P, 'rugit');
+              break;
+            }
+            if (dist < 3.0 && e.nAtt % 2 === 1) {
+              e.coups = 2;
+              annoncer(e, 'crosse', PREP_CARDINAL.crosse, { k: 'secteur', r: CARDINAL.porteeCrosse, arc: CARDINAL.arcCrosse, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            annoncer(e, 'fondue', PREP_CARDINAL.fondue, { k: 'cercle', r: CARDINAL.rayonFondue, x: j.x, y: j.y, fige: 0.5, imparable: true }, dx, dy, dist);
+            evt(P, 'grogne'); break;
+          }
+          if (dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'preche':
+          e.t += dt;
+          if (e.t >= CARDINAL.preche) {
+            // Personne ne l'a interrompu : il se bénit, et appelle deux enfants perdus (pas plus de trois à la fois).
+            e.halo = CARDINAL.halo;
+            const n = Math.min(2, 3 - P.ennemis.filter((o) => o.type === 'enfant' && o.etat !== 'mort').length);
+            for (let k = 0; k < n; k++) apparaitre(P, 'enfant', { de: k % 2 ? 'bas' : 'haut', x: borne(e.x + (k ? 2.5 : -2.5), zd.x0 + 1, zd.x1 - 1) }, e.zone);
+            texte(P, e.x, e.y, 3.3, 'BÉNÉDICTION !', '#ffe58a', true); evt(P, 'rugit');
+            e.etat = 'ordre'; e.t = 0;
+          }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep': {
+          e.t += dt;
+          const f = e.forme;
+          if (suivre(e, dx, dy, dist) && e.att === 'fondue') { f.x = j.x; f.y = j.y; }
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0;
+            if (e.att === 'fondue') {
+              if (P.joueur.z < 0.3 && hyp(j.x - f.x, j.y - f.y) <= f.r) blesserJoueur(P, 10, f, null, { nonParable: true, imparable: true, recul: 3 });
+              flaqueDeFondue(P, f.x, f.y); evt(P, 'lancer'); break;
+            }
+            evt(P, 'coupEnnemi');
+            e.coups--;
+            if (dist - j.rayon <= CARDINAL.porteeCrosse && (dx * e.ax + dy * e.ay) / dist >= Math.cos(CARDINAL.arcCrosse)) blesserJoueur(P, d.degats * 0.8, e, e, { recul: 7 });
+          }
+          break;
+        }
+        case 'frappe':
+          e.t += dt;
+          if (e.att === 'crosse' && e.coups > 0 && e.t >= 0.16) {
+            const m = dist || 1;
+            if (dist > 1.6) avancer(e, dx / m, dy / m, 3, 0.15);
+            annoncer(e, 'crosse', PREP_CARDINAL.suite, { k: 'secteur', r: CARDINAL.porteeCrosse, arc: CARDINAL.arcCrosse, parable: true }, dx, dy, m);
+            break;
+          }
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; }
+          break;
+      }
+    },
+
     // Le Druide aux corbeaux : foudre en salves (3, puis 5 sous la moitié de sa vie), corbeaux, coup de bâton,
     // souffle qui repousse quand on le serre de près, puis il s'évanouit dans la brume et reparaît loin du héros.
     druide(P, e, dt, dx, dy, dist) {
@@ -1668,6 +1893,19 @@
         const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null, { nonParable: !!p.lourde, recul: p.lourde ? 7 : 5 });
         if (r === 'parade') { p.ami = true; p.vx *= -1.2; p.vy *= -1.2; p.t = 0; }
         else if (r !== 'rien') fini = true;
+      } else if (!fini && p.ami && p.vus) {
+        // La balle d'Emmeline : elle traverse jusqu'à « perce » ennemis, et ouvre les coffres.
+        const m = hyp(p.vx, p.vy) || 1;
+        for (const e of P.ennemis) {
+          if (e.etat === 'mort' || e.etat === 'cache' || Math.abs(e.z) > 0.9 || p.vus.includes(e)) continue;
+          if (hyp(p.x - e.x, p.y - e.y) < e.rayon + 0.3) {
+            p.vus.push(e);
+            blesserEnnemi(P, e, p.degats, p.recul, p.vx / m, p.vy / m, p.fort);
+            P.gel = Math.max(P.gel, 0.04); P.secousse = Math.max(P.secousse, 3);
+            if (--p.perce <= 0) { fini = true; break; }
+          }
+        }
+        for (const co of P.coffres) if (!fini && !co.ouvert && hyp(p.x - co.x, p.y - co.y) < 0.6) { ouvrirCoffre(P, co); fini = true; }
       } else if (!fini && p.ami) {
         for (const e of P.ennemis) {
           if (e.etat === 'mort' || e.etat === 'cache') continue;
@@ -1771,5 +2009,5 @@
     }
   }
 
-  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE };
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, HANS, CARDINAL };
 })(globalThis.OA);

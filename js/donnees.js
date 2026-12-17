@@ -20,9 +20,12 @@ globalThis.OA = globalThis.OA || {};
     // Acte IV, nommé par Tanguy le 17 déc. : un homme d'armes en armure de plates, au siège d'Orléans (1429).
     moyen: { id: 'moyen', nom: 'Messire Sylvain Mollépée', titre: 'homme d’armes du Bâtard d’Orléans', pv: 100, vitesse: 4.6, arme: 'batarde',
       acte: 'Acte IV — Moyen Âge', special: 'La Ruée en armure', parure: 'Couleurs du tabard', coffre: 'coffre' },
+    // Acte V, nommée par Tanguy le 17 déc. : une femme, aventurière des bandes françaises de François Ier, à Marignan (1515).
+    renais: { id: 'renais', nom: 'Emmeline Tire-à-Gauche', titre: 'aventurière de François Ier', pv: 100, vitesse: 4.7, arme: 'rapiere',
+      acte: 'Acte V — Renaissance', special: 'La Botte de Nevers', parure: 'Couleurs du pourpoint', coffre: 'coffre', femme: true },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -77,6 +80,16 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Une pique, une hache et un crochet au bout d’une longue hampe : très longue portée. Le 3e coup est une fente.', origine: 'Dans un coffre, sur la rive de la Loire' },
     masse: { heros: 'moyen', nom: 'Masse d’armes', degats: 19, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 2, fort: true,
       texte: 'Une tête d’acier à ailettes, faite pour cabosser les armures : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Melvil Mac Fluffy' },
+    // Les armes d'Emmeline, en 1515 : la rapière, et les premières armes à feu. tir : l'arme tire une balle au lieu de frapper.
+    // Une seule balle par coup, puis il faut recharger (recharge, en secondes) ; la visée se cale sur l'ennemi le plus proche devant soi.
+    rapiere: { heros: 'renais', nom: 'Rapière', degats: 10, portee: 1.7, arc: 0.85, cadence: 0.75, recul: 1, critique: 0.18,
+      texte: 'Longue lame fine, faite pour l’estoc : elle frappe vite et loin, et un coup sur six est critique.' },
+    arquebuse: { heros: 'renais', nom: 'Arquebuse', degats: 42, portee: 8, arc: 0.3, cadence: 1, recul: 2.2, fort: true,
+      tir: { vitesse: 24, prep: 0.3, recharge: 1.0, perce: 2 },
+      texte: 'Une balle de plomb qui porte très loin et traverse deux ennemis. Mais il faut recharger longtemps entre deux tirs.', origine: 'Dans un coffre, aux portes de Milan' },
+    pistolets: { heros: 'renais', nom: 'Pistolets à rouet', degats: 24, portee: 5.5, arc: 0.4, cadence: 1, recul: 1.2,
+      tir: { vitesse: 20, prep: 0.1, recharge: 0.35, perce: 1 },
+      texte: 'Deux pistolets à la ceinture : ils tirent vite et souvent, mais moins loin et moins fort que l’arquebuse.', origine: 'Dans un coffre suisse, sur les canaux' },
   };
 
 
@@ -110,6 +123,9 @@ globalThis.OA = globalThis.OA || {};
     pate: { heros: 'moyen', nom: 'Pâté de Pithiviers', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Pâté de Pithiviers : une croûte dorée farcie d’alouettes ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     pavois: { heros: 'moyen', nom: 'Pavois', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Pavois : le grand bouclier peint des arbalétriers ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     cotignac: { heros: 'moyen', nom: 'Cotignac', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Cotignac : la pâte de coing d’Orléans, très sucrée ; tu cours un tiers plus vite pendant 20 secondes.' },
+    panettone: { heros: 'renais', nom: 'Panettone', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Panettone : la grosse brioche de Milan, aux raisins secs ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    brigandine: { heros: 'renais', nom: 'Brigandine', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Brigandine : un gilet de velours doublé de plaques d’acier ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    grappa: { heros: 'renais', nom: 'Grappa', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Grappa : l’eau-de-vie des paysans lombards ; tu cours un tiers plus vite pendant 20 secondes.' },
     posca: { heros: 'rome', nom: 'Gourde de posca', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gourde de posca : le vinaigre coupé d’eau des soldats ; tu cours un tiers plus vite pendant 20 secondes.' },
   };
   // Les objets que peut trouver un héros : ceux de son époque.
@@ -377,6 +393,40 @@ globalThis.OA = globalThis.OA || {};
     // enchaînement à l'épée, bombarde, poix (voir jeu.js).
     glacidas: { nom: 'Archi-Brune de Sainte Bertil', boss: true, pv: 1700, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.9, fragile: 1.4 },
+    // Acte V : les Suisses à Marignan, 1515. Pourpoints rayés et tailladés, croix blanche cousue sur la poitrine.
+    // Le hallebardier : la hallebarde, arme des cantons ; il frappe large.
+    hallebardier: { nom: 'Hallebardier suisse', ia: 'chasseur', pv: 66, vitesse: 2.4, degats: 14, xp: 1, or: [1, 4], rayon: 0.42,
+      prep: 0.7, recup: 0.7, pause: 0.9, portee: 1.9, arc: 1.0 },
+    // Le fantassin à la dague suisse : petit, vif, il revient sans cesse à la charge.
+    fantassin: { nom: 'Fantassin suisse', ia: 'chasseur', pv: 58, vitesse: 3.0, degats: 12, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.5, recup: 0.55, pause: 0.75, portee: 1.5, arc: 1.0 },
+    // L'arbalétrier : un carreau lourd, en ligne droite ; n'importe quel coup interrompt son tir.
+    arbaletrier: { nom: 'Arbalétrier', ia: 'lanceur', pv: 32, vitesse: 2.2, degats: 13, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 0.9, recup: 0.6, pause: 2.1, tireur: true, fleche: true },
+    // L'arquebusier : sa balle part très vite. Le cercle rouge au bout du canon prévient du tir.
+    arquebusier: { nom: 'Arquebusier suisse', ia: 'lanceur', pv: 30, vitesse: 2.6, degats: 15, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.0, recup: 0.7, pause: 2.4, tireur: true, balle: true },
+    // Le piquier : la pique de cinq mètres, mur des cantons ; il pique plus loin que tout le monde.
+    piquierS: { nom: 'Piquier suisse', ia: 'piquier', pv: 96, vitesse: 1.9, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.85, recup: 0.95, pause: 1.2, portee: 3.1, larg: 0.9 },
+    // Le double-solde : l'espadon à deux mains qui ouvre les rangs de piques ; il ne bronche pas sous les coups simples.
+    doppel: { nom: 'Double-solde', ia: 'briseur', pv: 135, vitesse: 1.9, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.7, rayonCoup: 1.55, lourd: true },
+    // Le couleuvrinier : il pointe sa couleuvrine ; un boulet tombe là où tu te tiens.
+    couleuvrinier: { nom: 'Couleuvrinier', ia: 'braise', pv: 36, vitesse: 1.9, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.2, recup: 0.9, pause: 2.7, rayonCoup: 1.45, tireur: true },
+    // Le tambour : il reste en retrait et bat la charge ; deux « enfants perdus » accourent. Abats-le d'abord.
+    tambour: { nom: 'Tambour suisse', ia: 'sonneur', pv: 44, vitesse: 2.2, degats: 0, xp: 2, or: [2, 5], rayon: 0.4,
+      prep: 1.1, recup: 0.9, pause: 4.0, tireur: true, appelle: 'enfant', cri: 'Enfants perdus !' },
+    // Les « enfants perdus » : les jeunes qui courent devant les carrés suisses. Rapides et fragiles ; ils ne rapportent rien.
+    enfant: { nom: 'Enfant perdu', ia: 'chasseur', pv: 28, vitesse: 3.4, degats: 9, xp: 0, or: [0, 0], rayon: 0.38,
+      prep: 0.45, recup: 0.6, pause: 0.8, portee: 1.4, arc: 1.0, invoque: true },
+    // Le premier chef suisse (nom inventé, à confirmer par Tanguy) : espadon, toupie, pendules à coucou (voir jeu.js).
+    hans: { nom: 'Hans Coucou-Horloge', boss: true, pv: 1250, vitesse: 2.1, degats: 19, xp: 16, or: [38, 38], rayon: 0.7,
+      recup: 0.95, fragile: 1.4 },
+    // Le second (nom inventé, d'après le cardinal Schiner, qui menait les Suisses) : crosse, fondue, prêche et bénédiction (voir jeu.js).
+    cardinal: { nom: 'Le Cardinal Fondu', boss: true, pv: 1550, vitesse: 2.0, degats: 20, xp: 30, or: [70, 70], rayon: 0.7,
+      recup: 0.9, fragile: 1.4, arme: 'pistolets' },
     // Les chats noirs de Melvil : petits, très rapides, ils bondissent sans arrêt.
     chat: { nom: 'Chat noir', ia: 'loup', pv: 16, vitesse: 4.4, degats: 7, xp: 1, or: [0, 1], rayon: 0.3,
       prep: 0.4, recup: 0.55, pause: 0.7 },
@@ -390,7 +440,7 @@ globalThis.OA = globalThis.OA || {};
     { epoque: 'Antiquité', nom: 'Guerrier gréco-romain' },
     { epoque: 'Haut Moyen Âge', nom: 'Cavalier léger' },
     { epoque: 'Moyen Âge', nom: 'Fantassin lourd' },
-    { epoque: 'Renaissance', nom: 'Conquistador' },
+    { epoque: 'Renaissance', nom: 'Aventurière', art: 'l’' },
     { epoque: 'Grand Siècle', nom: 'Mousquetaire' },
     { epoque: 'Empire', nom: 'Grognard' },
     { epoque: 'Grande Guerre', nom: 'Poilu' },
@@ -1268,18 +1318,20 @@ globalThis.OA = globalThis.OA || {};
   // et peuplés d'Anglais : chacun remplace un Danois qui se bat de la même façon.
   const ANGLAIS = { pillard: 'coutilier', archer: 'longbow', lancier: 'vougier', portefeu: 'canonnier', berserk: 'chevalierA', rollon: 'talbot', sigfred: 'glacidas' };
   const OBJETS_IV = { angon: 'hallebarde', galette: 'pate', broigne: 'pavois', eperons: 'cotignac' };
-  function terrainDe(src, retourne) {
+  function terrainDe(src, retourne, gens = ANGLAIS, objets = OBJETS_IV) {
     const W = src.largeur, c = JSON.parse(JSON.stringify(src));
     const vy = (y) => (retourne ? W - y : y);
     const de = (d) => (!retourne ? d : d === 'haut' ? 'bas' : d === 'bas' ? 'haut' : d);
-    const qui = (q) => { q.t = ANGLAIS[q.t] || q.t; if (q.y !== undefined) q.y = vy(q.y); q.de = de(q.de); return q; };
+    const qui = (q) => { q.t = gens[q.t] || q.t; if (q.y !== undefined) q.y = vy(q.y); q.de = de(q.de); return q; };
     for (const z of c.zones) for (const v of z.vagues) v.forEach(qui);
     for (const ap of c.appels || []) ap.qui.forEach(qui);
     for (const k of c.coffres) {
       if (k.y > 0 && k.y < W) k.y = vy(k.y);
-      for (const it of k.contenu) if (it.id) it.id = OBJETS_IV[it.id] || it.id;
+      for (const it of k.contenu) if (it.id) it.id = objets[it.id] || it.id;
     }
     if (retourne) for (const m of c.massifs) [m.y0, m.y1] = [W - m.y1, W - m.y0];
+    // Pas de menhirs en Lombardie : les pierres levées deviennent des meules de foin.
+    if (gens !== ANGLAIS) for (const m of c.massifs) if (m.menhir) { delete m.menhir; m.meule = true; }
     c.depart.y = vy(c.depart.y);
     return { longueur: c.longueur, largeur: W, depart: c.depart, zones: c.zones, appels: c.appels, coffres: c.coffres, massifs: c.massifs, reliefs: c.reliefs, feux: c.feux };
   }
@@ -1405,12 +1457,146 @@ globalThis.OA = globalThis.OA || {};
     ],
   });
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES];
+  // ---------- Acte V : la Renaissance, Marignan (13-14 septembre 1515) ----------
+  // Choix de Tanguy (17 déc.) : Marignan, et une héroïne, Emmeline Tire-à-Gauche, qui se bat aussi avec les premières armes à feu.
+  // Les quatre terrains reprennent le dessin des niveaux de l'acte II, peuplés de Suisses : chacun remplace un guerrier
+  // d'Hannibal ou des Boïens qui se bat de la même façon.
+  const SUISSES = { gaulois: 'hallebardier', ibere: 'fantassin', frondeur: 'arbaletrier', baleare: 'arbaletrier', numide: 'arquebusier',
+    libyen: 'piquierS', gesate: 'doppel', eubage: 'couleuvrinier', sonneur: 'tambour', druide: 'hans', hannibal: 'cardinal' };
+  const OBJETS_V = { pilum: 'arquebuse', falcata: 'pistolets', ration: 'panettone', bouclier: 'brigandine', posca: 'grappa' };
+
+  // Niveau 1 : la plaine lombarde, septembre 1515. L'armée de François Ier est descendue des Alpes ; elle marche sur Milan.
+  const LOMBARDIE = Object.assign(terrainDe(BOIENS, true, SUISSES, OBJETS_V), {
+    id: 'lombardie',
+    heros: 'renais',
+    titre: 'La plaine lombarde',
+    epoque: 'Renaissance',
+    decor: 'lombardie',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la route de Milan',
+    musique: { ton: 4 },
+    textes: {
+      libre: ['La route est ouverte', 'Continue vers Milan : l’armée du roi suit derrière toi.'],
+      victoire: ['Les éclaireurs suisses reculent', 'Le soir, l’armée campe près d’un village nommé Marignan. Au loin, les cloches de Milan sonnent : les Suisses se rassemblent.'],
+      defaite: 'La plaine te garde',
+    },
+    intro: [
+      'Été 1515. Le jeune roi François Ier veut reprendre Milan. Son armée a passé les Alpes par des cols que personne ne gardait.',
+      'Dans la plaine, les Suisses l’attendent. Ce sont les meilleurs fantassins d’Europe : des piques, des hallebardes, et pas de pitié.',
+      'Tu es Emmeline Tire-à-Gauche, aventurière des bandes du roi. Ouvre la route de Milan.',
+    ],
+    conseils: [
+      { x: 0, id: 'bougerV', texte: 'Flèches ou ZQSD : va vers la droite pour rejoindre Milan.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour rejoindre Milan.' },
+      { x: 7, id: 'meules', texte: 'Les haies et les meules de foin coupent le chemin : passe au-dessus ou au-dessous. Elles arrêtent aussi les carreaux.' },
+      { x: 19, id: 'coffreV', texte: 'Un coffre tombé d’un chariot de l’armée, dans un recoin. Frappe-le pour l’ouvrir.' },
+      { x: 46.5, id: 'arbaletrier', texte: 'L’arbalétrier vise avant de tirer : sors de la ligne rouge, ou mets une haie entre lui et toi.' },
+      { x: 57, id: 'arquebuse', texte: 'Un coffre, en haut du chemin : il cache une arme qui tire de loin. Prends-la, et change d’arme au camp ou en combat.' },
+      { x: 65.5, id: 'tambour', texte: 'Le tambour bat la charge : des enfants perdus accourent. Abats-le d’abord. Le double-solde, lui, ne recule pas sous tes coups.' },
+    ],
+  });
+
+  // Niveau 2 : le camp de Marignan, 13 septembre 1515, l'après-midi. Les Suisses sortent de Milan et chargent sans prévenir.
+  const MARIGNAN = Object.assign(terrainDe(NEMETON, false, SUISSES, OBJETS_V), {
+    id: 'marignan',
+    heros: 'renais',
+    titre: 'Le camp de Marignan',
+    epoque: 'Renaissance',
+    decor: 'marignan',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'Hans Coucou-Horloge',
+    musique: { ton: 1 },
+    textes: {
+      boss: 'Le capitaine des piquiers d’Uri. Il est toujours à l’heure, et il compte bien que tu ne le sois plus.',
+      bossTombe: ['Hans Coucou-Horloge recule', 'Ses pendules se taisent. Il rappelle ses piquiers dans la nuit qui tombe.'],
+      victoire: ['Le camp tient', 'Le soleil se couche, mais personne ne rentre chez soi : on se battra au clair de lune.'],
+      defaite: 'Le camp te garde',
+    },
+    intro: [
+      '13 septembre 1515, l’après-midi. Les Suisses sortent de Milan en silence, sans cavalerie, piques baissées.',
+      'Ils fondent sur le camp français, au milieu des fossés et des meules de foin. Le roi lui-même charge avec ses gendarmes.',
+      'Défends le camp. Trouve le capitaine suisse.',
+    ],
+    appels: [
+      { texte: 'Hans remonte sa pendule : des hallebardiers sortent des fossés.', qui: [{ t: 'hallebardier', de: 'haut', dx: -4 }, { t: 'couleuvrinier', de: 'bas', dx: 3 }] },
+      { texte: 'Le coucou sonne la demie : un double-solde enjambe le fossé.', qui: [{ t: 'doppel', de: 'arriere', y: 7.5 }, { t: 'arbaletrier', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'campV', texte: 'Le camp se divise : passe au-dessus ou au-dessous du grand fossé. Chaque voie a ses ennemis, et parfois son trésor.' },
+      { x: 21, id: 'impasseV', texte: 'Un coffre brille au fond d’un cul-de-sac, en bas. On y entre par la gauche.' },
+      { x: 26, id: 'couleuvrinier', texte: 'Le couleuvrinier pointe sa couleuvrine : un boulet tombe dans le cercle rouge. Quitte-le tôt.' },
+      { x: 56.5, id: 'dedaleV', texte: 'Les haies font trois voies, percées de brèches. Change de voie pour prendre les arbalétriers à revers.' },
+      { x: 92.5, id: 'hans', texte: 'Quand Hans crie « La toupie ! », sors vite du cercle et fuis-le : il te poursuit en tournant. Ensuite il a le tournis : frappe ! Ses pendules sonnent au bout du tic-tac : sors des cercles avant le coucou.' },
+    ],
+  });
+
+  // Niveau 3 : la bataille de nuit, 13 septembre 1515. On se bat au clair de lune, dans les canaux d'irrigation de la plaine.
+  const NUIT = Object.assign(terrainDe(TREBIE, true, SUISSES, OBJETS_V), {
+    id: 'nuit',
+    heros: 'renais',
+    titre: 'La bataille de nuit',
+    epoque: 'Renaissance',
+    decor: 'nuit',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la fin de la nuit',
+    musique: { ton: -3 },
+    textes: {
+      libre: ['La lune se couche', 'On n’y voit plus rien. Les deux armées s’arrêtent là où elles sont, à quelques pas l’une de l’autre.'],
+      victoire: ['La nuit est passée', 'On raconte que le roi a dormi quelques heures sur l’affût d’un canon. Emmeline, elle, n’a pas dormi du tout.'],
+      defaite: 'La nuit te garde',
+    },
+    intro: [
+      'La nuit tombe, et personne ne recule. On se bat au clair de lune, au milieu des canaux qui arrosent la plaine.',
+      'Les Suisses tiennent l’autre rive. Leurs arquebusiers tirent sur tout ce qui brille.',
+      'Passe les canaux de pont en pont. Tiens jusqu’au jour.',
+    ],
+    conseils: [
+      { x: 0, id: 'canaux', texte: 'Les canaux coupent la plaine. On ne marche pas dans l’eau : passe sur les ponts de planches. Les balles, elles, passent par-dessus.' },
+      { x: 24, id: 'arquebusier', texte: 'L’arquebusier suisse tire depuis l’autre rive : sa balle part très vite. Sors de la ligne rouge dès qu’elle paraît. Toi aussi, tu peux tirer par-dessus l’eau.' },
+      { x: 41, id: 'piquierS', texte: 'Le piquier suisse pique plus loin que tout le monde : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa pique.' },
+      { x: 84.5, id: 'carre', texte: 'Un carré suisse attend au bout des canaux : trois vagues. Bois tes potions avant d’avancer.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte V : les canaux de Zivido, 14 septembre 1515, à l'aube. Le combat reprend ; au bout, le Cardinal.
+  const ZIVIDO = Object.assign(terrainDe(TRASIMENE, false, SUISSES, OBJETS_V), {
+    id: 'zivido',
+    heros: 'renais',
+    titre: 'Les canaux de Zivido',
+    epoque: 'Renaissance',
+    decor: 'zivido',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'le Cardinal Fondu',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Il a juré de chasser les Français d’Italie à coups de crosse. Et de fondue.',
+      bossTombe: ['Le Cardinal s’enfuit', 'Il relève sa robe rouge et file vers Milan, son caquelon sous le bras.'],
+      victoire: ['Marignan est gagnée', 'Les Suisses rentrent à Milan en bon ordre. Sur le champ de bataille, le roi se fait armer chevalier par Bayard. Le cinquième âge s’achève.'],
+      defaite: 'Les canaux te gardent',
+    },
+    intro: [
+      '14 septembre 1515, à l’aube. Le combat reprend là où la nuit l’avait arrêté, au bord des étangs et des canaux de Zivido.',
+      'Les Suisses ont un chef qui ne se bat pas comme les autres : un cardinal, qui les mène à coups de sermons.',
+      'Avance au bord de l’eau. Trouve le Cardinal.',
+    ],
+    appels: [
+      { texte: 'Le Cardinal lève sa crosse : des arquebusiers sortent des roseaux.', qui: [{ t: 'arquebusier', de: 'haut', dx: -5 }, { t: 'arquebusier', de: 'bas', dx: 5 }] },
+      { texte: 'Le Cardinal bénit ses piquiers : ils ferment le cercle.', qui: [{ t: 'piquierS', de: 'arriere', y: 4 }, { t: 'piquierS', de: 'arriere', y: 9 }] },
+      { texte: 'Le Cardinal touille sa fondue : les hallebardiers accourent.', qui: [{ t: 'hallebardier', de: 'haut', dx: -3 }, { t: 'hallebardier', de: 'haut', dx: 3 }, { t: 'arbaletrier', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'etangs', texte: 'Les étangs de Zivido bordent le chemin. Les Suisses arrivent par les flancs : garde l’œil ouvert.' },
+      { x: 43, id: 'languesV', texte: 'L’étang s’avance en langues d’eau : passe par les pointes de terre, ou fais le tour.' },
+      { x: 94, id: 'cardinal', texte: 'Quand le Cardinal prêche, frappe-le, même de loin : il perd le fil. Sinon il se bénit, et rien ne l’atteint un moment. Sa fondue colle aux bottes : ne reste pas dedans. Sa crosse frappe deux fois : pare chaque coup.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   const VIRAGES = {
     vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
     trebie: [4, 40, 0, 86], trasimene: [4, 44, 0, 93], seine: [4, 40, 0], abbaye: [5, 44, 0, 90], petitpont: [4, 42, 0, 86], cite: [4, 46, 0, 93],
     loire: [4, 42, 0.5], bastille: [4, 40, 0.5, 90], augustins: [4, 46, 0.5, 86], tourelles: [4, 40, 0.5, 93],
+    lombardie: [4, 44, 0.5], marignan: [5, 46, 0, 91], nuit: [4, 44, 0.5, 86], zivido: [4, 40, 0.5, 93],
   };
   // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
   // qui avance dans l'eau. Un coffre attend au fond de chacun.
@@ -1418,6 +1604,7 @@ globalThis.OA = globalThis.OA || {};
     vallee: [67, 44], grotte: [19, 39], fleuve: [70, 46], steppe: [68, 43], boiens: [26, 46], nemeton: [26, 49],
     trebie: [26.5, 85], trasimene: [28, 70], seine: [25, 44], abbaye: [28, 47], petitpont: [26.5, 86], cite: [28, 71],
     loire: [31, 54], bastille: [28, 47], augustins: [34, 86], tourelles: [28, 71],
+    lombardie: [26, 46], marignan: [26, 49], nuit: [26.5, 85], zivido: [28, 70],
   };
   for (const N of OA.NIVEAUX) {
     const rc = RECOINS[N.id];

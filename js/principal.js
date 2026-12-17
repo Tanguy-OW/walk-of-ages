@@ -398,7 +398,7 @@
       const a = OA.ARMES[id];
       if ((a.heros || 'cro') !== save.heros) continue;
       if (save.armes.includes(id)) {
-        h += '<div class="ligne"><div><b>' + a.nom + '</b><small>Dégâts ' + a.degats + ' · Allonge ' + String(a.portee).replace('.', ',') + '. ' + a.texte + '</small></div>'
+        h += '<div class="ligne"><div><b>' + a.nom + '</b><small>Dégâts ' + a.degats + (a.tir ? ' · Portée ' : ' · Allonge ') + String(a.portee).replace('.', ',') + (a.tir ? ' · Recharge ' + String(a.tir.recharge).replace('.', ',') + ' s' : '') + '. ' + a.texte + '</small></div>'
           + (save.arme === id ? '<span class="etat">En main</span>' : '<button class="mini" data-a="equiper" data-v="' + id + '">Prendre</button>') + '</div>';
       } else h += '<div class="ligne verrou"><div><b>Arme inconnue</b><small>À trouver : ' + a.origine[0].toLowerCase() + a.origine.slice(1) + '.</small></div></div>';
     }
@@ -460,7 +460,7 @@
       // 17 déc. : finir les quatre niveaux de l'époque d'avant suffit, sans payer d'or ni viser le niveau 5.
       const prec = avant(prochain), fini = acteFini(prec), pp = OA.PERSOS[prec], i = OA.ORDRE.indexOf(prochain);
       const li = (ok, t) => '<span class="' + (ok ? 'ok' : 'non') + '">' + (ok ? '✓ ' : '○ ') + t + '</span>';
-      h += '<div class="conditions"><b>Pour débloquer le ' + OA.FRISE[i].nom.toLowerCase() + ' :</b>'
+      h += '<div class="conditions"><b>Pour débloquer ' + (OA.FRISE[i].art || 'le ') + OA.FRISE[i].nom.toLowerCase() + ' :</b>'
         + li(fini, 'les 4 niveaux de l’' + pp.acte.split(' — ')[0].replace('Acte', 'acte') + ' terminés avec ' + pp.nom)
         + '<button class="mini" data-a="heritier"' + (fini ? '' : ' disabled') + '>Débloquer</button></div>';
     }

@@ -69,6 +69,8 @@
     barrit: () => { ton(190, 520, 0.32, 'sawtooth', 0.3); ton(520, 300, 0.75, 'sawtooth', 0.3, 0.3); bruit(1.0, 620, 0.4, 1.2); },
     masse: () => { bruit(0.3, 160, 0.8, 0.7); ton(105, 40, 0.3, 'sine', 0.5); },
     tison: () => { bruit(0.28, 900, 0.5, 0.6); ton(260, 90, 0.2, 'triangle', 0.3); },
+    // La détonation d'une arme à feu : un claquement sec, puis le grondement de la poudre.
+    tir: () => { bruit(0.08, 2600, 0.7, 1.2); bruit(0.35, 260, 0.6, 0.8); ton(150, 50, 0.25, 'sine', 0.35); },
     achat: () => { ton(880, 880, 0.09, 'triangle', 0.2); ton(1320, 1320, 0.2, 'triangle', 0.2, 0.08); },
   };
 
