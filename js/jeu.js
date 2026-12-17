@@ -850,7 +850,7 @@
             e.renfort = true; e.etat = 'rugit'; e.t = 0; P.secousse = 9;
             apparaitre(P, 'loup', { de: 'haut', x: borne(e.x - 2, zd.x0 + 1, zd.x1 - 1) }, e.zone);
             apparaitre(P, 'loup', { de: 'bas', x: borne(e.x + 2, zd.x0 + 1, zd.x1 - 1) }, e.zone);
-            evt(P, 'rugit'); evt(P, 'renfort', { texte: 'Slip Lip appelle la meute.' });
+            evt(P, 'rugit'); evt(P, 'renfort', { texte: 'Split Lip appelle la meute.' });
             break;
           }
           if (j.etat === 'mort') break;

@@ -50,7 +50,7 @@ globalThis.OA = globalThis.OA || {};
     lance: { nom: 'Lance à pointe de silex', degats: 12, portee: 2.5, arc: 0.5, cadence: 0.95, recul: 1.2, fente: 2.4,
       texte: 'Très longue portée, en ligne droite : tiens-les à distance. Le 3e coup est une fente.', origine: 'Dans un ballot de la vallée gelée' },
     hache: { nom: 'Hache de pierre', degats: 19, portee: 1.3, arc: 1.15, cadence: 1.4, recul: 2, fort: true,
-      texte: 'Lente mais terrible : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Slip Lip, l’ours des cavernes' },
+      texte: 'Lente mais terrible : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Split Lip, l’ours qui ronfle' },
     // Règle de Tanguy : trois armes par époque, pas une de plus (celle du départ, et deux à trouver).
     // Les lames de silex et l'épieu d'ivoire ont été retirés ; leur dessin reste dans dessin.js, au cas où.
     // Les armes du légionnaire (heros : à qui elles appartiennent ; sans rien, c'est Dominique).
@@ -66,7 +66,7 @@ globalThis.OA = globalThis.OA || {};
     angon: { heros: 'franc', nom: 'Angon', degats: 13, portee: 2.5, arc: 0.45, cadence: 1, recul: 1.3, fente: 2.3,
       texte: 'Le javelot franc à crochets : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans un coffre, sur les rives de la Seine' },
     francisque: { heros: 'franc', nom: 'Francisque', degats: 18, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 1.9, fort: true,
-      texte: 'La hache des Francs, au fer recourbé : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Rollon le Marcheur' },
+      texte: 'La hache des Francs, au fer recourbé : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Félicien Maudit-Rouquin' },
   };
 
 
@@ -193,10 +193,10 @@ globalThis.OA = globalThis.OA || {};
     // lourd : les coups simples ne le font ni reculer ni broncher ; seuls le 3e coup, la spéciale et la parade l'arrêtent.
     briseur: { nom: 'Briseur d’os', pv: 120, vitesse: 1.7, degats: 20, xp: 3, or: [3, 7], rayon: 0.52,
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.45, lourd: true },
-    ours: { nom: 'Slip Lip, l’ours des cavernes', boss: true, pv: 900, vitesse: 1.9, degats: 22, xp: 15, or: [35, 35], rayon: 1.0,
+    ours: { nom: 'Split Lip, l’ours qui ronfle', boss: true, pv: 900, vitesse: 1.9, degats: 22, xp: 15, or: [35, 35], rayon: 1.0,
       recup: 0.9, arme: 'hache' },
     // fragile : dégâts multipliés quand il est sonné.
-    mammouth: { nom: 'Vieux-Père, le mammouth', boss: true, pv: 1500, vitesse: 1.7, degats: 24, xp: 25, or: [60, 60], rayon: 1.45,
+    mammouth: { nom: 'Vieux-Père, le mammouth égoïste', boss: true, pv: 1500, vitesse: 1.7, degats: 24, xp: 25, or: [60, 60], rayon: 1.45,
       recup: 0.9, fragile: 1.5 },
     // Acte II. ia : la façon de se battre, reprise d'un ennemi du premier acte.
     molosse: { nom: 'Molosse de guerre', ia: 'loup', pv: 26, vitesse: 3.6, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
@@ -234,7 +234,7 @@ globalThis.OA = globalThis.OA || {};
     libyen: { nom: 'Lancier libyen', ia: 'piquier', pv: 95, vitesse: 2.0, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.7, larg: 0.9 },
     // Hannibal sur Surus, son dernier éléphant. L'éléphant charge, balaie de la trompe et piétine ; Hannibal, borgne, lance ses javelots d'en haut.
-    hannibal: { nom: 'Hannibal sur Surus', boss: true, pv: 1600, vitesse: 1.8, degats: 24, xp: 30, or: [70, 70], rayon: 1.45,
+    hannibal: { nom: 'Hannibal et Troicenbal', boss: true, pv: 1600, vitesse: 1.8, degats: 24, xp: 30, or: [70, 70], rayon: 1.45,
       recup: 0.9, arme: 'falcata', fragile: 1.5 },
     // Acte III : les Danois de Sigfred devant Paris, 885.
     // Le pillard : hache et bouclier rond peint, il frappe vite et revient à la charge.
@@ -254,12 +254,12 @@ globalThis.OA = globalThis.OA || {};
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.5, lourd: true },
     // Rollon le Marcheur : si grand qu'aucun cheval ne pouvait le porter. Il balaie de sa francisque, fonce épaule en avant,
     // abat sa hache au sol quand il est blessé, et rameute ses hommes.
-    rollon: { nom: 'Rollon le Marcheur', boss: true, pv: 920, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.75,
+    rollon: { nom: 'Félicien Maudit-Rouquin', boss: true, pv: 920, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.75,
       recup: 0.95, arme: 'francisque' },
     // Sigfred, roi de mer des Danois : grande hache, mur de boucliers, haches de jet ; il appelle ses équipages.
-    sigfred: { nom: 'Sigfred, roi de mer', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
+    sigfred: { nom: 'Humide Jack', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.95, fragile: 1.4 },
-    druide: { nom: 'Le Druide aux corbeaux', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
+    druide: { nom: 'Ludovic et ses corbeaux désagréables', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
 
@@ -356,11 +356,11 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Préhistoire',
     decor: 'grotte',
     fin: { type: 'grotte', objet: 'feu' },
-    bout: 'Slip Lip, l’ours des cavernes',
+    bout: 'Split Lip, l’ours qui ronfle',
     musique: { ton: -4 },
     textes: {
       boss: 'Le gardien du feu volé.',
-      bossTombe: ['Slip Lip est tombé', 'Reprends le feu.'],
+      bossTombe: ['Split Lip est tombé', 'Reprends le feu.'],
       victoire: ['Le feu est repris', 'Dominique ressort de la grotte, la braise serrée contre sa poitrine. Le clan vivra jusqu’au printemps.'],
       defaite: 'Le noir t’emporte',
     },
@@ -369,7 +369,7 @@ globalThis.OA = globalThis.OA || {};
     depart: { x: 2.5, y: 4 },
     intro: [
       'La grotte s’enfonce sous la montagne.',
-      'Le clan de la Dent y garde le feu volé, près de la bête qui dort au fond : Slip Lip, l’ours des cavernes.',
+      'Le clan de la Dent y garde le feu volé, près de la bête qui dort au fond : Split Lip, l’ours qui ronfle.',
       'Avance vers la lueur. Reprends le feu.',
     ],
     zones: [
@@ -400,7 +400,7 @@ globalThis.OA = globalThis.OA || {};
     conseils: [
       { x: 25.5, id: 'braise', texte: 'Le Porte-braise lance un tison là où tu te tiens : sors du cercle rouge avant qu’il se referme.' },
       { x: 42.5, id: 'briseur', texte: 'Le Briseur d’os ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il dégage sa massue.' },
-      { x: 73.5, id: 'ours', texte: 'Slip Lip annonce ses coups en rouge sur le sol. Écarte-toi, puis frappe.' },
+      { x: 73.5, id: 'ours', texte: 'Split Lip annonce ses coups en rouge sur le sol. Écarte-toi, puis frappe.' },
     ],
   };
 
@@ -481,14 +481,14 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Préhistoire',
     decor: 'steppe',
     fin: { type: 'defile', objet: 'defense' },
-    bout: 'Vieux-Père, le mammouth',
+    bout: 'Vieux-Père, le mammouth égoïste',
     musique: { ton: -2 },
     longueur: 116,
     largeur: 9,
     depart: { x: 2.5, y: 4.5 },
     intro: [
       'La steppe, enfin. Les troupeaux passent par le défilé, tout au bout.',
-      'Le clan de la Dent le garde, avec la bête qu’il vénère : Vieux-Père, le mammouth.',
+      'Le clan de la Dent le garde, avec la bête qu’il vénère : Vieux-Père, le mammouth égoïste.',
       'Traverse la steppe. Ouvre le passage aux tiens.',
     ],
     textes: {
@@ -620,11 +620,11 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Antiquité',
     decor: 'nemeton',
     fin: { type: 'defile', objet: 'aigle' },
-    bout: 'le Druide aux corbeaux',
+    bout: 'Ludovic et ses corbeaux désagréables',
     musique: { ton: 1 },
     textes: {
       boss: 'Il appelle la foudre. Ses guerriers le croient immortel.',
-      bossTombe: ['Le druide est tombé', 'Reprends l’aigle de la légion.'],
+      bossTombe: ['Ludovic est tombé', 'Reprends l’aigle de la légion.'],
       victoire: ['L’aigle est repris', 'Jean-Christophe sort du bois sacré, l’aigle levé. Au loin, sur la Trébie, le camp d’Hannibal allume ses feux.'],
       defaite: 'Le bois sacré te garde',
     },
@@ -633,7 +633,7 @@ globalThis.OA = globalThis.OA || {};
     depart: { x: 2.5, y: 7.5 },
     intro: [
       'Les Boïens ont emporté l’aigle de ta légion dans leur bois sacré.',
-      'Leur druide y appelle la foudre et les corbeaux. Ses guerriers le croient immortel.',
+      'Leur druide, Ludovic, y appelle la foudre et les corbeaux. Ses guerriers le croient immortel.',
       'Entre dans le bois. Choisis ta voie entre les rochers. Reprends l’aigle.',
     ],
     zones: [
@@ -658,8 +658,8 @@ globalThis.OA = globalThis.OA || {};
     ],
     // Ce que le druide appelle à 66 % et 33 % de sa vie.
     appels: [
-      { texte: 'Le druide frappe le sol de son bâton : des guerriers sortent du bois.', qui: [{ t: 'gaulois', de: 'haut', dx: -4 }, { t: 'eubage', de: 'bas', dx: 3 }] },
-      { texte: 'Le druide hurle : un Gésate se jette dans le cercle.', qui: [{ t: 'gesate', de: 'arriere', y: 7.5 }, { t: 'frondeur', de: 'bas', dx: 0 }] },
+      { texte: 'Ludovic frappe le sol de son bâton : des guerriers sortent du bois.', qui: [{ t: 'gaulois', de: 'haut', dx: -4 }, { t: 'eubage', de: 'bas', dx: 3 }] },
+      { texte: 'Ludovic hurle : un Gésate se jette dans le cercle.', qui: [{ t: 'gesate', de: 'arriere', y: 7.5 }, { t: 'frondeur', de: 'bas', dx: 0 }] },
     ],
     coffres: [
       { x: 20.6, y: -2.8, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
@@ -694,7 +694,7 @@ globalThis.OA = globalThis.OA || {};
       { x: 21, id: 'impasse', texte: 'Une amphore brille au fond d’un cul-de-sac, en bas. On y entre par la gauche.' },
       { x: 26, id: 'eubage', texte: 'L’Eubage jette une braise là où tu te tiens : sors du cercle rouge avant qu’il se referme.' },
       { x: 56.5, id: 'dedale', texte: 'Le dédale : trois voies, des brèches dans les murs. Change de voie pour prendre les frondeurs à revers.' },
-      { x: 92.5, id: 'druide', texte: 'Le druide fuit le corps à corps et frappe de loin. Quand il s’affaisse après sa foudre, il est sans défense : cours-lui dessus.' },
+      { x: 92.5, id: 'druide', texte: 'Ludovic fuit le corps à corps et frappe de loin. Quand il s’affaisse après sa foudre, il est sans défense : cours-lui dessus.' },
     ],
   };
 
@@ -790,11 +790,11 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Antiquité',
     decor: 'trasimene',
     fin: { type: 'defile', objet: 'anneau' },
-    bout: 'Hannibal sur Surus',
+    bout: 'Hannibal et Troicenbal',
     musique: { ton: -2 },
     textes: {
-      boss: 'Hannibal a perdu un œil dans les marais. Il ne lui reste qu’un éléphant : Surus. Ils suffiront.',
-      bossTombe: ['Surus s’effondre', 'Hannibal s’enfuit dans le brouillard. Il a laissé tomber son anneau.'],
+      boss: 'Hannibal a perdu un œil dans les marais. Il ne lui reste qu’un éléphant : Troicenbal. Ils suffiront.',
+      bossTombe: ['Troicenbal s’effondre', 'Hannibal s’enfuit dans le brouillard. Il a laissé tomber son anneau.'],
       victoire: ['Le brouillard se lève', 'Rome a perdu la bataille du lac. Mais Hannibal s’est enfui à pied, et Jean-Christophe garde son anneau d’or. Le deuxième âge s’achève.'],
       defaite: 'Le lac te garde',
     },
@@ -830,7 +830,7 @@ globalThis.OA = globalThis.OA || {};
     appels: [
       { texte: 'Hannibal lève son javelot : les Numides sortent du brouillard.', qui: [{ t: 'numide', de: 'haut', dx: -5 }, { t: 'numide', de: 'bas', dx: 5 }] },
       { texte: 'Hannibal crie un ordre : les Libyens ferment le cercle.', qui: [{ t: 'libyen', de: 'arriere', y: 4 }, { t: 'libyen', de: 'arriere', y: 9 }] },
-      { texte: 'Surus barrit : les Gaulois d’Hannibal dévalent la colline.', qui: [{ t: 'gaulois', de: 'haut', dx: -3 }, { t: 'gaulois', de: 'haut', dx: 3 }, { t: 'baleare', de: 'bas', dx: 0 }] },
+      { texte: 'Troicenbal barrit : les Gaulois d’Hannibal dévalent la colline.', qui: [{ t: 'gaulois', de: 'haut', dx: -3 }, { t: 'gaulois', de: 'haut', dx: 3 }, { t: 'baleare', de: 'bas', dx: 0 }] },
     ],
     coffres: [
       // Au fond de la voie du lac, derrière l'anse.
@@ -861,7 +861,7 @@ globalThis.OA = globalThis.OA || {};
     conseils: [
       { x: 0, id: 'brouillard', texte: 'Le brouillard cache les collines. L’armée d’Hannibal y attend : guette les flancs.' },
       { x: 43, id: 'anses', texte: 'Le lac s’avance en langues d’eau : passe par les pointes de terre, ou fais le tour par la colline.' },
-      { x: 94, id: 'hannibal', texte: 'Surus charge droit devant : écarte-toi, il s’assomme contre les rochers et le bord. Quand Hannibal lève le bras, trois javelots arrivent en éventail.' },
+      { x: 94, id: 'hannibal', texte: 'Troicenbal charge droit devant : écarte-toi, il s’assomme contre les rochers et le bord. Quand Hannibal lève le bras, trois javelots arrivent en éventail.' },
     ],
   };
 
@@ -943,11 +943,11 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Haut Moyen Âge',
     decor: 'abbaye',
     fin: { type: 'defile', objet: 'reliquaire' },
-    bout: 'Rollon le Marcheur',
+    bout: 'Félicien Maudit-Rouquin',
     musique: { ton: 1 },
     textes: {
       boss: 'On dit qu’aucun cheval ne peut le porter. Alors il marche, et il arrive toujours.',
-      bossTombe: ['Rollon recule', 'Il crie à ses hommes de lever le camp. Le reliquaire de saint Germain est là, dans la poussière.'],
+      bossTombe: ['Félicien recule', 'Il crie à ses hommes de lever le camp. Le reliquaire de saint Germain est là, dans la poussière.'],
       victoire: ['Le reliquaire est sauvé', 'Michel sort de l’abbaye, le reliquaire sous le bras. Devant lui, le Petit-Pont et sa tour de bois, la dernière avant la Cité.'],
       defaite: 'L’abbaye te garde',
     },
@@ -977,8 +977,8 @@ globalThis.OA = globalThis.OA || {};
     ],
     // Ce que fait venir Rollon, aux deux tiers et au tiers de sa vie.
     appels: [
-      { texte: 'Rollon frappe son bouclier : ses pillards accourent du cloître.', qui: [{ t: 'pillard', de: 'haut', dx: -4 }, { t: 'pillard', de: 'bas', dx: 4 }] },
-      { texte: 'Rollon hurle : un berserk enjambe le mur.', qui: [{ t: 'berserk', de: 'haut', dx: 0 }, { t: 'archer', de: 'arriere', y: 11 }] },
+      { texte: 'Félicien frappe son bouclier : ses pillards accourent du cloître.', qui: [{ t: 'pillard', de: 'haut', dx: -4 }, { t: 'pillard', de: 'bas', dx: 4 }] },
+      { texte: 'Félicien hurle : un berserk enjambe le mur.', qui: [{ t: 'berserk', de: 'haut', dx: 0 }, { t: 'archer', de: 'arriere', y: 11 }] },
     ],
     coffres: [
       { x: 22.5, y: -1.5, contenu: [{ k: 'or', n: 16 }, { k: 'potion' }] },
@@ -997,7 +997,7 @@ globalThis.OA = globalThis.OA || {};
     conseils: [
       { x: 0, id: 'abbaye', texte: 'Les murs du cloître coupent l’enclos : passe au-dessus ou au-dessous. Ils arrêtent aussi les flèches.' },
       { x: 23.5, id: 'lancier', texte: 'Le lancier danois pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa lance. Une parade au bon moment le renverse.' },
-      { x: 91, id: 'rollon', texte: 'Rollon fonce épaule en avant : écarte-toi, il s’assomme contre les murs. Quand il lève sa hache à deux mains, sors du cercle rouge. Ses haches de jet, en orange, ne se parent pas : sors de leur trajectoire.' },
+      { x: 91, id: 'rollon', texte: 'Félicien fonce épaule en avant : écarte-toi, il s’assomme contre les murs. Quand il lève sa hache à deux mains, sors du cercle rouge. Ses haches de jet, en orange, ne se parent pas : sors de leur trajectoire.' },
     ],
   };
 
@@ -1014,7 +1014,7 @@ globalThis.OA = globalThis.OA || {};
     musique: { ton: 3 },
     textes: {
       libre: ['La tour tient encore', 'Les douze défenseurs t’ouvrent la porte. Passe par la tour : la Cité est derrière.'],
-      victoire: ['Le Petit-Pont est franchi', 'Michel entre dans la Cité par une barque, de nuit. Sur les remparts, le comte Eudes l’attend. Sigfred prépare son dernier assaut.'],
+      victoire: ['Le Petit-Pont est franchi', 'Michel entre dans la Cité par une barque, de nuit. Sur les remparts, le comte Eudes l’attend. Humide Jack prépare son dernier assaut.'],
       defaite: 'La crue te garde',
     },
     longueur: 110,
@@ -1078,12 +1078,12 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Haut Moyen Âge',
     decor: 'cite',
     fin: { type: 'defile', objet: 'etendard' },
-    bout: 'Sigfred, roi de mer',
+    bout: 'Humide Jack',
     musique: { ton: -2 },
     textes: {
-      boss: 'Sigfred a juré de passer. Il est venu prendre Paris lui-même, sous son étendard au corbeau.',
-      bossTombe: ['Sigfred rompt', 'Il recule vers ses navires. Son étendard au corbeau reste planté dans la boue.'],
-      victoire: ['Paris a tenu', 'Sigfred lève le siège. Michel rapporte l’étendard au corbeau au comte Eudes, sur les remparts. Le troisième âge s’achève.'],
+      boss: 'Humide Jack a juré de passer. Il est venu prendre Paris lui-même, sous son étendard au corbeau.',
+      bossTombe: ['Humide Jack rompt', 'Il recule vers ses navires. Son étendard au corbeau reste planté dans la boue.'],
+      victoire: ['Paris a tenu', 'Humide Jack lève le siège. Michel rapporte l’étendard au corbeau au comte Eudes, sur les remparts. Le troisième âge s’achève.'],
       defaite: 'Les remparts te gardent',
     },
     longueur: 120,
@@ -1091,8 +1091,8 @@ globalThis.OA = globalThis.OA || {};
     depart: { x: 2.5, y: 6.5 },
     intro: [
       'Été 886. Depuis presque un an, Paris tient. Les Danois ont tout essayé : béliers, tours roulantes, navires en feu.',
-      'Ce matin, Sigfred mène lui-même le dernier assaut contre la porte de la Cité.',
-      'Longe les remparts. Trouve Sigfred devant la porte. Abats son étendard.',
+      'Ce matin, Humide Jack mène lui-même le dernier assaut contre la porte de la Cité.',
+      'Longe les remparts. Trouve Humide Jack devant la porte. Abats son étendard.',
     ],
     zones: [
       { x: 8, x0: 4, x1: 22, vagues: [
@@ -1112,9 +1112,9 @@ globalThis.OA = globalThis.OA || {};
     ],
     // Ce que fait venir Sigfred, à 75 %, 50 % et 25 % de sa vie : ses équipages, chacun à sa façon.
     appels: [
-      { texte: 'Sigfred sonne du cor : un équipage saute de son navire. La Seine monte !', qui: [{ t: 'pillard', de: 'bas', dx: -5 }, { t: 'pillard', de: 'bas', dx: 5 }] },
-      { texte: 'Sigfred crie un ordre : ses archers garnissent la rive. L’eau gagne encore.', qui: [{ t: 'archer', de: 'arriere', y: 3 }, { t: 'archer', de: 'arriere', y: 10 }] },
-      { texte: 'Sigfred lève son étendard : ses berserks hurlent. Il ne reste qu’un îlot de terre.', qui: [{ t: 'berserk', de: 'haut', dx: -3 }, { t: 'pillard', de: 'haut', dx: 3 }, { t: 'portefeu', de: 'bas', dx: 0 }] },
+      { texte: 'Humide Jack sonne du cor : un équipage saute de son navire. La Seine monte !', qui: [{ t: 'pillard', de: 'bas', dx: -5 }, { t: 'pillard', de: 'bas', dx: 5 }] },
+      { texte: 'Humide Jack crie un ordre : ses archers garnissent la rive. L’eau gagne encore.', qui: [{ t: 'archer', de: 'arriere', y: 3 }, { t: 'archer', de: 'arriere', y: 10 }] },
+      { texte: 'Humide Jack lève son étendard : ses berserks hurlent. Il ne reste qu’un îlot de terre.', qui: [{ t: 'berserk', de: 'haut', dx: -3 }, { t: 'pillard', de: 'haut', dx: 3 }, { t: 'portefeu', de: 'bas', dx: 0 }] },
     ],
     coffres: [
       { x: 21, y: 12.2, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
@@ -1137,7 +1137,7 @@ globalThis.OA = globalThis.OA || {};
     feux: [{ x: 23, y: 12.9 }, { x: 65, y: 12.9 }, { x: 93, y: 6.5 }],
     conseils: [
       { x: 0, id: 'remparts', texte: 'Les Danois tiennent le pied des remparts. Les fossés sont pleins d’eau : passe sur les levées de terre.' },
-      { x: 94, id: 'sigfred', texte: 'Quand Sigfred lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent. À chaque appel, la Seine monte et l’arène rétrécit.' },
+      { x: 94, id: 'sigfred', texte: 'Quand Humide Jack lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent. À chaque appel, la Seine monte et l’arène rétrécit.' },
     ],
   };
 
