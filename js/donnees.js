@@ -373,7 +373,7 @@ globalThis.OA = globalThis.OA || {};
     // ses chats noirs, et l'heure du thé (voir jeu.js).
     talbot: { nom: 'Melvil Mac Fluffy', boss: true, pv: 1400, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
       recup: 0.95, arme: 'masse', fragile: 1.4 },
-    // Archi-Brune de Sainte Bertil (nom choisi par Tanguy, d'après Glasdale, capitaine des Tourelles) :
+    // Archi-Brune de Sainte Bertil, une femme (nom choisi par Tanguy ; le rôle de Glasdale, capitaine des Tourelles) :
     // enchaînement à l'épée, bombarde, poix (voir jeu.js).
     glacidas: { nom: 'Archi-Brune de Sainte Bertil', boss: true, pv: 1700, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.9, fragile: 1.4 },
@@ -1385,7 +1385,7 @@ globalThis.OA = globalThis.OA || {};
     musique: { ton: -1 },
     textes: {
       boss: 'Archi-Brune de Sainte Bertil a juré de brûler la Pucelle. Pour l’instant, c’est le pont des Tourelles qui brûle.',
-      bossTombe: ['Archi-Brune tombe à l’eau', 'Le pont-levis cède sous le poids de l’armure. Archi-Brune disparaît dans la Loire, et l’étendard de Jeanne passe sur le pont.'],
+      bossTombe: ['Archi-Brune tombe à l’eau', 'Le pont-levis cède sous son armure. Elle disparaît dans la Loire, et l’étendard de Jeanne passe sur le pont.'],
       victoire: ['Orléans est délivrée', 'Le 8 mai 1429, les Anglais lèvent le siège. Sylvain rapporte l’étendard de Jeanne dans la ville en fête. Le quatrième âge s’achève.'],
       defaite: 'Les Tourelles te gardent',
     },
@@ -1396,12 +1396,12 @@ globalThis.OA = globalThis.OA || {};
     ],
     appels: [
       { texte: 'Une barque en feu heurte le pont : les planches s’embrasent !', qui: [{ t: 'coutilier', de: 'bas', dx: -5 }, { t: 'coutilier', de: 'bas', dx: 5 }] },
-      { texte: 'Archi-Brune crie un ordre : les archers garnissent le fort. Le feu gagne encore.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
-      { texte: 'Archi-Brune jure par saint Georges : les chevaliers chargent, et le pont flambe de partout.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
+      { texte: 'Archi-Brune crie un ordre : ses archers garnissent le fort. Le feu gagne encore.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
+      { texte: 'Archi-Brune jure par saint Georges : ses chevaliers chargent, et le pont flambe de partout.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
     ],
     conseils: [
       { x: 0, id: 'tourelles', texte: 'Les fossés du fort sont pleins d’eau : passe sur les levées de terre.' },
-      { x: 94, id: 'glacidas', texte: 'Archi-Brune frappe trois fois d’affilée : pare chaque coup. Les pots de poix laissent du feu sur le pont : ne reste pas dedans. Au cri de « Bombarde ! », un boulet balaie toute la bande orange : sors-en vite.' },
+      { x: 94, id: 'glacidas', texte: 'Archi-Brune frappe trois fois d’affilée : pare chaque coup. Ses pots de poix laissent du feu sur le pont : ne reste pas dedans. Quand elle crie « Bombarde ! », un boulet balaie toute la bande orange : sors-en vite.' },
     ],
   });
 

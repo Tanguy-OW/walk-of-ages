@@ -309,8 +309,9 @@
   // Talbot : grande armure, tabard écartelé rouge et or aux lions, plumet sur le bassinet.
   const PAL_TALBOT = Object.assign({}, ANG, { croixRouge: false, casque: '#cfd5d8', bassinet: true, botte: '#8a9298', jambe: '#b0b8be', braies: '#b0b8be', fourrure: '#a8201a', bord: '#e0b84a',
     cape: 'large', manteau: '#1e2a52', barbe: '#d8d0c0', moustache: true, cheveux: '#d8d0c0', torque: '#e0b84a' });
-  // Glacidas : armure noircie, tabard blanc à croix rouge, grand manteau rouge, bouclier à croix.
-  const PAL_GLACIDAS = Object.assign({}, ANG, { casque: '#7a8288', bassinet: true, visiere: true, botte: '#5e666c', jambe: '#7a8288', braies: '#7a8288', fourrure: '#e8e2d4', bord: '#b8241e',
+  // Archi-Brune de Sainte Bertil : armure noircie, tabard blanc à croix rouge, grand manteau rouge, bouclier à croix ;
+  // tête nue, ses longs cheveux bruns sur les épaules.
+  const PAL_GLACIDAS = Object.assign({}, ANG, { casque: null, bassinet: false, visiere: false, cheveuxLongs: true, cheveux: '#4a2a18', peau: '#e8bc9c', botte: '#5e666c', jambe: '#7a8288', braies: '#7a8288', fourrure: '#e8e2d4', bord: '#b8241e',
     cape: 'large', manteau: '#8a1a16', bouclier: { w: 8.2, h: 8.6, c: '#e8e2d4', peint: '#b8241e', bord: '#5e666c', umbo: '#9aa0a4', dos: '#5a3a22' } });
   const PAL_VIKINGS = { pillard: [PAL_PILLARD, 'hacheFer', 0.95], archer: [PAL_ARCHER, 'arc', 0.92], lancier: [PAL_LANCIER_D, 'lance', 1.0],
     portefeu: [PAL_PORTEFEU, 'torche', 0.92], berserk: [PAL_BERSERK, 'hacheDanoise', 1.2],
