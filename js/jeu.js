@@ -19,10 +19,12 @@
   const MAMMOUTH = { porteeDef: 3.7, arcDef: 1.1, rayonPietine: 3.9, vitesseCharge: 11.5, rayonRoc: 1.7 };
   const PREP_HANNIBAL = { trompe: 0.75, charge: 0.85, pietine: 1.05, javelots: 0.9 };
   const HANNIBAL = { porteeTrompe: 3.6, arcTrompe: 1.1, rayonPietine: 3.8, vitesseCharge: 12, ecart: 0.24 };
-  const PREP_ROLLON = { balaie: 0.75, epaule: 0.95, abat: 1.15 };
-  const ROLLON = { porteeBalaie: 2.5, arcBalaie: 1.15, rayonAbat: 2.8, vitesseCharge: 9.5 };
+  const PREP_ROLLON = { balaie: 0.75, epaule: 0.95, abat: 1.15, jet: 0.9 };
+  const ROLLON = { porteeBalaie: 2.5, arcBalaie: 1.15, rayonAbat: 2.8, vitesseCharge: 9.5, ecartJet: 0.3, vitesseJet: 9.5, degatsJet: 14 };
   const PREP_SIGFRED = { hache: 0.7, haches: 0.85, bond: 1.0, mur: 0.35 };
   const SIGFRED = { porteeHache: 2.6, arcHache: 1.05, rayonBond: 1.9, ecart: 0.2, mur: 2.0 };
+  // La crue que Sigfred lâche sur la rive, à chacun de ses appels : l'arène rétrécit par l'avant (la Seine) et par les côtés.
+  const CRUE = { y1: [10.8, 9.2, 7.8], bord: [2, 4, 6], vitesse: 0.9 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
   const DRUIDE = { rayonFoudre: 1.15, rayonSouffle: 2.7, porteeBaton: 2.1, arcBaton: 1.0, seuilFuite: 75 };
 
@@ -336,7 +338,7 @@
     dx /= m; dy /= m;
     let garde = false;
     if (j.etat === 'garde') {
-      if (j.tGarde <= FENETRE_PARADE) {
+      if (j.tGarde <= FENETRE_PARADE && !opts.nonParable) {
         P.stats.parades++;
         P.gel = 0.08; P.secousse = Math.max(P.secousse, 5);
         texte(P, j.x, j.y, 2, 'PARADE', '#ffffff', true);
@@ -350,7 +352,7 @@
         return 'parade';
       }
       garde = true;
-      deg *= opts.briseGarde ? 0.5 : 0.25;
+      deg *= opts.briseGarde || opts.nonParable ? 0.5 : 0.25;
     }
     deg *= P.diff.degats * (niveau(P) >= 4 ? 0.75 : 1) * (j.effets.peau > 0 ? 0.5 : 1);
     deg = Math.max(1, Math.round(deg));
@@ -382,7 +384,7 @@
     const j = P.joueur;
     j.x = P.reprise.x; j.y = P.reprise.y; j.z = 0; j.kx = j.ky = 0; j.fx = 1; j.fy = 0;
     j.pv = j.pvMax; j.etat = 'libre'; j.invul = 2; j.combo = 0;
-    P.ennemis.length = 0; P.projectiles.length = 0;
+    P.ennemis.length = 0; P.projectiles.length = 0; P.crue = null;
     if (P.zone) { P.zone.etat = P.zone.def.boss && P.bossMort ? 'finie' : 'attente'; P.zone.vague = -1; P.zone = null; }
     P.etat = 'jeu';
     evt(P, 'reprise');
@@ -493,7 +495,29 @@
     let x0 = 0.5, x1 = N.longueur - 0.8;
     if (P.zone) { x0 = Math.max(x0, P.zone.def.x0); x1 = Math.min(x1, P.zone.def.x1); }
     j.x = borne(j.x, x0, x1);
+    horsCrue(P, j, 0.4);
     bloquer(P, j, 0.4, false);
+  }
+  // L'eau de la crue repousse vers la terre ferme ce qui s'y trouve.
+  function horsCrue(P, o, m) {
+    const c = P.crue;
+    if (!c) return;
+    if (o.y > c.y1 - m) o.y = c.y1 - m;
+    o.x = borne(o.x, c.x0 + m, c.x1 - m);
+  }
+  // L'eau monte (ou se retire) doucement vers son niveau.
+  function majCrue(P, dt) {
+    const c = P.crue;
+    if (!c) return;
+    const W = P.N.largeur, v = CRUE.vitesse * dt;
+    const cb = P.bossMort || !P.zone ? null : c.cible;
+    const vers = (a, b) => (Math.abs(b - a) <= v ? b : a + Math.sign(b - a) * v);
+    if (cb) { c.y1 = vers(c.y1, cb.y1); c.x0 = vers(c.x0, cb.x0); c.x1 = vers(c.x1, cb.x1); }
+    else {
+      // Sigfred tombé : la Seine rentre dans son lit.
+      c.y1 = vers(c.y1, W + 0.5); c.x0 = vers(c.x0, c.x0 - 3); c.x1 = vers(c.x1, c.x1 + 3);
+      if (c.y1 >= W + 0.5) P.crue = null;
+    }
   }
 
   // Garde quelque chose (rayon m) hors de la roche : contre une paroi de face, il glisse le long ;
@@ -541,6 +565,8 @@
     else if (sp.de === 'bas') { e.x = sp.x; e.y = W + 1.4; e.z = -0.6; e.ex = sp.x; e.ey = W - 1.3; }
     else if (sp.de === 'fond') { e.x = P.N.longueur + 1.6 + (d.rayon - 1) * 2; e.y = W / 2; e.ex = zd.x1 - 3.5 - (d.rayon - 1) * 2; e.ey = W / 2; }
     e.ex = borne(e.ex, zd.x0 + 0.5, zd.x1 - 0.5);
+    // Pendant la crue, on débarque sur ce qui reste de rive.
+    if (P.crue) { e.ex = borne(e.ex, P.crue.x0 + 1, P.crue.x1 - 1); e.ey = Math.min(e.ey, P.crue.y1 - 1.3); }
     // Personne n'entre en traversant un massif : on décale la ligne d'entrée au-dessus ou au-dessous.
     for (const s of P.N.massifs || []) {
       const m = d.rayon + 0.25;
@@ -1062,13 +1088,16 @@
           if (e.cd <= 0) {
             let att = null;
             if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist < 4) att = 'abat';
+            else if (dist > 3.5 && e.nAtt % 3 === 1) att = 'jet';
             else if (dist > 4.5 || e.nAtt % 4 === 3) att = 'epaule';
             else if (dist < 3.0) att = 'balaie';
             if (att) {
               const forme = att === 'balaie' ? { k: 'secteur', r: ROLLON.porteeBalaie, arc: ROLLON.arcBalaie, parable: true }
                 : att === 'abat' ? { k: 'cercle', r: ROLLON.rayonAbat }
-                  : { k: 'couloir', lon: 10, larg: 2.4, fige: 0.6 };
+                  : att === 'jet' ? { k: 'eventail', lon: 9, arc: ROLLON.ecartJet, n: e.pv < e.pvMax * 0.5 ? 5 : 3, imparable: true, fige: 0.7 }
+                    : { k: 'couloir', lon: 10, larg: 2.4, fige: 0.6 };
               annoncer(e, att, PREP_ROLLON[att], forme, dx, dy, dist);
+              if (att === 'jet') texte(P, e.x, e.y, 3.2, 'IMPARABLE', '#ffb347', true);
               evt(P, att === 'epaule' ? 'rugit' : 'grogne');
               break;
             }
@@ -1093,6 +1122,15 @@
               secouerSol(P, e.x + e.ax * 0.8, e.y + e.ay * 0.8, ROLLON.rayonAbat, 14, 11);
               evt(P, 'ecrase');
               if (hyp(j.x - e.x - e.ax * 0.8, j.y - e.y - e.ay * 0.8) - j.rayon <= ROLLON.rayonAbat) blesserJoueur(P, 25, e, e, { imparable: true, recul: 9 });
+            } else if (e.att === 'jet') {
+              // Des francisques lancées de toute sa force, en éventail : la garde n'en arrête que la moitié, la parade rien.
+              e.etat = 'frappe'; e.t = 0;
+              const n = e.forme.n, a0 = Math.atan2(e.ay, e.ax);
+              for (let k = 0; k < n; k++) {
+                const a = a0 + (k - (n - 1) / 2) * ROLLON.ecartJet, ux = Math.cos(a), uy = Math.sin(a);
+                P.projectiles.push({ x: e.x + ux * 1.0, y: e.y + uy * 1.0, z: 1.5, vx: ux * ROLLON.vitesseJet, vy: uy * ROLLON.vitesseJet, t: 0, vie: 1.2, degats: ROLLON.degatsJet, ami: false, src: e, hache: true, lourde: true });
+              }
+              evt(P, 'lancer');
             } else { e.etat = 'charge'; e.t = 0; e.parcouru = 0; e.aTouche = false; }
           }
           break;
@@ -1127,6 +1165,10 @@
           e.nAppels = e.nAppels || 0;
           if (e.nAppels < appels.length && e.pv < e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) {
             const ap = appels[e.nAppels++];
+            // La Seine monte d'un cran : l'eau gagne la rive et les deux bouts de l'arène.
+            const k = Math.min(e.nAppels, CRUE.y1.length) - 1;
+            if (!P.crue) P.crue = { y1: P.N.largeur, x0: zd.x0, x1: zd.x1, zx0: zd.x0, zx1: zd.x1 };
+            P.crue.cible = { y1: CRUE.y1[k], x0: zd.x0 + CRUE.bord[k], x1: zd.x1 - CRUE.bord[k] };
             for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
             e.etat = 'rugit'; e.t = 0; P.secousse = 8;
             evt(P, 'rugit'); evt(P, 'renfort', { texte: ap.texte });
@@ -1362,6 +1404,7 @@
     const zd = e.zone.def, my = e.boss ? e.rayon * 0.9 : 0.35;
     e.x = borne(e.x, zd.x0 - 0.5, zd.x1 + 0.8);
     if (e.y < OA.yMin(P.N, e.x, my) || e.y > W - my) e.sens = -e.sens;
+    horsCrue(P, e, my);
     bloquer(P, e, my, true);
   }
 
@@ -1399,7 +1442,7 @@
       let fini = p.t >= p.vie || p.y < -1 || p.y > W + 1;
       if (!fini && OA.dansMassif(P.N, p.x, p.y, 0) && !OA.dansMassif(P.N, p.x, p.y, 0).eau) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
       if (!fini && !p.ami && hyp(p.x - j.x, p.y - j.y) < 0.6 && j.z < 0.6) {
-        const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null);
+        const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null, { nonParable: !!p.lourde, recul: p.lourde ? 7 : 5 });
         if (r === 'parade') { p.ami = true; p.vx *= -1.2; p.vy *= -1.2; p.t = 0; }
         else if (r !== 'rien') fini = true;
       } else if (!fini && p.ami) {
@@ -1492,6 +1535,7 @@
       if (e.etat === 'mort' && e.t > (e.boss ? 2.2 : 0.8)) P.ennemis.splice(i, 1);
     }
     majProjectiles(P, dt);
+    majCrue(P, dt);
     majButin(P, dt);
     majEffets(P, dt);
     if (P.etat === 'mort') {

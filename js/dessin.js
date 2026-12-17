@@ -3700,6 +3700,38 @@
     }
   }
 
+  // La crue de la Seine pendant le combat contre Sigfred : une eau boueuse qui mange la rive et les deux bouts de l'arène.
+  function crue(P, tps) {
+    const c = P.crue;
+    if (!c) return;
+    const W = P.N.largeur, X0 = c.zx0 - 0.5, X1 = Math.min(P.N.longueur, c.zx1 + 0.6);
+    const x0 = Math.max(X0, c.x0), x1 = Math.min(X1, c.x1), y1 = Math.min(W + 1.5, c.y1), bas = W + 1.5;
+    const forme = () => solPoly([X0, -0.5, x0, -0.5, x0, y1, x1, y1, x1, -0.5, X1, -0.5, X1, bas, X0, bas], 0);
+    forme();
+    ctx.fillStyle = 'rgba(38,56,64,.93)'; ctx.fill();
+    ctx.save(); forme(); ctx.clip();
+    // Au bord, l'eau est basse et boueuse : une bande plus claire, qui laisse deviner le sol.
+    const m = 0.7;
+    solPoly([X0, -0.5, x0 + m, -0.5, x0 + m, y1 + m, x1 - m, y1 + m, x1 - m, -0.5, X1, -0.5, X1, y1 + m * 2.2, X0, y1 + m * 2.2], 0);
+    ctx.fillStyle = 'rgba(96,98,72,.5)'; ctx.fill();
+    // Des rides qui filent avec le courant.
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 180; i++) {
+      const gx = X0 + ((i * 7.31 + tps * (0.6 + (i % 3) * 0.3)) % (X1 - X0)), gy = -0.5 + ((i * 3.77) % (bas + 0.5));
+      const a = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(tps * 2 + i));
+      ctx.strokeStyle = 'rgba(170,196,204,' + a.toFixed(2) + ')';
+      const p1 = proj(gx, gy, 0), p2 = proj(gx + 0.5 + (i % 4) * 0.2, gy, 0);
+      ligne(p1[0], p1[1], p2[0], p2[1]);
+    }
+    ctx.restore();
+    // L'écume au bord de l'eau, qui bat doucement.
+    ctx.strokeStyle = 'rgba(225,225,205,' + (0.55 + Math.sin(tps * 4) * 0.2).toFixed(2) + ')'; ctx.lineWidth = 2;
+    const bord = [[x0, -0.5], [x0, y1], [x1, y1], [x1, -0.5]];
+    ctx.beginPath();
+    bord.forEach(([x, y], i) => { const p = proj(x, y, 0); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.stroke();
+  }
+
   // Les zones rouges qui annoncent un coup.
   function annonces(P) {
     for (const e of P.ennemis) {
@@ -3708,7 +3740,17 @@
       ctx.fillStyle = 'rgba(214,52,38,' + (0.14 + k * 0.3).toFixed(2) + ')';
       ctx.strokeStyle = 'rgba(255,90,70,' + (0.35 + k * 0.5).toFixed(2) + ')';
       ctx.lineWidth = 1.5;
-      if (f.k === 'secteur') { secteurSol(e.x, e.y, ang, f.arc, f.r + 0.35, 0); ctx.fill(); ctx.stroke(); }
+      if (f.imparable) {
+        // Un coup qu'on ne pare pas : l'annonce est orange, pour qu'on sache qu'il faut s'écarter.
+        ctx.fillStyle = 'rgba(240,140,30,' + (0.16 + k * 0.32).toFixed(2) + ')';
+        ctx.strokeStyle = 'rgba(255,190,80,' + (0.4 + k * 0.5).toFixed(2) + ')';
+      }
+      if (f.k === 'eventail') {
+        for (let i = 0; i < f.n; i++) {
+          const a = ang + (i - (f.n - 1) / 2) * f.arc;
+          couloirSol(e.x, e.y, Math.cos(a), Math.sin(a), f.lon, 0.75); ctx.fill(); ctx.stroke();
+        }
+      } else if (f.k === 'secteur') { secteurSol(e.x, e.y, ang, f.arc, f.r + 0.35, 0); ctx.fill(); ctx.stroke(); }
       else if (f.k === 'couloir') { couloirSol(e.x, e.y, e.ax, e.ay, f.lon, f.larg); ctx.fill(); ctx.stroke(); }
       else {
         const cx = f.x === undefined ? e.x : f.x, cy = f.y === undefined ? e.y : f.y;
@@ -3977,6 +4019,7 @@
       // Les ennemis restent visibles dans le noir : un peu de lumière sur chacun, davantage sur le boss.
       for (const e of P.ennemis) { if (e.etat === 'mort' || e.etat === 'cache') continue; const q = proj(e.x, e.y, 1); lumiere(q[0], q[1], e.boss ? 240 : 110, e.boss ? 0.55 : 0.35, 0.2); }
     }
+    crue(P, tps);
     annonces(P);
     // Un bonus en cours se voit : un cercle de couleur tourne aux pieds du héros (brun : protection, rouge : force, vert : vitesse).
     {
@@ -4109,9 +4152,11 @@
             break;
           }
           if (pr.hache) {
-            // Une hache de jet qui tournoie.
+            // Une hache de jet qui tournoie ; celles de Rollon, plus lourdes, laissent un sillage orange : on ne les pare pas.
             const q = proj(pr.x, pr.y, pr.z), a = pr.t * 22; vit(q, 0.8);
+            if (pr.lourde && !pr.ami) { ctx.fillStyle = 'rgba(255,150,40,.28)'; disque(q[0], q[1], 11); ctx.fillStyle = 'rgba(255,200,110,.35)'; disque(q[0], q[1], 6.5); }
             ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(a);
+            if (pr.lourde) ctx.scale(1.35, 1.35);
             ctx.strokeStyle = pr.ami ? '#ffe9b0' : '#5a3a22'; ctx.lineWidth = 2.4; ligne(-7, 0, 6, 0);
             ctx.fillStyle = pr.ami ? '#ffffff' : '#c9cdd0'; poly([3, -1.4, 7, -1.4, 8.5, -6, 5.5, -7, 3, -3]);
             ctx.restore();

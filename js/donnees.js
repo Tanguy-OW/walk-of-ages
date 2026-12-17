@@ -997,7 +997,7 @@ globalThis.OA = globalThis.OA || {};
     conseils: [
       { x: 0, id: 'abbaye', texte: 'Les murs du cloître coupent l’enclos : passe au-dessus ou au-dessous. Ils arrêtent aussi les flèches.' },
       { x: 23.5, id: 'lancier', texte: 'Le lancier danois pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa lance. Une parade au bon moment le renverse.' },
-      { x: 91, id: 'rollon', texte: 'Rollon fonce épaule en avant : écarte-toi, il s’assomme contre les murs. Quand il lève sa hache à deux mains, sors du cercle rouge.' },
+      { x: 91, id: 'rollon', texte: 'Rollon fonce épaule en avant : écarte-toi, il s’assomme contre les murs. Quand il lève sa hache à deux mains, sors du cercle rouge. Ses haches de jet, en orange, ne se parent pas : sors de leur trajectoire.' },
     ],
   };
 
@@ -1112,9 +1112,9 @@ globalThis.OA = globalThis.OA || {};
     ],
     // Ce que fait venir Sigfred, à 75 %, 50 % et 25 % de sa vie : ses équipages, chacun à sa façon.
     appels: [
-      { texte: 'Sigfred sonne du cor : un équipage saute de son navire.', qui: [{ t: 'pillard', de: 'bas', dx: -5 }, { t: 'pillard', de: 'bas', dx: 5 }] },
-      { texte: 'Sigfred crie un ordre : ses archers garnissent la rive.', qui: [{ t: 'archer', de: 'arriere', y: 3 }, { t: 'archer', de: 'arriere', y: 10 }] },
-      { texte: 'Sigfred lève son étendard : ses berserks hurlent.', qui: [{ t: 'berserk', de: 'haut', dx: -3 }, { t: 'pillard', de: 'haut', dx: 3 }, { t: 'portefeu', de: 'bas', dx: 0 }] },
+      { texte: 'Sigfred sonne du cor : un équipage saute de son navire. La Seine monte !', qui: [{ t: 'pillard', de: 'bas', dx: -5 }, { t: 'pillard', de: 'bas', dx: 5 }] },
+      { texte: 'Sigfred crie un ordre : ses archers garnissent la rive. L’eau gagne encore.', qui: [{ t: 'archer', de: 'arriere', y: 3 }, { t: 'archer', de: 'arriere', y: 10 }] },
+      { texte: 'Sigfred lève son étendard : ses berserks hurlent. Il ne reste qu’un îlot de terre.', qui: [{ t: 'berserk', de: 'haut', dx: -3 }, { t: 'pillard', de: 'haut', dx: 3 }, { t: 'portefeu', de: 'bas', dx: 0 }] },
     ],
     coffres: [
       { x: 21, y: 12.2, contenu: [{ k: 'or', n: 18 }, { k: 'potion' }] },
@@ -1137,7 +1137,7 @@ globalThis.OA = globalThis.OA || {};
     feux: [{ x: 23, y: 12.9 }, { x: 65, y: 12.9 }, { x: 93, y: 6.5 }],
     conseils: [
       { x: 0, id: 'remparts', texte: 'Les Danois tiennent le pied des remparts. Les fossés sont pleins d’eau : passe sur les levées de terre.' },
-      { x: 94, id: 'sigfred', texte: 'Quand Sigfred lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent.' },
+      { x: 94, id: 'sigfred', texte: 'Quand Sigfred lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent. À chaque appel, la Seine monte et l’arène rétrécit.' },
     ],
   };
 
