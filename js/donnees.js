@@ -369,13 +369,12 @@ globalThis.OA = globalThis.OA || {};
     // Le chevalier anglais : armure complète et hache d'armes à deux mains ; il ne bronche pas sous les coups simples.
     chevalierA: { nom: 'Chevalier anglais', ia: 'briseur', pv: 140, vitesse: 1.9, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
-    // Talbot, le plus redoutable des capitaines anglais : il se bat comme Rollon (balayage, ruée, coup abattu),
-    // mais ce sont ses archers qui tirent pour lui, en volée.
-    talbot: { nom: 'Sir Talbot de la Théière', ia: 'rollon', boss: true, pv: 940, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
-      recup: 0.95, arme: 'masse' },
-    // Glasdale, capitaine des Tourelles (les Orléanais l'appelaient Glacidas) : il se bat comme Sigfred, et le pont brûle sous lui.
-    glacidas: { nom: 'Glacidas Glace-à-l’eau', ia: 'sigfred', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
-      recup: 0.95, fragile: 1.4, feu: true },
+    // Talbot, le plus redoutable des capitaines anglais : sa masse, les volées de ses archers, et l'heure du thé (voir jeu.js).
+    talbot: { nom: 'Sir Talbot de la Théière', boss: true, pv: 1400, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
+      recup: 0.95, arme: 'masse', fragile: 1.4 },
+    // Glasdale, capitaine des Tourelles (les Orléanais l'appelaient Glacidas) : enchaînement à l'épée, bombarde, poix (voir jeu.js).
+    glacidas: { nom: 'Glacidas Glace-à-l’eau', boss: true, pv: 1700, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
+      recup: 0.9, fragile: 1.4 },
     druide: { nom: 'Ludovic et ses corbeaux désagréables', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
@@ -1337,7 +1336,7 @@ globalThis.OA = globalThis.OA || {};
     conseils: [
       { x: 0, id: 'bastille', texte: 'Les palissades coupent le camp : passe au-dessus ou au-dessous. Elles arrêtent aussi les flèches.' },
       { x: 23.5, id: 'vougier', texte: 'Le vougier pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa vouge. Une parade au bon moment le renverse.' },
-      { x: 91, id: 'talbot', texte: 'Sir Talbot fonce épaule en avant : écarte-toi, il s’assomme contre les palissades. Quand il lève sa masse à deux mains, sors du cercle rouge. Quand ses archers tirent en volée (en orange), la parade ne sert à rien : sors des lignes.' },
+      { x: 91, id: 'talbot', texte: 'Quand Sir Talbot crie « Archers ! », des flèches pleuvent dans les cercles orange : sors-en, la parade n’y peut rien. Quand il s’assoit pour son thé, il se soigne : cours le frapper, il renversera sa tasse.' },
     ],
   });
 
@@ -1392,12 +1391,12 @@ globalThis.OA = globalThis.OA || {};
     ],
     appels: [
       { texte: 'Une barque en feu heurte le pont : les planches s’embrasent !', qui: [{ t: 'coutilier', de: 'bas', dx: -5 }, { t: 'coutilier', de: 'bas', dx: 5 }] },
-      { texte: 'Glacidas crie un ordre : ses archers garnissent le fort. Le feu gagne.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
-      { texte: 'Glacidas jure par saint Georges : ses chevaliers chargent. Il ne reste qu’un bout de pont.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
+      { texte: 'Glacidas crie un ordre : ses archers garnissent le fort. Le feu gagne encore.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
+      { texte: 'Glacidas jure par saint Georges : ses chevaliers chargent, et le pont flambe de partout.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
     ],
     conseils: [
       { x: 0, id: 'tourelles', texte: 'Les fossés du fort sont pleins d’eau : passe sur les levées de terre.' },
-      { x: 94, id: 'glacidas', texte: 'Quand Glacidas lève son bouclier, tes coups glissent dessus : attends qu’il le baisse, ou passe derrière lui. Quand il recule le bras, ses haches volent. À chaque appel, le feu gagne le pont et l’arène rétrécit.' },
+      { x: 94, id: 'glacidas', texte: 'Glacidas frappe trois fois d’affilée : pare chaque coup. Ses pots de poix laissent du feu sur le pont : ne reste pas dedans. Quand il crie « Bombarde ! », un boulet balaie toute la bande orange : sors-en vite.' },
     ],
   });
 

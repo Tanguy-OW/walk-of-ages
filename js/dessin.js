@@ -3816,22 +3816,49 @@
       // Hannibal est assis sur la housse : l'éléphant le dessine au bon moment, entre son dos et sa tête.
       const cavalier = e.etat !== 'mort' || pp < 0.3 ? (x, y) => dHumain(x, y + 14, { pal: PAL_HANNIBAL_CHEF, gx: rg.gx, gy: rg.gy, marche: 0, pose: rp, p: rpp, arme: e.etat === 'frappe' && e.att === 'javelots' ? null : 'falcata', bouge: false, flash, s: 1.0, alpha: 1, tps, assis: true }) : null;
       dMammouthVolume(p[0], p[1], { elephant: true, ...rg, marche: e.marche, pose: po, p: pp, flash, alpha, tps, cavalier });
-    } else if (e.type === 'rollon' || e.type === 'talbot') {
+    } else if (e.type === 'talbot') {
+      // Talbot : la masse levée pour frapper, le bras tendu pour ordonner la volée ; assis pour le thé, la théière à la main.
+      let po = pose;
+      if (e.etat === 'rugit' || e.etat === 'ordre') { po = 'prep'; pp = 1; }
+      else if (e.etat === 'the') { po = 'repos'; }
+      const the = e.etat === 'the';
+      dHumain(p[0], p[1] + (the ? 10 : 0), { pal: PAL_TALBOT, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: the ? null : 'masse', blesse: false, bouge: e._bouge && !the, flash, s: 1.45, alpha, tps });
+      if (the) {
+        // La théière fumante et la tasse.
+        const tx = p[0] + (o.miroir ? -20 : 20), ty = p[1] - 44;
+        ctx.save(); ctx.translate(tx, ty); ctx.scale(1.6, 1.6); ctx.translate(-tx, -ty);
+        ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.ellipse(tx, ty, 8, 6.5, 0, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = '#2f4a7a'; ctx.fillRect(tx - 8, ty - 1, 16, 2);
+        ctx.fillStyle = '#c9a24a'; ctx.fillRect(tx - 2, ty - 9, 4, 3);
+        ctx.strokeStyle = '#e8e2d4'; ctx.lineWidth = 2.2; ligne(tx + 7, ty, tx + 13, ty - 5);
+        ctx.strokeStyle = '#e8e2d4'; ctx.beginPath(); ctx.arc(tx - 8, ty, 3.5, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+        ctx.strokeStyle = 'rgba(240,240,240,.55)'; ctx.lineWidth = 1.5;
+        for (let k = 0; k < 3; k++) { const ph = (tps * 1.4 + k / 3) % 1; ligne(tx + 13 + Math.sin(tps * 3 + k) * 2, ty - 6 - ph * 14, tx + 14 + Math.sin(tps * 3 + k + 1) * 2, ty - 9 - ph * 14); }
+        ctx.restore();
+        // Les points de vie qu'il regagne.
+        if (Math.floor(tps * 3) % 2 === 0) { ctx.fillStyle = 'rgba(140,230,120,.85)'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('+', p[0] - 3, p[1] - 120 + Math.sin(tps * 4) * 3); }
+      }
+    } else if (e.type === 'rollon') {
       // Rollon : la francisque levée pour balayer, à deux mains au-dessus de la tête pour l'abattre, épaule baissée pour foncer.
       let po = pose;
       if (e.etat === 'rugit') { po = 'prep'; pp = 1; }
       else if (e.etat === 'charge') { po = 'frappe'; pp = 0.2; }
       else if (e.etat === 'prep' && e.att === 'epaule') { po = 'garde'; }
-      const tb = e.type === 'talbot';
-      dHumain(p[0], p[1], { pal: tb ? PAL_TALBOT : PAL_ROLLON, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: tb ? 'masse' : 'francisque', blesse: false, bouge: e._bouge || e.etat === 'charge', flash, s: 1.5, alpha, tps });
-    } else if (e.type === 'sigfred' || e.type === 'glacidas') {
+      dHumain(p[0], p[1], { pal: PAL_ROLLON, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'francisque', blesse: false, bouge: e._bouge || e.etat === 'charge', flash, s: 1.5, alpha, tps });
+    } else if (e.type === 'glacidas') {
+      // Glacidas : l'épée bâtarde levée pour l'enchaînement, le pot de poix brandi, le bras tendu vers le fort pour la bombarde.
+      let po = pose, arme = 'batarde';
+      if (e.etat === 'rugit' || e.etat === 'ordre') { po = 'prep'; pp = 1; }
+      if (e.att === 'poix' && (e.etat === 'prep' || e.etat === 'frappe')) arme = 'torche';
+      dHumain(p[0], p[1], { pal: PAL_GLACIDAS, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme, blesse: false, bouge: e._bouge, flash, s: 1.32, alpha, tps });
+    } else if (e.type === 'sigfred') {
       // Sigfred : la grande hache ; le bouclier ramené devant lui pour le mur ; le bras en arrière pour les haches de jet.
       let po = pose;
       if (e.etat === 'rugit') { po = 'prep'; pp = 1; }
       else if (e.etat === 'garde') po = 'garde';
       else if (e.etat === 'prep' && e.att === 'bond') { po = 'saut'; }
       const sansArme = e.att === 'haches' && (e.etat === 'frappe');
-      dHumain(p[0], p[1], { pal: e.type === 'glacidas' ? PAL_GLACIDAS : PAL_SIGFRED, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: sansArme ? null : e.type === 'glacidas' ? 'batarde' : 'hacheDanoise', blesse: false, bouge: e._bouge, flash, s: 1.32, alpha, tps });
+      dHumain(p[0], p[1], { pal: PAL_SIGFRED, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: sansArme ? null : 'hacheDanoise', blesse: false, bouge: e._bouge, flash, s: 1.32, alpha, tps });
       if (e.etat === 'garde') { const q = proj(e.x + e.fx * 0.7, e.y + e.fy * 0.7, 1.4); ctx.fillStyle = 'rgba(220,230,240,' + (0.18 + Math.sin(tps * 10) * 0.06).toFixed(2) + ')'; disque(q[0], q[1], 16); }
     } else if (PAL_VIKINGS[e.type]) {
       // Les Danois : chacun à sa façon de se battre (voir donnees.js), chacun son arme.
@@ -3920,7 +3947,6 @@
     const W = P.N.largeur, X0 = c.zx0 - 0.5, X1 = Math.min(P.N.longueur, c.zx1 + 0.6);
     const x0 = Math.max(X0, c.x0), x1 = Math.min(X1, c.x1), y1 = Math.min(W + 1.5, c.y1), bas = W + 1.5;
     const forme = () => solPoly([X0, -0.5, x0, -0.5, x0, y1, x1, y1, x1, -0.5, X1, -0.5, X1, bas, X0, bas], 0);
-    if (c.feu) { tablierEnFeu(P, tps, X0, X1, x0, x1, y1, bas, forme); return; }
     forme();
     ctx.fillStyle = 'rgba(38,56,64,.93)'; ctx.fill();
     ctx.save(); forme(); ctx.clip();
@@ -3946,34 +3972,46 @@
     ctx.stroke();
   }
 
-  // Le pont des Tourelles qui brûle sous Glacidas : des planches calcinées, des flammes qui dansent sur le bord du feu.
-  function tablierEnFeu(P, tps, X0, X1, x0, x1, y1, bas, forme) {
-    forme();
-    ctx.fillStyle = 'rgba(30,18,12,.94)'; ctx.fill();
-    ctx.save(); forme(); ctx.clip();
-    // Les planches noircies, avec des fentes qui rougeoient.
-    ctx.lineWidth = 1.4;
-    for (let x = Math.floor(X0); x < X1; x += 0.5) {
-      const a = proj(x, -0.5, 0), b = proj(x, bas, 0);
-      ctx.strokeStyle = 'rgba(10,6,4,.7)'; ligne(a[0], a[1], b[0], b[1]);
-    }
-    for (let i = 0; i < 140; i++) {
-      const gx = X0 + ((i * 5.73) % (X1 - X0)), gy = -0.5 + ((i * 3.31) % (bas + 0.5)), k = 0.5 + 0.5 * Math.sin(tps * 5 + i * 1.7);
-      ctx.fillStyle = 'rgba(255,' + Math.round(90 + 80 * k) + ',30,' + (0.25 + 0.45 * k).toFixed(2) + ')';
-      const q = proj(gx, gy, 0); ctx.fillRect(q[0] - 3, q[1] - 0.8, 6, 1.6);
-    }
-    ctx.restore();
-    // Les flammes, sur toute la ligne du feu.
-    const bord = [[x0, -0.5], [x0, y1], [x1, y1], [x1, -0.5]];
-    for (let s = 0; s < 3; s++) {
-      const [ax, ay] = bord[s], [bx, by] = bord[s + 1], n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) * 2.2));
-      for (let i = 0; i <= n; i++) {
-        const u = i / n, q = proj(ax + (bx - ax) * u, ay + (by - ay) * u, 0), f = 0.5 + 0.5 * Math.sin(tps * 9 + i * 2.3 + s), h = 12 + 14 * f;
-        ctx.fillStyle = 'rgba(255,110,30,.75)'; poly([q[0] - 5, q[1], q[0], q[1] - h, q[0] + 5, q[1]]);
-        ctx.fillStyle = 'rgba(255,220,120,.85)'; poly([q[0] - 2.4, q[1], q[0] + 0.6, q[1] - h * 0.6, q[0] + 2.6, q[1]]);
+  // Les coups qui tombent sans attaquant à côté (voir majDangers dans jeu.js) : les cercles des flèches de Talbot,
+  // la bande du boulet de la bombarde, et le feu de poix qui brûle sur le pont.
+  function dangers(P, tps) {
+    for (const g of P.dangers || []) {
+      if (!g.tombe) {
+        const k = Math.min(1, g.t / g.dur);
+        ctx.fillStyle = 'rgba(240,140,30,' + (0.14 + k * 0.3).toFixed(2) + ')';
+        ctx.strokeStyle = 'rgba(255,190,80,' + (0.4 + k * 0.5).toFixed(2) + ')'; ctx.lineWidth = 1.5;
+        if (g.k === 'bande') {
+          const zd = P.zone ? P.zone.def : { x0: g.x - 8, x1: g.x + 8 }, a = g.x - g.larg / 2, b = g.x + g.larg / 2, pts = [];
+          for (let y = -3; y <= P.N.largeur + 3; y += 1) pts.push(a, y);
+          for (let y = P.N.largeur + 3; y >= -3; y -= 1) pts.push(b, y);
+          solPoly(pts, 0); ctx.fill(); ctx.stroke();
+          // Une flèche de lumière qui remplit la bande dans le sens du tir.
+          ctx.fillStyle = 'rgba(255,225,170,.35)';
+          solPoly([a, -3, b, -3, b, -3 + (P.N.largeur + 6) * k, a, -3 + (P.N.largeur + 6) * k], 0); ctx.fill();
+        } else {
+          cercleSol(g.x, g.y, g.r); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,235,200,.85)'; ctx.lineWidth = 2; cercleSol(g.x, g.y, g.r * k); ctx.stroke();
+          // Les flèches en l'air, juste avant de tomber.
+          if (g.effet === 'fleche' && k > 0.6) {
+            const z = (1 - k) * 8, q = proj(g.x, g.y, z);
+            ctx.strokeStyle = '#4a321e'; ctx.lineWidth = 1.3;
+            for (const [ox, oy] of [[-4, 0], [3, -3], [1, 4]]) { ligne(q[0] + ox, q[1] + oy - 10, q[0] + ox + 2, q[1] + oy); }
+          }
+        }
+      } else if (g.effet === 'poix') {
+        // Le feu de poix : une flaque noire qui brûle, puis s'éteint.
+        const vie = 1 - (g.t - g.dur) / g.reste, a = Math.min(1, vie * 4);
+        cercleSol(g.x, g.y, g.r); ctx.fillStyle = 'rgba(28,16,10,' + (0.75 * a).toFixed(2) + ')'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,120,30,' + (0.6 * a).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.stroke();
+        for (let i = 0; i < 9; i++) {
+          const an = i * 2.4 + g.x, rr = g.r * (0.2 + 0.75 * ((i * 0.37) % 1)), q = proj(g.x + Math.cos(an) * rr, g.y + Math.sin(an) * rr, 0);
+          const f = 0.5 + 0.5 * Math.sin(tps * 10 + i * 1.9), h = (9 + 12 * f) * a;
+          ctx.fillStyle = 'rgba(255,110,30,' + (0.8 * a).toFixed(2) + ')'; poly([q[0] - 4, q[1], q[0], q[1] - h, q[0] + 4, q[1]]);
+          ctx.fillStyle = 'rgba(255,220,120,' + (0.85 * a).toFixed(2) + ')'; poly([q[0] - 2, q[1], q[0] + 0.5, q[1] - h * 0.6, q[0] + 2, q[1]]);
+        }
+        const c0 = proj(g.x, g.y, 0); lueur(c0[0], c0[1], 70, 0.25 * a);
       }
     }
-    lueur(proj((x0 + x1) / 2, y1, 0)[0], proj((x0 + x1) / 2, y1, 0)[1], 260, 0.22 + Math.sin(tps * 6) * 0.04);
   }
 
   // Les zones rouges qui annoncent un coup.
@@ -4274,6 +4312,7 @@
       for (const e of P.ennemis) { if (e.etat === 'mort' || e.etat === 'cache') continue; const q = proj(e.x, e.y, 1); lumiere(q[0], q[1], e.boss ? 240 : 110, e.boss ? 0.55 : 0.35, 0.2); }
     }
     crue(P, tps);
+    dangers(P, tps);
     annonces(P);
     // Un bonus en cours se voit : un cercle de couleur tourne aux pieds du héros (brun : protection, rouge : force, vert : vitesse).
     {

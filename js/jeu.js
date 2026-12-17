@@ -25,6 +25,12 @@
   const SIGFRED = { porteeHache: 2.6, arcHache: 1.05, rayonBond: 1.9, ecart: 0.2, mur: 2.0 };
   // La crue que Sigfred lâche sur la rive, à chacun de ses appels : l'arène rétrécit par l'avant (la Seine) et par les côtés.
   const CRUE = { y1: [10.8, 9.2, 7.8], bord: [2, 4, 6], vitesse: 0.9 };
+  // Sir Talbot de la Théière : coup de masse (parable), pluie de flèches de ses archers, et l'heure du thé.
+  const PREP_TALBOT = { masse: 0.75 };
+  const TALBOT = { porteeMasse: 2.5, arcMasse: 1.1, rayonFleche: 1.0, degFleche: 12, the: 3.4, soin: 0.045, brule: 2.4 };
+  // Glacidas Glace-à-l'eau : trois coups d'épée d'affilée (parables), la bombarde du fort, des pots de poix qui laissent du feu.
+  const PREP_GLACIDAS = { combo: 0.6, suite: 0.34, poix: 0.9 };
+  const GLACIDAS = { porteeEpee: 2.4, arcEpee: 1.0, bande: 2.4, degBombarde: 22, rayonPoix: 1.3, feu: 8, dpsFeu: 7, feuxMax: 6 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
   const DRUIDE = { rayonFoudre: 1.15, rayonSouffle: 2.7, porteeBaton: 2.1, arcBaton: 1.0, seuilFuite: 75 };
 
@@ -57,7 +63,7 @@
         invul: 0, cdSpecial: 0, tGarde: 0, marche: 0, bouge: false, potions: Math.min(OA.POTIONS_MAX, diff.potions + bo.potions),
         effets: { force: 0, peau: 0, vif: 0 },
       },
-      ennemis: [], projectiles: [], butin: [], effets: [], textes: [],
+      ennemis: [], projectiles: [], butin: [], effets: [], textes: [], dangers: [],
       coffres: N.coffres.map((c) => ({ x: c.x, y: c.y, contenu: c.contenu, ouvert: false })),
       feux: N.feux.map((f) => ({ x: f.x, y: f.y, allume: false })),
       zones: N.zones.map((z) => ({ def: z, etat: 'attente', vague: -1, attente: 0 })),
@@ -213,6 +219,8 @@
       if (!fort) { etincelles(P, e.x - e.ax * 0.6, e.y - e.ay * 0.6, 1.4, 6, '#e8e2d0'); texte(P, e.x, e.y, 2.4, 'BLOQUÉ', '#cfd6dc'); evt(P, 'choc'); return; }
       e.etat = 'etourdi'; e.etourdi = 1.6; e.nAtt++; texte(P, e.x, e.y, 2.8, 'BOUCLIER BRISÉ', '#ffffff', true); evt(P, 'choc');
     }
+    // Talbot frappé pendant son thé : la tasse vole, il se brûle et reste sonné.
+    if (e.etat === 'the') { e.etat = 'etourdi'; e.etourdi = TALBOT.brule; e.nAtt++; texte(P, e.x, e.y, 2.8, 'THÉ RENVERSÉ !', '#ffffff', true); etincelles(P, e.x, e.y, 1.6, 10, '#c98a3a'); evt(P, 'choc'); }
     if (e.d.fragile && e.etat === 'etourdi') deg *= e.d.fragile;
     deg = Math.max(1, Math.round(deg));
     e.pv -= deg;
@@ -384,7 +392,7 @@
     const j = P.joueur;
     j.x = P.reprise.x; j.y = P.reprise.y; j.z = 0; j.kx = j.ky = 0; j.fx = 1; j.fy = 0;
     j.pv = j.pvMax; j.etat = 'libre'; j.invul = 2; j.combo = 0;
-    P.ennemis.length = 0; P.projectiles.length = 0; P.crue = null;
+    P.ennemis.length = 0; P.projectiles.length = 0; P.crue = null; P.dangers = [];
     if (P.zone) { P.zone.etat = P.zone.def.boss && P.bossMort ? 'finie' : 'attente'; P.zone.vague = -1; P.zone = null; }
     P.etat = 'jeu';
     evt(P, 'reprise');
@@ -505,6 +513,58 @@
     if (o.y > c.y1 - m) o.y = c.y1 - m;
     o.x = borne(o.x, c.x0 + m, c.x1 - m);
   }
+  // Les coups qui tombent sans attaquant à côté : les flèches des archers de Talbot, le boulet de la bombarde,
+  // la poix de Glacidas. Annoncés en orange au sol, ils frappent à la fin de l'annonce (dur) ; la poix brûle encore (reste).
+  // k : 'cercle' (x, y, r) ou 'bande' (toute la largeur de l'arène, entre x - larg/2 et x + larg/2).
+  function danger(P, o) { P.dangers.push(Object.assign({ t: 0, tick: 0, tombe: false, reste: 0 }, o)); }
+  const dansDanger = (g, x, y, m) => (g.k === 'bande' ? Math.abs(x - g.x) <= g.larg / 2 + m : hyp(x - g.x, y - g.y) <= g.r + m);
+  function majDangers(P, dt) {
+    if (!P.dangers.length) return;
+    // Le boss tombé, tout s'éteint.
+    if (P.bossMort || !P.zone) { P.dangers.length = 0; return; }
+    const j = P.joueur, sol = j.z < 0.3;
+    for (let i = P.dangers.length - 1; i >= 0; i--) {
+      const g = P.dangers[i];
+      g.t += dt;
+      if (!g.tombe && g.t >= g.dur) {
+        g.tombe = true;
+        if (g.effet === 'boulet') { for (let y = OA.yMin(P.N, g.x, 0); y < OA.yMax(P.N, g.x, 0); y += 1.5) poussiere(P, g.x, y, 3); P.secousse = Math.max(P.secousse, 14); evt(P, 'ecrase'); }
+        else if (g.effet === 'poix') { etincelles(P, g.x, g.y, 0.3, 12, '#ffb14a'); evt(P, 'tison'); }
+        else { etincelles(P, g.x, g.y, 0.2, 5, '#e6dcc0'); }
+        if (sol && dansDanger(g, j.x, j.y, j.rayon * 0.4)) blesserJoueur(P, g.deg, g.k === 'bande' ? { x: g.x, y: j.y } : g, null, { nonParable: true, imparable: true, recul: g.effet === 'boulet' ? 10 : 5 });
+      }
+      if (g.tombe && g.t < g.dur + g.reste) {
+        g.tick -= dt;
+        if (g.tick <= 0 && sol && dansDanger(g, j.x, j.y, 0)) { g.tick = 0.5; blesserJoueur(P, g.dps * 0.5, g, null, { nonParable: true, imparable: true, recul: 4 }); }
+      } else if (g.tombe) P.dangers.splice(i, 1);
+    }
+  }
+  // Un feu de poix qui prend sur le pont ; au-delà de feuxMax, le plus ancien s'éteint.
+  function feuDePoix(P, x, y) {
+    const feux = P.dangers.filter((g) => g.effet === 'poix');
+    if (feux.length >= GLACIDAS.feuxMax) P.dangers.splice(P.dangers.indexOf(feux[0]), 1);
+    danger(P, { k: 'cercle', x, y, r: GLACIDAS.rayonPoix, dur: 0.01, deg: 12, effet: 'poix', reste: GLACIDAS.feu, dps: GLACIDAS.dpsFeu });
+  }
+  // Un point au hasard dans l'arène, sur la terre ferme.
+  function auHasard(P, zd, m) {
+    for (let k = 0; k < 20; k++) {
+      const x = zd.x0 + m + R() * (zd.x1 - zd.x0 - 2 * m), y = OA.yMin(P.N, x, m) + R() * (OA.yMax(P.N, x, m) - OA.yMin(P.N, x, m));
+      if (!OA.dansMassif(P.N, x, y, 0.3)) return [x, y];
+    }
+    return [(zd.x0 + zd.x1) / 2, OA.milieu(P.N, (zd.x0 + zd.x1) / 2)];
+  }
+  // Les renforts qu'un boss appelle aux deux tiers, à la moitié… de sa vie (N.appels).
+  function appeler(P, e, zd) {
+    const appels = P.N.appels || [];
+    e.nAppels = e.nAppels || 0;
+    if (e.nAppels >= appels.length || e.pv >= e.pvMax * (1 - (e.nAppels + 1) / (appels.length + 1))) return null;
+    const ap = appels[e.nAppels++];
+    for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+    e.etat = 'rugit'; e.t = 0; P.secousse = 8;
+    evt(P, 'rugit'); evt(P, 'renfort', { texte: ap.texte });
+    return ap;
+  }
+
   // L'eau monte (ou se retire) doucement vers son niveau.
   function majCrue(P, dt) {
     const c = P.crue;
@@ -1178,8 +1238,7 @@
             const ap = appels[e.nAppels++];
             // La Seine monte d'un cran : l'eau gagne la rive et les deux bouts de l'arène.
             const k = Math.min(e.nAppels, CRUE.y1.length) - 1;
-            // Sous Glacidas, ce n'est pas l'eau qui monte : c'est le pont qui brûle (même règle, autre dessin).
-            if (!P.crue) P.crue = { y1: P.N.largeur, x0: zd.x0, x1: zd.x1, zx0: zd.x0, zx1: zd.x1, feu: !!d.feu };
+            if (!P.crue) P.crue = { y1: P.N.largeur, x0: zd.x0, x1: zd.x1, zx0: zd.x0, zx1: zd.x1 };
             P.crue.cible = { y1: CRUE.y1[k], x0: zd.x0 + CRUE.bord[k], x1: zd.x1 - CRUE.bord[k] };
             for (const q of ap.qui) apparaitre(P, q.t, q.dx === undefined ? q : { de: q.de, x: borne(e.x + q.dx, zd.x0 + 1, zd.x1 - 1) }, e.zone);
             e.etat = 'rugit'; e.t = 0; P.secousse = 8;
@@ -1253,6 +1312,149 @@
         case 'recup':
           e.t += dt;
           if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; e.nAtt++; }
+          break;
+      }
+    },
+
+    // Sir Talbot de la Théière. Près de toi, il abat sa masse (parable). De loin, il fait tirer ses archers : une pluie de
+    // flèches tombe en cercles orange, un sur toi, les autres dans l'arène (plus nombreux sous la moitié de sa vie).
+    // Blessé, il s'assoit pour l'heure du thé et se soigne : frappe-le, il renverse sa tasse et reste sonné.
+    talbot(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            // Le compteur avance à chaque attaque lancée, même parée : il passe ainsi d'une attaque à l'autre.
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.pv < e.pvMax * 0.8 && e.nAtt % 4 === 3) {
+              e.etat = 'the'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'L’HEURE DU THÉ', '#ffe6a8', true); evt(P, 'grogne');
+              break;
+            }
+            if (dist > 4.5 || e.nAtt % 3 === 1) {
+              // La volée : un cercle sur toi, un devant toi, les autres au hasard ; ils tombent l'un après l'autre.
+              const n = e.pv < e.pvMax * 0.5 ? 9 : 6, pts = [[j.x, j.y], [j.x + j.fx * 1.8, j.y + j.fy * 1.8]];
+              while (pts.length < n) pts.push(auHasard(P, zd, 1));
+              pts.forEach(([x, y], k) => danger(P, { k: 'cercle', x, y, r: TALBOT.rayonFleche, dur: 1.05 + k * 0.13, deg: TALBOT.degFleche, effet: 'fleche' }));
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'ARCHERS, TIREZ !', '#ffb347', true); evt(P, 'rugit');
+              break;
+            }
+            if (dist < 2.9) {
+              annoncer(e, 'masse', PREP_TALBOT.masse, { k: 'secteur', r: TALBOT.porteeMasse, arc: TALBOT.arcMasse, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--; // rien de lancé : il s'approche encore
+          }
+          if (dist > 2.1) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'the':
+          // Il boit, et reprend des forces.
+          e.t += dt;
+          e.pv = Math.min(e.pvMax, e.pv + e.pvMax * TALBOT.soin * dt);
+          if (e.t >= TALBOT.the) { e.etat = 'approche'; e.cd = 0.4; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.9) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0;
+            evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= TALBOT.porteeMasse && (dx * e.ax + dy * e.ay) / dist >= Math.cos(TALBOT.arcMasse)) blesserJoueur(P, d.degats, e, e, { recul: 8 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.28) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Glacidas Glace-à-l'eau, capitaine des Tourelles. Près de toi, trois coups d'épée d'affilée (chacun se pare).
+    // De loin, il jette un pot de poix : là où il tombe, le pont brûle un bon moment. Tous les trois coups, il fait tirer
+    // la bombarde du fort : un boulet traverse l'arène d'un bord à l'autre, sur une bande à quitter (deux sous la moitié de sa vie).
+    // À chaque appel de renforts, une barque en feu heurte le pont : deux feux de plus.
+    glacidas(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) { for (let k = 0; k < 2; k++) { const [x, y] = auHasard(P, zd, 1.2); feuDePoix(P, x, y); } break; }
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 2) {
+              const xs = [borne(j.x, zd.x0 + 1.5, zd.x1 - 1.5)];
+              if (e.pv < e.pvMax * 0.5) xs.push(borne(j.x + (j.x < (zd.x0 + zd.x1) / 2 ? 4.5 : -4.5), zd.x0 + 1.5, zd.x1 - 1.5));
+              xs.forEach((x, k) => danger(P, { k: 'bande', x, larg: GLACIDAS.bande, dur: 1.3 + k * 0.45, deg: GLACIDAS.degBombarde, effet: 'boulet' }));
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'BOMBARDE !', '#ffb347', true); evt(P, 'rugit');
+              break;
+            }
+            if (dist < 3.0 && e.nAtt % 3 !== 0) {
+              e.coups = 3;
+              annoncer(e, 'combo', PREP_GLACIDAS.combo, { k: 'secteur', r: GLACIDAS.porteeEpee, arc: GLACIDAS.arcEpee, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            annoncer(e, 'poix', PREP_GLACIDAS.poix, { k: 'cercle', r: GLACIDAS.rayonPoix, x: j.x, y: j.y, fige: 0.5, imparable: true }, dx, dy, dist);
+            evt(P, 'grogne'); break;
+          }
+          if (dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.8) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep': {
+          e.t += dt;
+          const f = e.forme;
+          if (suivre(e, dx, dy, dist) && e.att === 'poix') { f.x = j.x; f.y = j.y; }
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0;
+            if (e.att === 'poix') { feuDePoix(P, f.x, f.y); evt(P, 'lancer'); break; }
+            evt(P, 'coupEnnemi');
+            e.coups--;
+            if (dist - j.rayon <= GLACIDAS.porteeEpee && (dx * e.ax + dy * e.ay) / dist >= Math.cos(GLACIDAS.arcEpee)) blesserJoueur(P, d.degats * 0.7, e, e, { recul: 6 });
+          }
+          break;
+        }
+        case 'frappe':
+          e.t += dt;
+          // Entre deux coups de l'enchaînement, un pas en avant et il relève l'épée.
+          if (e.att === 'combo' && e.coups > 0 && e.t >= 0.14) {
+            const m = dist || 1;
+            if (dist > 1.6) avancer(e, dx / m, dy / m, 3, 0.15);
+            annoncer(e, 'combo', PREP_GLACIDAS.suite, { k: 'secteur', r: GLACIDAS.porteeEpee, arc: GLACIDAS.arcEpee, parable: true }, dx, dy, m);
+            break;
+          }
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; }
           break;
       }
     },
@@ -1548,6 +1750,7 @@
     }
     majProjectiles(P, dt);
     majCrue(P, dt);
+    majDangers(P, dt);
     majButin(P, dt);
     majEffets(P, dt);
     if (P.etat === 'mort') {
