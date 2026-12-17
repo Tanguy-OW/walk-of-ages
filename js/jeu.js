@@ -36,6 +36,13 @@
   // sinon il se bénit et ne craint plus rien quelques secondes, et deux enfants perdus accourent).
   const PREP_CARDINAL = { crosse: 0.6, suite: 0.36, fondue: 0.95 };
   const CARDINAL = { porteeCrosse: 2.5, arcCrosse: 1.1, rayonFondue: 1.7, fromage: 7, dpsFromage: 4, ralenti: 0.5, flaquesMax: 4, preche: 2.6, halo: 4.5, sonne: 2.4 };
+  // Acte VI. Lord Bouquinquant : feu de rang (des rangées de mousquets qui balaient l'arène d'un bord à l'autre), ferrets semés
+  // qu'il court ramasser pour reprendre des forces, fente à la rapière. Jean Guiton : barils de poudre qui roulent (une balle les fait
+  // sauter, et l'explosion le blesse s'il est tout près), bond sur toi, dague en deux coups.
+  const PREP_BOUQ = { fente: 0.6 };
+  const BOUQ = { larg: 1.5, degRang: 15, nFerrets: 3, soinFerret: 0.04, vexe: 2.2, lonFente: 4.2, largFente: 0.9 };
+  const PREP_GUITON = { bond: 0.85, dague: 0.5, suite: 0.32 };
+  const GUITON = { rayonBond: 1.5, porteeDague: 2.2, arcDague: 1.0, vitBaril: 3.3, rayonBaril: 2.0, degBaril: 20, degBarilEnnemi: 60, degBarilBoss: 150 };
   const PREP_GLACIDAS = { combo: 0.6, suite: 0.34, poix: 0.9 };
   const GLACIDAS = { porteeEpee: 2.4, arcEpee: 1.0, bande: 2.4, degBombarde: 22, rayonPoix: 1.3, feu: 8, dpsFeu: 7, feuxMax: 6 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
@@ -70,7 +77,7 @@
         invul: 0, cdSpecial: 0, rechargeTir: 0, tGarde: 0, marche: 0, bouge: false, potions: Math.min(OA.POTIONS_MAX, diff.potions + bo.potions),
         effets: { force: 0, peau: 0, vif: 0 },
       },
-      ennemis: [], projectiles: [], butin: [], effets: [], textes: [], dangers: [],
+      ennemis: [], projectiles: [], butin: [], effets: [], textes: [], dangers: [], ferrets: [],
       coffres: N.coffres.map((c) => ({ x: c.x, y: c.y, contenu: c.contenu, ouvert: false })),
       feux: N.feux.map((f) => ({ x: f.x, y: f.y, allume: false })),
       zones: N.zones.map((z) => ({ def: z, etat: 'attente', vague: -1, attente: 0 })),
@@ -311,9 +318,12 @@
 
   // Les armes à feu : une balle part dans la direction visée. Elle traverse jusqu'à perce ennemis ; puis il faut recharger.
   function tirer(P) {
-    const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir;
-    P.projectiles.push({ x: j.x + j.fx * 0.7, y: j.y + j.fy * 0.7, z: 1.15, vx: j.fx * t.vitesse, vy: j.fy * t.vitesse, t: 0, vie: (arme.portee + 0.6) / t.vitesse,
-      degats: degatsJoueur(P), ami: true, balle: true, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort });
+    const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir, n = t.plombs || 1, a0 = Math.atan2(j.fy, j.fx);
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (n > 1 ? (k / (n - 1) - 0.5) * t.ecart : 0), ux = Math.cos(a), uy = Math.sin(a), v = t.vitesse * (n > 1 ? 0.92 + R() * 0.16 : 1);
+      P.projectiles.push({ x: j.x + ux * 0.7, y: j.y + uy * 0.7, z: 1.15, vx: ux * v, vy: uy * v, t: 0, vie: (arme.portee + 0.6) / v,
+        degats: degatsJoueur(P), ami: true, balle: true, plomb: n > 1, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort });
+    }
     j.rechargeTir = t.recharge;
     j.kx -= j.fx * 1.2; j.ky -= j.fy * 1.2;
     P.effets.push({ type: 'tir', x: j.x + j.fx * 0.9, y: j.y + j.fy * 0.9, z: 1.15, ang: Math.atan2(j.fy, j.fx), t: 0, vie: 0.5, gros: t.vitesse > 22 });
@@ -441,7 +451,7 @@
     const j = P.joueur;
     j.x = P.reprise.x; j.y = P.reprise.y; j.z = 0; j.kx = j.ky = 0; j.fx = 1; j.fy = 0;
     j.pv = j.pvMax; j.etat = 'libre'; j.invul = 2; j.combo = 0;
-    P.ennemis.length = 0; P.projectiles.length = 0; P.crue = null; P.dangers = [];
+    P.ennemis.length = 0; P.projectiles.length = 0; P.crue = null; P.dangers = []; P.ferrets = [];
     if (P.zone) { P.zone.etat = P.zone.def.boss && P.bossMort ? 'finie' : 'attente'; P.zone.vague = -1; P.zone = null; }
     P.etat = 'jeu';
     evt(P, 'reprise');
@@ -577,7 +587,8 @@
   // la poix de Glacidas. Annoncés en orange au sol, ils frappent à la fin de l'annonce (dur) ; la poix brûle encore (reste).
   // k : 'cercle' (x, y, r) ou 'bande' (toute la largeur de l'arène, entre x - larg/2 et x + larg/2).
   function danger(P, o) { P.dangers.push(Object.assign({ t: 0, tick: 0, tombe: false, reste: 0 }, o)); }
-  const dansDanger = (g, x, y, m) => (g.k === 'bande' ? Math.abs(x - g.x) <= g.larg / 2 + m : hyp(x - g.x, y - g.y) <= g.r + m);
+  const dansDanger = (g, x, y, m) => (g.k === 'bande' ? Math.abs(x - g.x) <= g.larg / 2 + m
+    : g.k === 'rang' ? Math.abs(y - g.y) <= g.larg / 2 + m && x >= g.x0 - m && x <= g.x1 + m : hyp(x - g.x, y - g.y) <= g.r + m);
   function majDangers(P, dt) {
     if (!P.dangers.length) return;
     // Le boss tombé, tout s'éteint.
@@ -591,9 +602,10 @@
         if (g.effet === 'boulet') { for (let y = OA.yMin(P.N, g.x, 0); y < OA.yMax(P.N, g.x, 0); y += 1.5) poussiere(P, g.x, y, 3); P.secousse = Math.max(P.secousse, 14); evt(P, 'ecrase'); }
         else if (g.effet === 'poix') { etincelles(P, g.x, g.y, 0.3, 12, '#ffb14a'); evt(P, 'tison'); }
         else if (g.effet === 'pendule') { poussiere(P, g.x, g.y, 6); etincelles(P, g.x, g.y, 0.6, 12, '#ffd27a'); texte(P, g.x, g.y, 1.6, 'COUCOU !', '#ffe6a8', true); P.secousse = Math.max(P.secousse, 7); evt(P, 'ecrase'); }
+        else if (g.effet === 'salve') { for (let x = g.x0; x < g.x1; x += 1.2) etincelles(P, x, g.y, 1, 1, '#e8e2d0'); P.secousse = Math.max(P.secousse, 6); evt(P, 'tir', { gros: true }); }
         else if (g.effet === 'fromage') { etincelles(P, g.x, g.y, 0.3, 10, '#f2d36a'); evt(P, 'tison'); }
         else { etincelles(P, g.x, g.y, 0.2, 5, '#e6dcc0'); }
-        if (sol && dansDanger(g, j.x, j.y, j.rayon * 0.4)) blesserJoueur(P, g.deg, g.k === 'bande' ? { x: g.x, y: j.y } : g, null, { nonParable: true, imparable: true, recul: g.effet === 'boulet' ? 10 : 5 });
+        if (sol && dansDanger(g, j.x, j.y, j.rayon * 0.4)) blesserJoueur(P, g.deg, g.k === 'bande' ? { x: g.x, y: j.y } : g.k === 'rang' ? { x: j.x, y: g.y } : g, null, { nonParable: true, imparable: true, recul: g.effet === 'boulet' ? 10 : 5 });
       }
       if (g.tombe && g.t < g.dur + g.reste) {
         g.tick -= dt;
@@ -602,6 +614,39 @@
     }
   }
   // Un feu de poix qui prend sur le pont ; au-delà de feuxMax, le plus ancien s'éteint.
+  // Les ferrets de diamants que sème Lord Bouquinquant : le héros les ramasse (de l'or, et le duc, vexé, reste interdit),
+  // ou le duc les reprend (il regagne de la vie).
+  function majFerrets(P, dt) {
+    if (!P.ferrets.length) return;
+    const j = P.joueur, b = P.ennemis.find((e) => e.type === 'bouquinquant' && e.etat !== 'mort');
+    if (!b || P.bossMort) { P.ferrets.length = 0; return; }
+    for (let i = P.ferrets.length - 1; i >= 0; i--) {
+      const f = P.ferrets[i];
+      f.t += dt;
+      if (j.etat !== 'mort' && hyp(j.x - f.x, j.y - f.y) < 0.75) {
+        P.ferrets.splice(i, 1); lacherOr(P, j.x, j.y, 4); etincelles(P, f.x, f.y, 0.5, 10, '#dff4ff');
+        texte(P, j.x, j.y, 2.2, 'Un ferret !', '#dff4ff', true); evt(P, 'objet');
+        if (b.etat !== 'etourdi' && b.etat !== 'prep' && b.etat !== 'frappe') { b.etat = 'etourdi'; b.etourdi = BOUQ.vexe; texte(P, b.x, b.y, 2.8, 'MES FERRETS !', '#ffffff', true); }
+      } else if (hyp(b.x - f.x, b.y - f.y) < 0.9) {
+        P.ferrets.splice(i, 1); b.pv = Math.min(b.pvMax, b.pv + b.pvMax * BOUQ.soinFerret); etincelles(P, f.x, f.y, 1, 8, '#9be38c');
+        texte(P, b.x, b.y, 2.6, '+' + Math.round(b.pvMax * BOUQ.soinFerret), '#9be38c', true);
+      }
+    }
+  }
+  // Un baril de poudre de Jean Guiton saute : il blesse tout ce qui est autour, le maire compris.
+  function exploserBaril(P, p) {
+    const j = P.joueur, r = GUITON.rayonBaril;
+    poussiere(P, p.x, p.y, 10); etincelles(P, p.x, p.y, 0.5, 18, '#ffb14a'); etincelles(P, p.x, p.y, 1, 10, '#fff0b0');
+    P.effets.push({ type: 'tir', x: p.x, y: p.y, z: 0.5, ang: 0, t: 0, vie: 0.6, gros: true, boum: true });
+    P.secousse = Math.max(P.secousse, 12); evt(P, 'ecrase');
+    texte(P, p.x, p.y, 1.8, 'BOUM !', '#ffb347', true);
+    if (j.z < 0.6 && hyp(j.x - p.x, j.y - p.y) < r + j.rayon) blesserJoueur(P, GUITON.degBaril, p, null, { nonParable: true, imparable: true, recul: 9 });
+    for (const e of P.ennemis) {
+      if (e.etat === 'mort' || hyp(e.x - p.x, e.y - p.y) > r + e.rayon) continue;
+      const dx = e.x - p.x, dy = e.y - p.y, m = hyp(dx, dy) || 1;
+      blesserEnnemi(P, e, e.boss ? GUITON.degBarilBoss : GUITON.degBarilEnnemi, 8, dx / m, dy / m, true);
+    }
+  }
   // Une flaque de fondue : elle colle et brûle un peu ; au-delà de flaquesMax, la plus ancienne refroidit.
   function flaqueDeFondue(P, x, y) {
     const fl = P.dangers.filter((g) => g.effet === 'fromage');
@@ -1693,6 +1738,163 @@
       }
     },
 
+    // Lord Bouquinquant, duc anglais. De loin, le feu de rang : des rangées de mousquetaires tirent d'un bord à l'autre de l'arène
+    // (des bandes orange en travers, une sur toi ; on se glisse entre deux). Il sème les ferrets de diamants de la reine et court
+    // les ramasser : chacun lui rend de la vie, sauf si tu passes dessus avant lui. Près de toi, une fente à la rapière (parable).
+    bouquinquant(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (P.ferrets.length && e.cherche > 0) {
+            // Il court après ses ferrets.
+            e.cherche -= dt;
+            const f = P.ferrets.reduce((a, b) => (hyp(b.x - e.x, b.y - e.y) < hyp(a.x - e.x, a.y - e.y) ? b : a));
+            const fx = f.x - e.x, fy = f.y - e.y, fm = hyp(fx, fy) || 1;
+            viser(e, fx, fy, fm); avancer(e, fx / fm, fy / fm, d.vitesse * 1.3, dt);
+            break;
+          }
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 2 && !P.ferrets.length) {
+              for (let k = 0; k < BOUQ.nFerrets; k++) { const [x, y] = auHasard(P, zd, 1.2); P.ferrets.push({ x, y, t: 0 }); }
+              e.cherche = 4.5; e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'OH ! MES FERRETS !', '#dff4ff', true); evt(P, 'grogne');
+              break;
+            }
+            if (dist > 4.5 || e.nAtt % 3 === 1) {
+              // Le feu de rang : une bande sur toi, les autres ailleurs, jamais collées.
+              const n = e.pv < e.pvMax * 0.5 ? 4 : 3, xm = (zd.x0 + zd.x1) / 2, y0 = OA.yMin(P.N, xm, 0.6), y1 = OA.yMax(P.N, xm, 0.6), ys = [j.y];
+              for (let k = 0; k < 30 && ys.length < n; k++) { const y = y0 + R() * (y1 - y0); if (ys.every((u) => Math.abs(u - y) > BOUQ.larg + 1.4)) ys.push(y); }
+              ys.forEach((y, k) => danger(P, { k: 'rang', y, larg: BOUQ.larg, x0: zd.x0, x1: zd.x1, dur: 1.4 + k * 0.3, deg: BOUQ.degRang, effet: 'salve' }));
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'FEU DE RANG !', '#ffb347', true); evt(P, 'rugit');
+              break;
+            }
+            if (dist < 4.6) {
+              annoncer(e, 'fente', PREP_BOUQ.fente, { k: 'couloir', lon: BOUQ.lonFente, larg: BOUQ.largFente, parable: true, fige: 0.6 }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--;
+          }
+          if (dist > 2.4) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            // La fente : il bondit en avant, lame tendue, et touche tout ce qui est dans la bande.
+            const along = dx * e.ax + dy * e.ay, cote = Math.abs(dx * -e.ay + dy * e.ax);
+            if (along > -0.3 && along - j.rayon <= BOUQ.lonFente && cote <= BOUQ.largFente / 2 + j.rayon) blesserJoueur(P, d.degats, e, e, { recul: 8 });
+            const pas = Math.max(0, Math.min(BOUQ.lonFente - 1.2, along - 1));
+            e.x += e.ax * pas; e.y += e.ay * pas;
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.3) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Jean Guiton, maire de La Rochelle. Il fait rouler des barils de poudre vers toi : ils sautent contre toi ou contre la roche ;
+    // une balle les fait sauter où ils sont, et l'explosion le blesse s'il est tout près. Il bondit sur toi, dague en avant
+    // (un cercle orange : sors-en). Près de toi, deux coups de dague (chacun se pare).
+    guiton(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 1) {
+              const n = e.pv < e.pvMax * 0.5 ? 3 : 2, a0 = Math.atan2(dy, dx);
+              for (let k = 0; k < n; k++) {
+                const a = a0 + (k - (n - 1) / 2) * 0.32, ux = Math.cos(a), uy = Math.sin(a);
+                P.projectiles.push({ x: e.x + ux * 0.9, y: e.y + uy * 0.9, z: 0.35, vx: ux * GUITON.vitBaril, vy: uy * GUITON.vitBaril, t: 0, vie: 4, degats: GUITON.degBaril, ami: false, src: e, baril: true });
+              }
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'LES BARILS !', '#ffb347', true); evt(P, 'lancer');
+              break;
+            }
+            if (e.nAtt % 3 === 2) {
+              annoncer(e, 'bond', PREP_GUITON.bond, { k: 'cercle', r: GUITON.rayonBond, x: j.x, y: j.y, fige: 0.6, imparable: true }, dx, dy, dist);
+              texte(P, e.x, e.y, 3.3, 'POUR LA ROCHELLE !', '#ffb347', true); evt(P, 'grogne'); break;
+            }
+            if (dist < 2.8) {
+              e.coups = 2;
+              annoncer(e, 'dague', PREP_GUITON.dague, { k: 'secteur', r: GUITON.porteeDague, arc: GUITON.arcDague, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--;
+          }
+          if (dist > 2.0) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.6) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep': {
+          e.t += dt;
+          const f = e.forme;
+          if (suivre(e, dx, dy, dist) && e.att === 'bond') { f.x = j.x; f.y = j.y; }
+          if (e.att === 'bond') e.z = Math.sin(Math.min(1, Math.max(0, (e.t - e.dur * 0.6) / (e.dur * 0.4))) * Math.PI) * 1.2;
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; e.z = 0;
+            if (e.att === 'bond') {
+              e.x = borne(f.x, zd.x0 + 0.8, zd.x1 - 0.8); e.y = borne(f.y, OA.yMin(P.N, e.x, 0.7), OA.yMax(P.N, e.x, 0.7));
+              poussiere(P, e.x, e.y, 8); P.secousse = Math.max(P.secousse, 10); evt(P, 'ecrase');
+              if (j.z < 0.6 && hyp(j.x - f.x, j.y - f.y) <= f.r + j.rayon * 0.4) blesserJoueur(P, d.degats, f, null, { nonParable: true, imparable: true, recul: 9 });
+              break;
+            }
+            evt(P, 'coupEnnemi');
+            e.coups--;
+            if (dist - j.rayon <= GUITON.porteeDague && (dx * e.ax + dy * e.ay) / dist >= Math.cos(GUITON.arcDague)) blesserJoueur(P, d.degats * 0.75, e, e, { recul: 6 });
+          }
+          break;
+        }
+        case 'frappe':
+          e.t += dt;
+          if (e.att === 'dague' && e.coups > 0 && e.t >= 0.14) {
+            const m = dist || 1;
+            if (dist > 1.5) avancer(e, dx / m, dy / m, 3, 0.15);
+            annoncer(e, 'dague', PREP_GUITON.suite, { k: 'secteur', r: GUITON.porteeDague, arc: GUITON.arcDague, parable: true }, dx, dy, m);
+            break;
+          }
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = (e.pv < e.pvMax * 0.25 ? 0.2 : 0.5) + R() * 0.5; }
+          break;
+      }
+    },
+
     // Le Druide aux corbeaux : foudre en salves (3, puis 5 sous la moitié de sa vie), corbeaux, coup de bâton,
     // souffle qui repousse quand on le serre de près, puis il s'évanouit dans la brume et reparaît loin du héros.
     druide(P, e, dt, dx, dy, dist) {
@@ -1887,6 +2089,14 @@
     for (let i = P.projectiles.length - 1; i >= 0; i--) {
       const p = P.projectiles[i];
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.baril) {
+        // Le baril roule ; il saute contre le héros, contre la roche, ou au bout de sa course.
+        const m = OA.dansMassif(P.N, p.x, p.y, 0);
+        if (p.t >= p.vie || (m && !m.eau) || p.y < OA.yMin(P.N, p.x, 0.3) || p.y > OA.yMax(P.N, p.x, 0.3) || (j.etat !== 'mort' && hyp(p.x - j.x, p.y - j.y) < 0.65)) {
+          P.projectiles.splice(i, 1); exploserBaril(P, p);
+        }
+        continue;
+      }
       let fini = p.t >= p.vie || p.y < -1 || p.y > Math.max(W, OA.bordBas(P.N, p.x)) + 1;
       if (!fini && OA.dansMassif(P.N, p.x, p.y, 0) && !OA.dansMassif(P.N, p.x, p.y, 0).eau) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
       if (!fini && !p.ami && hyp(p.x - j.x, p.y - j.y) < 0.6 && j.z < 0.6) {
@@ -1906,6 +2116,11 @@
           }
         }
         for (const co of P.coffres) if (!fini && !co.ouvert && hyp(p.x - co.x, p.y - co.y) < 0.6) { ouvrirCoffre(P, co); fini = true; }
+        // Une balle dans un baril de poudre : il saute là où il est.
+        for (let k = P.projectiles.length - 1; k >= 0 && !fini; k--) {
+          const b = P.projectiles[k];
+          if (b.baril && hyp(p.x - b.x, p.y - b.y) < 0.55) { P.projectiles.splice(k, 1); if (k < i) i--; exploserBaril(P, b); fini = true; }
+        }
       } else if (!fini && p.ami) {
         for (const e of P.ennemis) {
           if (e.etat === 'mort' || e.etat === 'cache') continue;
@@ -1998,6 +2213,7 @@
     majProjectiles(P, dt);
     majCrue(P, dt);
     majDangers(P, dt);
+    majFerrets(P, dt);
     majButin(P, dt);
     majEffets(P, dt);
     if (P.etat === 'mort') {
@@ -2009,5 +2225,5 @@
     }
   }
 
-  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, HANS, CARDINAL };
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, HANS, CARDINAL, BOUQ, GUITON };
 })(globalThis.OA);

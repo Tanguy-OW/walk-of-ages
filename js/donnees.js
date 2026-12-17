@@ -23,9 +23,13 @@ globalThis.OA = globalThis.OA || {};
     // Acte V, nommée par Tanguy le 17 déc. : une femme, aventurière des bandes françaises de François Ier, à Marignan (1515).
     renais: { id: 'renais', nom: 'Emmeline Tire-à-Gauche', titre: 'aventurière de François Ier', pv: 100, vitesse: 4.7, arme: 'rapiere',
       acte: 'Acte V — Renaissance', special: 'La Botte de Nevers', parure: 'Couleurs du pourpoint', coffre: 'coffre', femme: true },
+    // Acte VI : un mousquetaire du roi au siège de La Rochelle (1627-1628). Il ne se bat qu'avec des armes à feu (choix de Tanguy).
+    // Nom provisoire, inventé par Claude : Tanguy n'a pas encore choisi.
+    grand: { id: 'grand', nom: 'Barnabé Mèche-Courte', titre: 'mousquetaire du roi Louis XIII', pv: 100, vitesse: 4.6, arme: 'mousquet',
+      acte: 'Acte VI — Grand Siècle', special: 'Le Coup de crosse', parure: 'Couleurs de la casaque', coffre: 'coffre' },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -90,6 +94,16 @@ globalThis.OA = globalThis.OA || {};
     pistolets: { heros: 'renais', nom: 'Pistolets à rouet', degats: 24, portee: 5.5, arc: 0.4, cadence: 1, recul: 1.2,
       tir: { vitesse: 20, prep: 0.1, recharge: 0.35, perce: 1 },
       texte: 'Deux pistolets à la ceinture : ils tirent vite et souvent, mais moins loin et moins fort que l’arquebuse.', origine: 'Dans un coffre suisse, sur les canaux' },
+    // Les armes de Barnabé, mousquetaire : trois armes à feu, rien d'autre. plombs : plusieurs balles en éventail (ecart, en radians).
+    mousquet: { heros: 'grand', nom: 'Mousquet', degats: 38, portee: 8.5, arc: 0.3, cadence: 1, recul: 2.4, fort: true,
+      tir: { vitesse: 24, prep: 0.32, recharge: 1.0, perce: 2 },
+      texte: 'Le grand mousquet à mèche des mousquetaires : il porte très loin et sa balle traverse deux ennemis. Recharger prend une seconde.' },
+    espingole: { heros: 'grand', nom: 'Espingole', degats: 10, portee: 4.5, arc: 0.6, cadence: 1, recul: 1.6,
+      tir: { vitesse: 17, prep: 0.15, recharge: 0.85, perce: 1, plombs: 5, ecart: 0.55 },
+      texte: 'Un canon évasé en trompette, bourré de plombs : cinq balles partent en éventail. Terrible de près, inutile de loin.', origine: 'Dans un coffre, sur l’île de Ré' },
+    mousqueton: { heros: 'grand', nom: 'Mousqueton', degats: 24, portee: 6.5, arc: 0.4, cadence: 1, recul: 1.2,
+      tir: { vitesse: 22, prep: 0.1, recharge: 0.4, perce: 1 },
+      texte: 'Le mousquet court des cavaliers : léger, il se recharge vite. Moins fort et moins loin que le grand mousquet.', origine: 'Sur Lord Bouquinquant' },
   };
 
 
@@ -126,6 +140,9 @@ globalThis.OA = globalThis.OA || {};
     panettone: { heros: 'renais', nom: 'Panettone', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Panettone : la grosse brioche de Milan, aux raisins secs ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     brigandine: { heros: 'renais', nom: 'Brigandine', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Brigandine : un gilet de velours doublé de plaques d’acier ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     grappa: { heros: 'renais', nom: 'Grappa', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Grappa : l’eau-de-vie des paysans lombards ; tu cours un tiers plus vite pendant 20 secondes.' },
+    mouclade: { heros: 'grand', nom: 'Mouclade', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Mouclade : des moules à la crème et au safran, comme à La Rochelle ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    buffle: { heros: 'grand', nom: 'Buffle', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Buffle : l’épais manteau de cuir des soldats ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    cognac: { heros: 'grand', nom: 'Cognac', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Cognac : l’eau-de-vie de la Charente toute proche ; tu cours un tiers plus vite pendant 20 secondes.' },
     posca: { heros: 'rome', nom: 'Gourde de posca', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gourde de posca : le vinaigre coupé d’eau des soldats ; tu cours un tiers plus vite pendant 20 secondes.' },
   };
   // Les objets que peut trouver un héros : ceux de son époque.
@@ -427,6 +444,31 @@ globalThis.OA = globalThis.OA || {};
     // Le second (nom inventé, d'après le cardinal Schiner, qui menait les Suisses) : crosse, fondue, prêche et bénédiction (voir jeu.js).
     cardinal: { nom: 'Le Cardinal Fondu', boss: true, pv: 1550, vitesse: 2.0, degats: 20, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.9, fragile: 1.4, arme: 'pistolets' },
+    // Acte VI : les Anglais de Buckingham sur l'île de Ré (1627), puis les Rochelais (1628).
+    // Le matelot : coutelas et bonnet rouge ; il frappe vite.
+    matelot: { nom: 'Matelot anglais', ia: 'chasseur', pv: 64, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.6, recup: 0.7, pause: 0.85, portee: 1.6, arc: 1.0 },
+    // Le mousquetaire anglais : sa balle part très vite ; la ligne rouge prévient.
+    mousquetaireA: { nom: 'Mousquetaire anglais', ia: 'lanceur', pv: 32, vitesse: 2.3, degats: 15, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.0, recup: 0.7, pause: 2.3, tireur: true, balle: true },
+    // Le portefaix rochelais : un docker, une masse de tonnelier ; il ne bronche pas sous les coups simples.
+    portefaix: { nom: 'Portefaix rochelais', ia: 'briseur', pv: 135, vitesse: 1.8, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
+    // Le grenadier : il lance une grenade (une boule de fer pleine de poudre) là où tu te tiens.
+    grenadier: { nom: 'Lanceur de grenades', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.15, recup: 0.8, pause: 2.5, rayonCoup: 1.4, tireur: true },
+    // Le dogue des quais : il bondit comme un loup.
+    dogue: { nom: 'Dogue des quais', ia: 'loup', pv: 26, vitesse: 3.7, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
+      prep: 0.55, recup: 0.75, pause: 1.3 },
+    // Le piquier anglais : il pique loin, en ligne droite.
+    piquierA: { nom: 'Piquier anglais', ia: 'piquier', pv: 94, vitesse: 2.0, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.9, larg: 0.9 },
+    // Le premier chef (nom inventé, d'après le duc de Buckingham) : salves en rangs, ferrets de la reine, fente à la rapière (voir jeu.js).
+    bouquinquant: { nom: 'Lord Bouquinquant', boss: true, pv: 1050, vitesse: 2.2, degats: 17, xp: 16, or: [38, 38], rayon: 0.7,
+      recup: 0.95, arme: 'mousqueton', fragile: 1.4 },
+    // Le second (nom inventé, d'après Jean Guiton, maire de La Rochelle) : barils de poudre, bond à la dague (voir jeu.js).
+    guiton: { nom: 'Jean Guiton-Grignote', boss: true, pv: 1550, vitesse: 2.1, degats: 21, xp: 30, or: [70, 70], rayon: 0.7,
+      recup: 0.9, fragile: 1.4 },
     // Les chats noirs de Melvil : petits, très rapides, ils bondissent sans arrêt.
     chat: { nom: 'Chat noir', ia: 'loup', pv: 16, vitesse: 4.4, degats: 7, xp: 1, or: [0, 1], rayon: 0.3,
       prep: 0.4, recup: 0.55, pause: 0.7 },
@@ -1590,13 +1632,140 @@ globalThis.OA = globalThis.OA || {};
     ],
   });
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO];
+  // ---------- Acte VI : le Grand Siècle, le siège de La Rochelle (1627-1628) ----------
+  // Choix de Tanguy (17 déc.) : La Rochelle, et un héros qui ne se bat qu'au mousquet.
+  // Les quatre terrains reprennent le dessin des niveaux de l'acte I.
+  const ROCHELAIS = { loup: 'dogue', cavalier: 'dogue', chasseur: 'matelot', lanceur: 'mousquetaireA', braise: 'grenadier', briseur: 'portefaix',
+    ours: 'bouquinquant', mammouth: 'guiton' };
+  const OBJETS_VI = { lance: 'espingole', hache: 'mousqueton', viande: 'mouclade', peau: 'buffle', herbe: 'cognac' };
+
+  // Niveau 1 : l'île de Ré, juillet 1627. Les Anglais de Buckingham ont débarqué ; les mousquetaires passent en barque.
+  const RE = Object.assign(terrainDe(VALLEE, true, ROCHELAIS, OBJETS_VI), {
+    id: 're',
+    heros: 'grand',
+    titre: 'L’île de Ré',
+    epoque: 'Grand Siècle',
+    decor: 're',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la route de Saint-Martin',
+    musique: { ton: 2 },
+    textes: {
+      libre: ['La plage est à nous', 'Les Anglais reculent vers leurs tranchées, autour du fort de Saint-Martin.'],
+      victoire: ['Les dunes sont prises', 'Au loin, le fort de Saint-Martin tient toujours. Les Anglais l’assiègent depuis des semaines : il faut le délivrer.'],
+      defaite: 'L’île te garde',
+    },
+    intro: [
+      'Juillet 1627. Les Anglais du duc de Buckingham débarquent sur l’île de Ré pour aider La Rochelle, la ville protestante révoltée contre le roi.',
+      'Le cardinal de Richelieu envoie des renforts. Les mousquetaires du roi passent en barque, la nuit, sous le nez des navires anglais.',
+      'Tu es Barnabé Mèche-Courte, mousquetaire. Tu ne te bats qu’au mousquet. Débarque, et repousse les Anglais.',
+    ],
+    conseils: [
+      { x: 0, id: 'bougerVI', texte: 'Flèches ou ZQSD : va vers la droite. Ton mousquet tire loin et traverse deux ennemis, mais il faut recharger : le petit cercle au-dessus de ta tête.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Ton mousquet tire loin, mais il faut recharger.' },
+      { x: 8, id: 'dogue', texte: 'Les dogues courent vite : tire avant qu’ils n’arrivent, ou recule en rechargeant.' },
+      { x: 30, id: 'mousquetaireA', texte: 'Le mousquetaire anglais vise avant de tirer : sors de la ligne rouge, ou mets un rocher entre lui et toi.' },
+      { x: 52, id: 'espingole', texte: 'Un coffre, au milieu du chemin : il cache une espingole. Cinq plombs en éventail : terrible de près.' },
+    ],
+  });
+
+  // Niveau 2 : le fort de Saint-Martin, octobre 1627. Les tranchées anglaises encerclent le fort. Au bout, Buckingham.
+  const SAINTMARTIN = Object.assign(terrainDe(GROTTE, false, ROCHELAIS, OBJETS_VI), {
+    id: 'saintmartin',
+    heros: 'grand',
+    titre: 'Le fort de Saint-Martin',
+    epoque: 'Grand Siècle',
+    decor: 'saintmartin',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'Lord Bouquinquant',
+    musique: { ton: -2 },
+    textes: {
+      boss: 'Le plus bel homme d’Angleterre. Il a fait coudre des perles sur ses habits, et il porte à son cou les ferrets de diamants d’une reine.',
+      bossTombe: ['Lord Bouquinquant rembarque', 'Il ramasse ce qui lui reste de ferrets, et ses navires lèvent l’ancre pour l’Angleterre.'],
+      victoire: ['Le fort est délivré', 'Les Anglais quittent l’île de Ré. Reste La Rochelle, qui ferme ses portes au roi.'],
+      defaite: 'Les tranchées te gardent',
+    },
+    intro: [
+      'Octobre 1627. Depuis trois mois, les Anglais assiègent le fort de Saint-Martin. Ses défenseurs mangent leurs chevaux.',
+      'Le duc de Buckingham commande en personne. On dit qu’il est venu se battre pour les beaux yeux de la reine de France.',
+      'Passe les tranchées anglaises. Trouve le duc.',
+    ],
+    appels: [
+      { texte: 'Lord Bouquinquant ajuste sa fraise : ses matelots sautent hors des tranchées.', qui: [{ t: 'matelot', de: 'haut', dx: -4 }, { t: 'matelot', de: 'bas', dx: 4 }] },
+      { texte: 'Lord Bouquinquant claque des doigts : ses piquiers ferment le rang.', qui: [{ t: 'piquierA', de: 'arriere', y: 2 }, { t: 'mousquetaireA', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'tranchees', texte: 'Les tranchées anglaises coupent le chemin : passe au-dessus ou au-dessous des gabions.' },
+      { x: 26, id: 'grenadier', texte: 'Le lanceur de grenades vise là où tu te tiens : sors du cercle rouge avant que ça éclate.' },
+      { x: 50, id: 'portefaix', texte: 'Le portefaix ne bronche pas sous tes balles. Sors de son cercle rouge, puis tire pendant qu’il relève sa masse.' },
+      { x: 72, id: 'bouquinquant', texte: 'Quand Lord Bouquinquant crie « Feu de rang ! », des rangées de mousquets tirent d’un bord à l’autre : mets-toi entre deux bandes orange. Quand il sème ses ferrets, ramasse-les avant lui : il en reprend des forces.' },
+    ],
+  });
+
+  // Niveau 3 : les marais salants, été 1628. Autour de La Rochelle, les bassins de sel coupent la plaine.
+  const MARAIS = Object.assign(terrainDe(FLEUVE, true, ROCHELAIS, OBJETS_VI), {
+    id: 'marais',
+    heros: 'grand',
+    titre: 'Les marais salants',
+    epoque: 'Grand Siècle',
+    decor: 'marais',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'les portes de La Rochelle',
+    musique: { ton: 4 },
+    textes: {
+      libre: ['Les marais sont passés', 'Devant toi, les tours du port de La Rochelle. Et la digue du cardinal, qui ferme la mer.'],
+      victoire: ['La ville est encerclée', 'Plus rien n’entre dans La Rochelle, ni par la terre ni par la mer. Dans la ville, on commence à avoir faim.'],
+      defaite: 'Les marais te gardent',
+    },
+    intro: [
+      'Été 1628. L’armée du roi encercle La Rochelle. Les Rochelais font des sorties à travers les marais salants.',
+      'Les bassins de sel coupent la plaine : on passe sur les bossis, les petites levées de terre entre les bassins.',
+      'Repousse la sortie des Rochelais.',
+    ],
+    conseils: [
+      { x: 0, id: 'sel', texte: 'Les tas de sel et les bassins coupent le chemin : passe sur les levées de terre. Tes balles volent par-dessus l’eau.' },
+      { x: 40, id: 'rochelais', texte: 'Les Rochelais se battent pour leur ville : ils sont nombreux. Recule en rechargeant, ne te laisse pas encercler.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte VI : la digue de Richelieu, octobre 1628. Au bout, le maire de La Rochelle.
+  const DIGUE = Object.assign(terrainDe(STEPPE, false, ROCHELAIS, OBJETS_VI), {
+    id: 'digue',
+    heros: 'grand',
+    titre: 'La digue du cardinal',
+    epoque: 'Grand Siècle',
+    decor: 'digue',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'Jean Guiton-Grignote',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Le maire de La Rochelle a planté son poignard dans la table du conseil : il tuera celui qui parle de se rendre. Il a très faim, aussi.',
+      bossTombe: ['Jean Guiton se rend', 'Il pose son poignard, et demande d’abord à manger.'],
+      victoire: ['La Rochelle se rend', 'Le 1er novembre 1628, Louis XIII entre dans La Rochelle. Barnabé range son mousquet. Le sixième âge s’achève.'],
+      defaite: 'La digue te garde',
+    },
+    intro: [
+      'Octobre 1628. Le cardinal a fait bâtir une digue de pierre à travers la baie : les navires anglais ne peuvent plus ravitailler la ville.',
+      'Dans La Rochelle, on mange le cuir des ceintures. Mais le maire, Jean Guiton, refuse toujours de se rendre.',
+      'Avance le long de la digue. Trouve le maire.',
+    ],
+    appels: [
+      { texte: 'Jean Guiton fait sonner le tocsin : les matelots sortent du port.', qui: [{ t: 'matelot', de: 'haut', dx: -4 }, { t: 'grenadier', de: 'bas', dx: 4 }] },
+      { texte: 'Jean Guiton tape du poing : les portefaix accourent.', qui: [{ t: 'portefaix', de: 'arriere', y: 4.5 }, { t: 'mousquetaireA', de: 'haut', dx: 0 }] },
+      { texte: 'Jean Guiton jure sur sa dague : toute la ville sort.', qui: [{ t: 'matelot', de: 'haut', dx: -3 }, { t: 'matelot', de: 'bas', dx: 3 }, { t: 'dogue', de: 'avant', y: 4.5 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'digueC', texte: 'La digue avance dans la mer. Les Rochelais tiennent les rochers : avance de rocher en rocher.' },
+      { x: 95, id: 'guiton', texte: 'Jean Guiton fait rouler des barils de poudre : tire dessus quand ils passent près de lui, l’explosion le blesse. Quand il bondit, sors du cercle orange : sa dague tombe là.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   const VIRAGES = {
     vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
     trebie: [4, 40, 0, 86], trasimene: [4, 44, 0, 93], seine: [4, 40, 0], abbaye: [5, 44, 0, 90], petitpont: [4, 42, 0, 86], cite: [4, 46, 0, 93],
     loire: [4, 42, 0.5], bastille: [4, 40, 0.5, 90], augustins: [4, 46, 0.5, 86], tourelles: [4, 40, 0.5, 93],
     lombardie: [4, 44, 0.5], marignan: [5, 46, 0, 91], nuit: [4, 44, 0.5, 86], zivido: [4, 40, 0.5, 93],
+    re: [3, 40, 0], saintmartin: [3, 36, 0, 72], marais: [4, 44, 0], digue: [3, 40, 0, 94],
   };
   // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
   // qui avance dans l'eau. Un coffre attend au fond de chacun.
@@ -1605,6 +1774,7 @@ globalThis.OA = globalThis.OA || {};
     trebie: [26.5, 85], trasimene: [28, 70], seine: [25, 44], abbaye: [28, 47], petitpont: [26.5, 86], cite: [28, 71],
     loire: [31, 54], bastille: [28, 47], augustins: [34, 86], tourelles: [28, 71],
     lombardie: [26, 46], marignan: [26, 49], nuit: [26.5, 85], zivido: [28, 70],
+    re: [67, 44], saintmartin: [19, 39], marais: [70, 46], digue: [68, 43],
   };
   for (const N of OA.NIVEAUX) {
     const rc = RECOINS[N.id];
