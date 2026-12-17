@@ -210,7 +210,7 @@
   // Vieux-Père d'après la planche de Tanguy (graphisme/references/boss-mammouth.webp) : toison rousse en longues mèches qui pendent
   // jusqu'aux genoux, trompe gris-brun ridée, petite oreille, crâne en dôme, défenses crème recourbées, ongles clairs.
   const PAL_MAMMOUTH = { corps: '#7c4528', clair: '#a8683a', sombre: '#4e2814', patte: '#6e3a20', trompe: '#7a5e4c', ivoire: '#efe2c4', ivoire2: '#cfc0a0', ongle: '#d8c8a8' };
-  const HAUTEUR = { rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { chat: 28, rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -230,6 +230,8 @@
   // cheveux blonds chaulés en épis, longue moustache, gros torque d'or, pagne de laine rouille, longue épée.
   const PAL_GESATE = { style: 'celte', torseNu: true, gilet: false, sansCol: true, sandale: true, spirales: true, botte: '#7a4a26', cuir: '#5a3a22', peau: '#d9a680', jambe: '#d9a680', braies: '#9a4428',
     fourrure: '#9a4428', bord: '#d9c27a', cheveux: '#e2c886', arme: '#6b4a2c', pointe: '#cfd3d6', peinture: '#4a5aa8', courts: true, torque: '#e0b040', grosTorque: true, moustache: true, boucle: '#d9c27a' };
+  // Les chats noirs de Melvil : pelage noir, museau à peine plus clair, yeux jaunes (dessinés comme un petit loup).
+  const PAL_CHAT = { corps: '#1c1a20', clair: '#3c3842', patte: '#24212a' };
   const PAL_MOLOSSE = { corps: '#a2602f', clair: '#c98a56', patte: '#8a4e26', collier: true };
   // L'armée d'Hannibal. Le Numide : peau brune, cheveux noirs bouclés, tunique courte claire, javelots.
   // Le Numide et le Baléare d'après la planche de Tanguy (graphisme/references/ennemis-carthage-1.webp) :
@@ -3913,7 +3915,7 @@
       dHumain(p[0], p[1], { pal: PAL_SONNEUR, ...regard(e, e.fx, e.fy), marche: e.marche, pose: e.etat === 'prep' || e.etat === 'frappe' ? 'viser' : pose, p: pp, arme: 'corne',
         blesse: e.pv > 0 && e.pv < e.pvMax * 0.3, bouge: e._bouge, flash, s: 0.95, alpha, tps });
       if (e.etat === 'prep' || e.etat === 'frappe') { ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + Math.sin(tps * 20) * 0.3).toFixed(2) + ')'; ctx.lineWidth = 2; for (const r of [10, 16]) { ctx.beginPath(); ctx.arc(p[0] + (o.miroir ? -14 : 14), p[1] - 58, r + (tps * 30) % 6, -0.7, 0.7); ctx.stroke(); } }
-    } else if (ia === 'loup') dLoupVolume(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : PAL_LOUP, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, flash, s: e.type === 'molosse' ? 1.05 : 1, alpha, tps });
+    } else if (ia === 'loup') dLoupVolume(p[0], p[1], { pal: e.type === 'molosse' ? PAL_MOLOSSE : e.type === 'chat' ? PAL_CHAT : PAL_LOUP, ...regard(e, e.fx, e.fy), marche: e.marche, pose, p: pp, flash, s: e.type === 'molosse' ? 1.05 : e.type === 'chat' ? 0.7 : 1, alpha, tps });
     else if (e.type === 'ours') {
       let po = pose, debout = false, gueule = e.etat === 'rugit';
       if (e.etat === 'rugit') { po = 'repos'; debout = true; pp = 1; }

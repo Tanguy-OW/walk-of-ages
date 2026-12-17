@@ -76,7 +76,7 @@ globalThis.OA = globalThis.OA || {};
     hallebarde: { heros: 'moyen', nom: 'Hallebarde', degats: 14, portee: 2.6, arc: 0.5, cadence: 1.05, recul: 1.4, fente: 2.3,
       texte: 'Une pique, une hache et un crochet au bout d’une longue hampe : très longue portée. Le 3e coup est une fente.', origine: 'Dans un coffre, sur la rive de la Loire' },
     masse: { heros: 'moyen', nom: 'Masse d’armes', degats: 19, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 2, fort: true,
-      texte: 'Une tête d’acier à ailettes, faite pour cabosser les armures : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Sir Talbot de la Théière' },
+      texte: 'Une tête d’acier à ailettes, faite pour cabosser les armures : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Melvil Mac Fluffy' },
   };
 
 
@@ -369,12 +369,17 @@ globalThis.OA = globalThis.OA || {};
     // Le chevalier anglais : armure complète et hache d'armes à deux mains ; il ne bronche pas sous les coups simples.
     chevalierA: { nom: 'Chevalier anglais', ia: 'briseur', pv: 140, vitesse: 1.9, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
-    // Talbot, le plus redoutable des capitaines anglais : sa masse, les volées de ses archers, et l'heure du thé (voir jeu.js).
-    talbot: { nom: 'Sir Talbot de la Théière', boss: true, pv: 1400, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
+    // Melvil Mac Fluffy (nom choisi par Tanguy, d'après le capitaine anglais Talbot) : sa masse, les volées de ses archers,
+    // ses chats noirs, et l'heure du thé (voir jeu.js).
+    talbot: { nom: 'Melvil Mac Fluffy', boss: true, pv: 1400, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
       recup: 0.95, arme: 'masse', fragile: 1.4 },
-    // Glasdale, capitaine des Tourelles (les Orléanais l'appelaient Glacidas) : enchaînement à l'épée, bombarde, poix (voir jeu.js).
-    glacidas: { nom: 'Glacidas Glace-à-l’eau', boss: true, pv: 1700, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
+    // Archi-Brune de Sainte Bertil (nom choisi par Tanguy, d'après Glasdale, capitaine des Tourelles) :
+    // enchaînement à l'épée, bombarde, poix (voir jeu.js).
+    glacidas: { nom: 'Archi-Brune de Sainte Bertil', boss: true, pv: 1700, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.9, fragile: 1.4 },
+    // Les chats noirs de Melvil : petits, très rapides, ils bondissent sans arrêt.
+    chat: { nom: 'Chat noir', ia: 'loup', pv: 16, vitesse: 4.4, degats: 7, xp: 1, or: [0, 1], rayon: 0.3,
+      prep: 0.4, recup: 0.55, pause: 0.7 },
     druide: { nom: 'Ludovic et ses corbeaux désagréables', boss: true, pv: 760, vitesse: 2.1, degats: 17, xp: 18, or: [40, 40], rayon: 0.55,
       recup: 2.0 },
   };
@@ -1316,11 +1321,11 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Moyen Âge',
     decor: 'bastille',
     fin: { type: 'defile', objet: 'banniere' },
-    bout: 'Sir Talbot de la Théière',
+    bout: 'Melvil Mac Fluffy',
     musique: { ton: 2 },
     textes: {
-      boss: 'Le plus redoutable capitaine anglais. On dit qu’il ne livre jamais bataille avant d’avoir bu son infusion.',
-      bossTombe: ['Sir Talbot recule', 'Il renverse sa théière et sonne la retraite. Sa bannière reste plantée dans la boue.'],
+      boss: 'Le plus redoutable capitaine anglais. Il ne livre jamais bataille sans son infusion, ni sans ses chats.',
+      bossTombe: ['Melvil Mac Fluffy recule', 'Il renverse sa théière, rappelle ses chats et sonne la retraite. Sa bannière reste plantée dans la boue.'],
       victoire: ['Saint-Loup est prise', 'La première bastille anglaise est tombée. Dans Orléans, les cloches sonnent toute la nuit.'],
       defaite: 'La bastille te garde',
     },
@@ -1330,13 +1335,13 @@ globalThis.OA = globalThis.OA || {};
       'Franchis les palissades. Trouve le capitaine anglais. Prends sa bannière.',
     ],
     appels: [
-      { texte: 'Sir Talbot souffle sur son infusion : ses coutiliers sortent des tentes.', qui: [{ t: 'coutilier', de: 'haut', dx: -4 }, { t: 'coutilier', de: 'bas', dx: 4 }] },
-      { texte: 'Sir Talbot repose sa tasse : un chevalier enjambe la palissade.', qui: [{ t: 'chevalierA', de: 'haut', dx: 0 }, { t: 'longbow', de: 'arriere', y: 11 }] },
+      { texte: 'Melvil souffle sur son infusion : ses coutiliers sortent des tentes.', qui: [{ t: 'coutilier', de: 'haut', dx: -4 }, { t: 'coutilier', de: 'bas', dx: 4 }] },
+      { texte: 'Melvil repose sa tasse : un chevalier enjambe la palissade.', qui: [{ t: 'chevalierA', de: 'haut', dx: 0 }, { t: 'longbow', de: 'arriere', y: 11 }] },
     ],
     conseils: [
       { x: 0, id: 'bastille', texte: 'Les palissades coupent le camp : passe au-dessus ou au-dessous. Elles arrêtent aussi les flèches.' },
       { x: 23.5, id: 'vougier', texte: 'Le vougier pique loin, en ligne droite : sors de la bande rouge, puis frappe-le pendant qu’il ramène sa vouge. Une parade au bon moment le renverse.' },
-      { x: 91, id: 'talbot', texte: 'Quand Sir Talbot crie « Archers ! », des flèches pleuvent dans les cercles orange : sors-en, la parade n’y peut rien. Quand il s’assoit pour son thé, il se soigne : cours le frapper, il renversera sa tasse.' },
+      { x: 91, id: 'talbot', texte: 'Quand Melvil crie « Archers ! », des flèches pleuvent dans les cercles orange : sors-en, la parade n’y peut rien. Quand il siffle, ses chats noirs arrivent : ils sont fragiles, débarrasse-t’en vite. Quand il s’arrête pour son thé, il se soigne : cours le frapper, il renversera sa tasse.' },
     ],
   });
 
@@ -1376,27 +1381,27 @@ globalThis.OA = globalThis.OA || {};
     epoque: 'Moyen Âge',
     decor: 'tourelles',
     fin: { type: 'defile', objet: 'lys' },
-    bout: 'Glacidas Glace-à-l’eau',
+    bout: 'Archi-Brune de Sainte Bertil',
     musique: { ton: -1 },
     textes: {
-      boss: 'Glacidas a promis de brûler la Pucelle s’il l’attrapait. Pour l’instant, c’est son pont qui brûle.',
-      bossTombe: ['Glacidas tombe à l’eau', 'Le pont-levis cède sous son armure. Il disparaît dans la Loire, et l’étendard de Jeanne passe sur le pont.'],
+      boss: 'Archi-Brune de Sainte Bertil a juré de brûler la Pucelle. Pour l’instant, c’est le pont des Tourelles qui brûle.',
+      bossTombe: ['Archi-Brune tombe à l’eau', 'Le pont-levis cède sous le poids de l’armure. Archi-Brune disparaît dans la Loire, et l’étendard de Jeanne passe sur le pont.'],
       victoire: ['Orléans est délivrée', 'Le 8 mai 1429, les Anglais lèvent le siège. Sylvain rapporte l’étendard de Jeanne dans la ville en fête. Le quatrième âge s’achève.'],
       defaite: 'Les Tourelles te gardent',
     },
     intro: [
       '7 mai 1429. Il ne reste aux Anglais que les Tourelles, le fort qui ferme le pont d’Orléans.',
       'L’assaut dure depuis l’aube. Jeanne est blessée d’une flèche à l’épaule ; elle revient au combat le soir.',
-      'Longe le fleuve jusqu’au pont. Glacidas t’attend devant le fort.',
+      'Longe le fleuve jusqu’au pont. Archi-Brune de Sainte Bertil t’attend devant le fort.',
     ],
     appels: [
       { texte: 'Une barque en feu heurte le pont : les planches s’embrasent !', qui: [{ t: 'coutilier', de: 'bas', dx: -5 }, { t: 'coutilier', de: 'bas', dx: 5 }] },
-      { texte: 'Glacidas crie un ordre : ses archers garnissent le fort. Le feu gagne encore.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
-      { texte: 'Glacidas jure par saint Georges : ses chevaliers chargent, et le pont flambe de partout.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
+      { texte: 'Archi-Brune crie un ordre : les archers garnissent le fort. Le feu gagne encore.', qui: [{ t: 'longbow', de: 'arriere', y: 3 }, { t: 'longbow', de: 'arriere', y: 10 }] },
+      { texte: 'Archi-Brune jure par saint Georges : les chevaliers chargent, et le pont flambe de partout.', qui: [{ t: 'chevalierA', de: 'haut', dx: -3 }, { t: 'coutilier', de: 'haut', dx: 3 }, { t: 'canonnier', de: 'bas', dx: 0 }] },
     ],
     conseils: [
       { x: 0, id: 'tourelles', texte: 'Les fossés du fort sont pleins d’eau : passe sur les levées de terre.' },
-      { x: 94, id: 'glacidas', texte: 'Glacidas frappe trois fois d’affilée : pare chaque coup. Ses pots de poix laissent du feu sur le pont : ne reste pas dedans. Quand il crie « Bombarde ! », un boulet balaie toute la bande orange : sors-en vite.' },
+      { x: 94, id: 'glacidas', texte: 'Archi-Brune frappe trois fois d’affilée : pare chaque coup. Les pots de poix laissent du feu sur le pont : ne reste pas dedans. Au cri de « Bombarde ! », un boulet balaie toute la bande orange : sors-en vite.' },
     ],
   });
 

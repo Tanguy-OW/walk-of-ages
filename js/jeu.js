@@ -1344,6 +1344,15 @@
               texte(P, e.x, e.y, 3.3, 'ARCHERS, TIREZ !', '#ffb347', true); evt(P, 'rugit');
               break;
             }
+            // Il siffle : ses chats noirs accourent des tentes (pas plus de quatre à la fois).
+            const chats = P.ennemis.filter((o) => o.type === 'chat' && o.etat !== 'mort').length;
+            if (e.nAtt % 3 === 2 && chats < 3) {
+              const n = Math.min(4 - chats, e.pv < e.pvMax * 0.5 ? 3 : 2);
+              for (let k = 0; k < n; k++) apparaitre(P, 'chat', { de: k % 2 ? 'bas' : 'haut', x: borne(e.x + (k - 1) * 2.5, zd.x0 + 1, zd.x1 - 1) }, e.zone);
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'MINOUS, À L’ATTAQUE !', '#ffb347', true); evt(P, 'rugit');
+              break;
+            }
             if (dist < 2.9) {
               annoncer(e, 'masse', PREP_TALBOT.masse, { k: 'secteur', r: TALBOT.porteeMasse, arc: TALBOT.arcMasse, parable: true }, dx, dy, dist);
               evt(P, 'grogne'); break;
