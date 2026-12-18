@@ -235,12 +235,17 @@
       if (boss.pv < boss.pvMax * 0.5 && OA.musique.mode() === 'boss') OA.musique.jouer('rage', N.musique.ton);
     }
     const aS = $('a-special'), aG = $('a-garde'), aP = $('a-potion');
-    classe(aS, 'verrou', niv < 3); classe(aG, 'verrou', niv < 2); classe(aP, 'vide', j.potions <= 0);
-    const tS = niv < 3 ? 'Niveau 3' : j.cdSpecial > 0 ? Math.ceil(j.cdSpecial) + ' s' : 'Prêt';
+    // Le poilu (acte VIII) : le bouton de l'attaque spéciale lance ses grenades.
+    const gre = !!OA.HEROS.grenades;
+    classe(aS, 'verrou', gre ? false : niv < 3); classe(aG, 'verrou', niv < 2); classe(aP, 'vide', j.potions <= 0);
+    if (gre) classe(aS, 'vide', j.grenades <= 0);
+    const nS = gre ? 'Grenades' : 'Spéciale';
+    if (cache.nS !== nS) { cache.nS = nS; aS.querySelector('span').textContent = nS; }
+    const tS = gre ? '× ' + j.grenades : niv < 3 ? 'Niveau 3' : j.cdSpecial > 0 ? Math.ceil(j.cdSpecial) + ' s' : 'Prêt';
     if (cache.tS !== tS) { cache.tS = tS; aS.querySelector('em').textContent = tS; }
     const tG = niv < 2 ? 'Niveau 2' : 'Maintenir';
     if (cache.tG !== tG) { cache.tG = tG; aG.querySelector('em').textContent = tG; }
-    const hr = Math.round((niv >= 3 ? j.cdSpecial / P.recharge : 0) * 100) + '%';
+    const hr = Math.round((gre ? j.cdGrenade / OA.jeu.GRENADE.cd : niv >= 3 ? j.cdSpecial / P.recharge : 0) * 100) + '%';
     if (cache.hr !== hr) { cache.hr = hr; aS.querySelector('.recharge').style.height = hr; }
     txt('h-potions', '× ' + j.potions);
     const aA = $('a-arme'), nA = OA.ARMES[save.arme].nom.split(' ')[0], nb = save.armes.length;
@@ -263,7 +268,8 @@
           const c = OA.CAPACITES[e.niveau - 1];
           let t = c.texte;
           if (e.niveau === 2) t = (tactile ? 'Maintiens « Parade »' : 'Tiens L (ou V)') + ' pour encaisser. Levée juste avant le coup, la garde renverse l’adversaire.';
-          if (e.niveau === 3) t = OA.HEROS.special + '. ' + (tactile ? '« Spéciale »' : 'K (ou C)') + ' : un bond qui frappe tout autour de toi. Se recharge en ' + P.recharge + ' secondes.';
+          if (e.niveau === 3 && OA.HEROS.grenades) t = 'Ta réserve de grenades passe à six au début de chaque niveau.';
+          else if (e.niveau === 3) t = OA.HEROS.special + '. ' + (tactile ? '« Spéciale »' : 'K (ou C)') + ' : un bond qui frappe tout autour de toi. Se recharge en ' + P.recharge + ' secondes.';
           annonce('Niveau ' + e.niveau + ' — ' + c.nom, t, 7);
           OA.son.jouer('niveau'); sale = true;
           break;
@@ -386,8 +392,9 @@
       + '<br>Difficulté : ' + OA.DIFFICULTES[save.difficulte || 'normal'].nom + '</p></div>';
 
     h += '<div class="carte"><h2>Capacités</h2>';
-    for (const c of OA.CAPACITES) {
-      const ok = niv >= c.niveau;
+    for (const c0 of OA.CAPACITES) {
+      const ok = niv >= c0.niveau;
+      const c = OA.HEROS.grenades && c0.niveau === 3 ? { niveau: 3, nom: 'Grenades', texte: 'Dès le début : K (ou C) lance une grenade par-dessus les obstacles. Quatre par niveau ; six à partir d’ici.' } : c0;
       h += '<div class="ligne' + (ok ? '' : ' verrou') + '"><div><b>' + c.nom + '</b><small>' + c.texte + '</small></div>'
         + '<span class="etat">' + (ok ? 'Acquis' : S[c.niveau - 1] + ' XP') + '</span></div>';
     }

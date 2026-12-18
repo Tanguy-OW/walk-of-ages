@@ -31,9 +31,13 @@ globalThis.OA = globalThis.OA || {};
     // Ses armes tirent quand elles sont chargées, et piquent ou taillent pendant qu'elles rechargent (choix de Tanguy : le fusil à baïonnette).
     empire: { id: 'empire', nom: 'Séraphin Grandcoquin', titre: 'voltigeur de la Grande Armée', pv: 100, vitesse: 4.6, arme: 'fusil',
       acte: 'Acte VII — Empire', special: 'La Charge à la baïonnette', parure: 'Couleurs de l’habit', coffre: 'coffre' },
+    // Acte VIII : un poilu à Verdun (1916). Nom inventé par Claude, Tanguy l'a laissé choisir.
+    // Il lance des grenades (choix de Tanguy) : la touche de l'attaque spéciale les lance, dès le niveau 1.
+    guerre: { id: 'guerre', nom: 'Firmin Gratte-Boue', titre: 'poilu du 151e régiment d’infanterie', pv: 100, vitesse: 4.5, arme: 'lebel',
+      acte: 'Acte VIII — Grande Guerre', special: 'Les Grenades', parure: 'Couleurs de la capote', coffre: 'coffre', grenades: true },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire', 'guerre'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -121,6 +125,16 @@ globalThis.OA = globalThis.OA || {};
       tir: { vitesse: 20, prep: 0.1, recharge: 1.0, perce: 1 },
       baionnette: { degats: 16, portee: 1.6, arc: 1.15, cadence: 0.75, recul: 1.4, critique: 0.15 },
       texte: 'Un pistolet dans une main, un sabre de hussard dans l’autre : un coup de feu, puis le sabre taille large et vite pendant la recharge.', origine: 'Sur l’hetman Vodkarov' },
+    // Les armes de Firmin.
+    lebel: { heros: 'guerre', nom: 'Fusil Lebel', degats: 36, portee: 8.5, arc: 0.3, cadence: 1, recul: 2.2, fort: true,
+      tir: { vitesse: 26, prep: 0.28, recharge: 1.2, perce: 2 },
+      baionnette: { degats: 13, portee: 2.0, arc: 0.65, cadence: 0.9, recul: 1.3, critique: 0.1, fente: 1.6 },
+      texte: 'Le fusil du poilu et sa longue baïonnette, « Rosalie » : chargé, il tire loin et traverse deux ennemis ; pendant qu’il recharge, il pique.' },
+    chauchat: { heros: 'guerre', nom: 'Fusil-mitrailleur Chauchat', degats: 13, portee: 7, arc: 0.35, cadence: 1, recul: 0.9,
+      tir: { vitesse: 25, prep: 0.06, recharge: 0.24, perce: 1 },
+      texte: 'Le fusil-mitrailleur : il crache les balles l’une après l’autre, sans presque recharger. Chaque balle frappe moins fort.', origine: 'Dans un coffre, au fond du bois des Caures' },
+    pelle: { heros: 'guerre', nom: 'Pelle-bêche', degats: 17, portee: 1.55, arc: 1.2, cadence: 0.8, recul: 1.6, critique: 0.18, fort: true,
+      texte: 'La petite pelle du fantassin, affûtée sur le côté : on creuse avec, et dans la tranchée, on se bat avec. Large et rapide.', origine: 'Sur le Hauptmann Kartoffel' },
   };
 
 
@@ -157,6 +171,9 @@ globalThis.OA = globalThis.OA || {};
     panettone: { heros: 'renais', nom: 'Panettone', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Panettone : la grosse brioche de Milan, aux raisins secs ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     brigandine: { heros: 'renais', nom: 'Brigandine', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Brigandine : un gilet de velours doublé de plaques d’acier ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     grappa: { heros: 'renais', nom: 'Grappa', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Grappa : l’eau-de-vie des paysans lombards ; tu cours un tiers plus vite pendant 20 secondes.' },
+    singe: { heros: 'guerre', nom: 'Boîte de singe', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Boîte de singe : le bœuf en conserve des tranchées ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    adrian: { heros: 'guerre', nom: 'Casque Adrian', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Casque Adrian : le casque d’acier bleu horizon ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    gnole: { heros: 'guerre', nom: 'Gnôle', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gnôle : un quart d’eau-de-vie avant l’assaut ; tu cours un tiers plus vite pendant 20 secondes.' },
     soupe: { heros: 'empire', nom: 'Soupe à l’oignon', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Soupe à l’oignon : brûlante, au bivouac ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     capote: { heros: 'empire', nom: 'Capote', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Capote : l’épais manteau de laine du grognard ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     cafe: { heros: 'empire', nom: 'Café', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Café : un quart de café noir, au petit matin ; tu cours un tiers plus vite pendant 20 secondes.' },
@@ -483,6 +500,39 @@ globalThis.OA = globalThis.OA || {};
     // Le piquier anglais : il pique loin, en ligne droite.
     piquierA: { nom: 'Piquier anglais', ia: 'piquier', pv: 94, vitesse: 2.0, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.9, larg: 0.9 },
+    // Acte VIII : Verdun, l'armée allemande en 1916 (feldgrau, casque d'acier).
+    feldgrau: { nom: 'Fantassin allemand', ia: 'chasseur', pv: 66, vitesse: 2.5, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.8, arc: 0.9 },
+    // Le Stosstrupp : troupe d'assaut, une masse de tranchée ; il frappe vite.
+    stoss: { nom: 'Soldat d’assaut', ia: 'chasseur', pv: 58, vitesse: 2.8, degats: 14, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.55, recup: 0.65, pause: 0.8, portee: 1.6, arc: 1.0 },
+    tireurA: { nom: 'Tireur allemand', ia: 'lanceur', pv: 32, vitesse: 2.3, degats: 15, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.0, recup: 0.7, pause: 2.3, tireur: true, balle: true },
+    // Le mitrailleur : sa balle part encore plus souvent.
+    mitrailleur: { nom: 'Mitrailleur', ia: 'lanceur', pv: 40, vitesse: 1.9, degats: 13, xp: 2, or: [2, 5], rayon: 0.42,
+      prep: 0.8, recup: 0.4, pause: 1.3, tireur: true, balle: true },
+    // Le lance-flammes brûle en ligne droite, comme une lance très longue.
+    flammes: { nom: 'Lance-flammes', ia: 'piquier', pv: 90, vitesse: 1.9, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.9, recup: 1.0, pause: 1.3, portee: 3.2, larg: 1.0 },
+    // Le grenadier allemand lance une grenade à manche là où tu te tiens.
+    grenadierA: { nom: 'Grenadier allemand', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.15, recup: 0.8, pause: 2.5, rayonCoup: 1.4, tireur: true },
+    // Le colosse : cuirasse de tranchée et masse ; il ne bronche pas sous les coups simples.
+    colosse: { nom: 'Colosse cuirassé', ia: 'briseur', pv: 140, vitesse: 1.7, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
+    // Les rats des tranchées : petits, rapides, ils mordent les mollets.
+    rat: { nom: 'Rat des tranchées', ia: 'loup', pv: 14, vitesse: 4.2, degats: 6, xp: 1, or: [0, 1], rayon: 0.28,
+      prep: 0.4, recup: 0.55, pause: 0.8 },
+    // Le clairon : il appelle des renforts.
+    clairon: { nom: 'Clairon', ia: 'sonneur', pv: 40, vitesse: 2.0, degats: 8, xp: 2, or: [2, 5], rayon: 0.38,
+      prep: 1.0, recup: 1.0, pause: 1.6, appelle: 'stoss', cri: 'Vorwärts !' },
+    // Boss inventés par Claude, à valider par Tanguy.
+    // Le Hauptmann Kartoffel : se terre dans son trou d'obus (seules les grenades l'y atteignent), gaz, masse de tranchée.
+    kartoffel: { nom: 'Le Hauptmann Kartoffel', boss: true, pv: 950, vitesse: 2.1, degats: 20, xp: 16, or: [38, 38], rayon: 0.72,
+      recup: 0.95, arme: 'pelle', fragile: 1.4 },
+    // Le colonel Bretzel dans son char, le Mastodonte : blindé de face, il tourne lentement ; canon, mitrailleuse, écrasement.
+    bretzel: { nom: 'Le colonel Bretzel et son Mastodonte', boss: true, pv: 1150, vitesse: 1.5, degats: 18, xp: 30, or: [70, 70], rayon: 1.15,
+      recup: 0.9, fragile: 1.3, lourd: true },
     // Acte VII : Austerlitz, les Russes et les Autrichiens.
     fantassinR: { nom: 'Fantassin russe', ia: 'chasseur', pv: 66, vitesse: 2.5, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
       prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.8, arc: 0.9 },
@@ -1420,7 +1470,7 @@ globalThis.OA = globalThis.OA || {};
     }
     if (retourne) for (const m of c.massifs) [m.y0, m.y1] = [W - m.y1, W - m.y0];
     // Pas de menhirs en Lombardie : les pierres levées deviennent des meules de foin.
-    if (gens !== ANGLAIS) for (const m of c.massifs) if (m.menhir) { delete m.menhir; m.meule = true; }
+    if (gens !== ANGLAIS) for (const m of c.massifs) if (m.menhir) { delete m.menhir; if (gens.druide !== 'kartoffel') m.meule = true; }
     c.depart.y = vy(c.depart.y);
     return { longueur: c.longueur, largeur: W, depart: c.depart, zones: c.zones, appels: c.appels, coffres: c.coffres, massifs: c.massifs, reliefs: c.reliefs, feux: c.feux };
   }
@@ -1929,7 +1979,131 @@ globalThis.OA = globalThis.OA || {};
     ],
   });
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS];
+  // ---------- Acte VIII : la Grande Guerre, Verdun (1916) ----------
+  // Choix de Tanguy (18 déc.) : Verdun, les grenades. Terrains de l'acte II, retournés autrement que ceux de l'acte V.
+  const ALLEMANDS = { molosse: 'rat', gaulois: 'stoss', ibere: 'feldgrau', frondeur: 'tireurA', baleare: 'tireurA', numide: 'mitrailleur', libyen: 'flammes', gesate: 'colosse',
+    eubage: 'grenadierA', sonneur: 'clairon', druide: 'kartoffel', hannibal: 'bretzel' };
+  const OBJETS_VIII = { pilum: 'chauchat', falcata: 'chauchat', ration: 'singe', bouclier: 'adrian', posca: 'gnole' };
+
+  // Niveau 1 : le bois des Caures, 21 février 1916. Neuf heures d'obus, puis les Allemands sortent.
+  const CAURES = Object.assign(terrainDe(BOIENS, false, ALLEMANDS, OBJETS_VIII), {
+    id: 'caures',
+    heros: 'guerre',
+    titre: 'Le bois des Caures',
+    epoque: 'Grande Guerre',
+    decor: 'caures',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la tranchée de soutien',
+    musique: { ton: -2 },
+    textes: {
+      libre: ['Le bois tient encore', 'Du bois des Caures, il ne reste que des troncs brisés. Mais les Allemands ne sont pas passés.'],
+      victoire: ['La première ligne a tenu', 'Le soir tombe. Les obus reprennent. Il faut tenir un jour de plus, puis un autre.'],
+      defaite: 'Le bois te garde',
+    },
+    intro: [
+      '21 février 1916, sept heures du matin. Mille canons allemands tirent sur le bois des Caures, au nord de Verdun.',
+      'Neuf heures plus tard, les obus s’arrêtent. Dans les trous, les survivants se relèvent : les Allemands arrivent.',
+      'Tu es Firmin Gratte-Boue, poilu. Ton fusil Lebel tire, et pique pendant qu’il recharge. Et tu as des grenades : K (ou C) en lance une, par-dessus tout.',
+    ],
+    conseils: [
+      { x: 0, id: 'bougerVIII', texte: 'Flèches ou ZQSD : va vers la droite. Frappe : ton Lebel tire ; frappe pendant qu’il recharge : il pique. K (ou C) : une grenade, qui vole par-dessus les obstacles.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Frappe pour tirer ; « Grenades » en lance une, par-dessus les obstacles.' },
+      { x: 9, id: 'grenades', texte: 'Tes grenades : quatre au début de chaque niveau. Lance-les sur un groupe, ou derrière un abri. Les ennemis en laissent tomber.' },
+      { x: 30, id: 'flammes', texte: 'Le lance-flammes brûle loin, en ligne droite : écarte-toi sur le côté, puis tire.' },
+      { x: 55, id: 'colosse', texte: 'Le colosse cuirassé ne bronche pas sous tes balles : sors de son cercle rouge, et garde une grenade pour lui.' },
+    ],
+  });
+
+  // Niveau 2 : le fort de Douaumont. Au bout, le Hauptmann Kartoffel, terré dans son trou d'obus.
+  const DOUAUMONT = Object.assign(terrainDe(NEMETON, true, ALLEMANDS, OBJETS_VIII), {
+    id: 'douaumont',
+    heros: 'guerre',
+    titre: 'Le fort de Douaumont',
+    epoque: 'Grande Guerre',
+    decor: 'douaumont',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'le Hauptmann Kartoffel',
+    musique: { ton: -4 },
+    textes: {
+      boss: 'Il a pris le fort de Douaumont sans tirer un coup de fusil, parce que tout le monde dormait. Depuis, il ne sort plus de son trou.',
+      bossTombe: ['Le Hauptmann Kartoffel se rend', 'Il sort de son trou les mains en l’air, en demandant poliment si la soupe est servie.'],
+      victoire: ['Douaumont est à portée', 'Le fort est là, sous la boue. Il faudra des mois pour le reprendre. Mais la route de Verdun est fermée.'],
+      defaite: 'La boue te garde',
+    },
+    intro: [
+      'Fin février 1916. Le fort de Douaumont, le plus grand de Verdun, est tombé presque sans combat.',
+      'Autour, le sol n’est plus qu’un champ de trous d’obus remplis d’eau. On avance d’un trou à l’autre.',
+      'Approche du fort. Déloge le Hauptmann Kartoffel.',
+    ],
+    appels: [
+      { texte: 'Le Hauptmann Kartoffel siffle : ses soldats d’assaut sortent des trous.', qui: [{ t: 'stoss', de: 'haut', dx: -4 }, { t: 'stoss', de: 'bas', dx: 4 }] },
+      { texte: 'Le Hauptmann Kartoffel crie dans son porte-voix : les lance-flammes arrivent.', qui: [{ t: 'flammes', de: 'arriere', y: 2 }, { t: 'feldgrau', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'trous', texte: 'Les trous d’obus coupent le chemin : contourne-les. Tes grenades, elles, passent par-dessus.' },
+      { x: 26, id: 'mitrailleur', texte: 'Le mitrailleur tire souvent : sors de sa ligne rouge, ou lance-lui une grenade.' },
+      { x: 76, id: 'kartoffel', texte: 'Quand le Hauptmann Kartoffel se terre dans son trou, tes balles passent au-dessus : lance-lui une grenade. Quand il ouvre son gaz, un nuage vert avance vers toi : sors-en.' },
+    ],
+  });
+
+  // Niveau 3 : la Voie sacrée, la nuit. Les camions montent sans arrêt vers Verdun ; les Allemands coupent la route.
+  const VOIE = Object.assign(terrainDe(TREBIE, false, ALLEMANDS, OBJETS_VIII), {
+    id: 'voie',
+    heros: 'guerre',
+    titre: 'La Voie sacrée',
+    epoque: 'Grande Guerre',
+    decor: 'voie',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le convoi',
+    musique: { ton: 3 },
+    textes: {
+      libre: ['La route est libre', 'Les camions repassent, phares éteints. Un toutes les quatorze secondes, jour et nuit.'],
+      victoire: ['La Voie sacrée tient', 'Par cette seule route, tout arrive à Verdun : les obus, la soupe, les lettres, et les hommes. Tant qu’elle tient, Verdun tient.'],
+      defaite: 'La nuit te garde',
+    },
+    intro: [
+      'Printemps 1916. Une seule route relie Verdun au reste de la France : les soldats l’appellent la Voie sacrée.',
+      'Cette nuit, une patrouille allemande s’est glissée jusqu’à elle.',
+      'Dégage la route avant le prochain convoi.',
+    ],
+    conseils: [
+      { x: 0, id: 'nuit', texte: 'La nuit, les fusées éclairantes montrent les ennemis un instant. Reste sur la route.' },
+      { x: 40, id: 'clairon', texte: 'Le clairon appelle des renfort : fais-le taire en premier, une grenade suffit.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte VIII : le Mort-Homme. Au bout, le colonel Bretzel et son char, le Mastodonte.
+  const MORTHOMME = Object.assign(terrainDe(TRASIMENE, true, ALLEMANDS, OBJETS_VIII), {
+    id: 'morthomme',
+    heros: 'guerre',
+    titre: 'Le Mort-Homme',
+    epoque: 'Grande Guerre',
+    decor: 'morthomme',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'le colonel Bretzel',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Le colonel Bretzel a fait construire un char à son idée : une boîte d’acier de trente tonnes, un canon devant, des mitrailleuses partout. Lui, il est dedans, au chaud.',
+      bossTombe: ['Le Mastodonte s’arrête', 'Le moteur tousse, puis se tait. Le colonel Bretzel sort par la trappe, tout noir de fumée, et réclame un mécanicien.'],
+      victoire: ['Ils ne sont pas passés', 'Décembre 1916. Après dix mois, les Allemands renoncent. Verdun a tenu. Firmin rentre, couvert de boue jusqu’aux yeux. Le huitième âge s’achève.'],
+      defaite: 'Le Mort-Homme te garde',
+    },
+    intro: [
+      'Été 1916. La colline du Mort-Homme a changé de mains dix fois. On dit que les obus l’ont rabotée de plusieurs mètres.',
+      'Cette fois, les Allemands amènent une machine nouvelle : un char, le premier qu’on voit ici.',
+      'Tiens la colline. Arrête le Mastodonte.',
+    ],
+    appels: [
+      { texte: 'Le Mastodonte klaxonne : les soldats d’assaut sortent derrière lui.', qui: [{ t: 'stoss', de: 'haut', dx: -4 }, { t: 'grenadierA', de: 'bas', dx: 4 }] },
+      { texte: 'Le colonel Bretzel ouvre la trappe : « Les colosses ! »', qui: [{ t: 'colosse', de: 'arriere', y: 4.5 }, { t: 'tireurA', de: 'haut', dx: 0 }] },
+      { texte: 'Le colonel Bretzel hurle dans son tuyau : tout le monde dehors.', qui: [{ t: 'stoss', de: 'haut', dx: -3 }, { t: 'stoss', de: 'bas', dx: 3 }, { t: 'feldgrau', de: 'avant', y: 4.5 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'colline', texte: 'La colline n’est que trous et barbelés : avance de trou en trou.' },
+      { x: 88, id: 'bretzel', texte: 'Le Mastodonte est blindé devant : tourne autour, il est lent à pivoter, et frappe-le de côté ou par-derrière. Les grenades le touchent de partout. Son canon tire en ligne droite : écarte-toi du couloir orange.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   const VIRAGES = {
     vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
@@ -1938,6 +2112,7 @@ globalThis.OA = globalThis.OA || {};
     lombardie: [4, 44, 0.5], marignan: [5, 46, 0, 91], nuit: [4, 44, 0.5, 86], zivido: [4, 40, 0.5, 93],
     re: [3, 40, 0], saintmartin: [3, 36, 0, 72], marais: [4, 44, 0], digue: [3, 40, 0, 94],
     bivouac: [4, 40, 0], sokolnitz: [5, 44, 0, 90], pratzen: [4, 42, 0, 86], etangs: [4, 46, 0, 93],
+    caures: [4, 42, 0], douaumont: [5, 46, 0.5, 91], voie: [4, 40, 0, 86], morthomme: [4, 44, 0, 93],
   };
   // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
   // qui avance dans l'eau. Un coffre attend au fond de chacun.
@@ -1948,6 +2123,7 @@ globalThis.OA = globalThis.OA || {};
     lombardie: [26, 46], marignan: [26, 49], nuit: [26.5, 85], zivido: [28, 70],
     re: [67, 44], saintmartin: [19, 39], marais: [70, 46], digue: [68, 43],
     bivouac: [25, 44], sokolnitz: [28, 47], pratzen: [26.5, 86], etangs: [28, 71],
+    caures: [26, 46], douaumont: [5, 46, 0.5, 91], voie: [26.5, 85], morthomme: [28, 70],
   };
   for (const N of OA.NIVEAUX) {
     const rc = RECOINS[N.id];

@@ -50,11 +50,22 @@
   const VODKAROV = { lonCharge: 9, largCharge: 1.4, embourbe: 1.9, rayonVodka: 1.4, feu: 4.5, dpsFeu: 6, feuxMax: 5, porteeSabre: 2.4, arcSabre: 1.1 };
   const PREP_STRUDEL = { epee: 0.6 };
   const STRUDEL = { nGardes: 4, largBoulet: 1.3, degBoulet: 18, rayonGlace: 1.5, glace: 6, glacesMax: 5, porteeEpee: 2.4, arcEpee: 1.0 };
+  // Acte VIII. Le Hauptmann Kartoffel se terre dans son trou d'obus : les balles et la baïonnette passent au-dessus, seules les grenades
+  // l'y atteignent ; de là, il lance ses grenades à manche. Il ouvre une bouteille de gaz : un nuage vert dérive vers toi. Masse de tranchée.
+  // Le colonel Bretzel dans le Mastodonte : blindé de face (tes coups n'y font presque rien ; les grenades, si), il pivote lentement ;
+  // canon en ligne droite, mitrailleuse qui arrose, écrasement.
+  const PREP_KARTOFFEL = { masse: 0.6, lance: 0.9 };
+  const KARTOFFEL = { terre: 4.6, cadence: 1.5, rayonLance: 1.4, degLance: 11, rayonGaz: 1.7, gaz: 6, dpsGaz: 5, vitGaz: 0.8, porteeMasse: 2.3, arcMasse: 1.1, grenadeX: 1.6 };
+  const PREP_BRETZEL = { canon: 1.15, ecrase: 0.7 };
+  const BRETZEL = { pivot: 0.75, blinde: 0.3, front: 0.45, lonCanon: 11, largCanon: 1.3, degCanon: 20, arrose: 2.0, cadenceMG: 0.22, degMG: 5, vitMG: 14, lonEcrase: 3.6, grenadeX: 1.3 };
   const PREP_GLACIDAS = { combo: 0.6, suite: 0.34, poix: 0.9 };
   const GLACIDAS = { porteeEpee: 2.4, arcEpee: 1.0, bande: 2.4, degBombarde: 22, rayonPoix: 1.3, feu: 8, dpsFeu: 7, feuxMax: 6 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
   const DRUIDE = { rayonFoudre: 1.15, rayonSouffle: 2.7, porteeBaton: 2.1, arcBaton: 1.0, seuilFuite: 75 };
 
+  // Les grenades du poilu (acte VIII) : quatre au départ de chaque niveau, six à partir du niveau 3 du héros.
+  const GRENADE = { vol: 0.75, portee: 6.5, rayon: 1.9, degats: 44, cd: 0.7, chute: 0.16 };
+  const grenadesMax = (save) => (niveauDe(save.xp) >= 3 ? 6 : 4);
   function niveauDe(xp) {
     let n = 1;
     for (let i = 1; i < OA.SEUILS_XP.length; i++) if (xp >= OA.SEUILS_XP[i]) n = i + 1;
@@ -82,6 +93,7 @@
         x: N.depart.x, y: N.depart.y, z: 0, fx: 1, fy: 0, kx: 0, ky: 0, rayon: 0.38,
         pv: pvMax, pvMax, etat: 'libre', t: 0, combo: 0, tampon: false, aFrappe: false,
         invul: 0, cdSpecial: 0, rechargeTir: 0, tGarde: 0, marche: 0, bouge: false, potions: Math.min(OA.POTIONS_MAX, diff.potions + bo.potions),
+        grenades: OA.HEROS.grenades ? grenadesMax(save) : 0, cdGrenade: 0,
         effets: { force: 0, peau: 0, vif: 0 },
       },
       ennemis: [], projectiles: [], butin: [], effets: [], textes: [], dangers: [], ferrets: [],
@@ -171,6 +183,8 @@
     else if (b.k === 'potion') {
       if (j.potions < OA.POTIONS_MAX) { j.potions++; evt(P, 'potionPrise'); texte(P, j.x, j.y, 1.9, 'Potion', '#ff9d8a'); }
       else { j.pv = Math.min(j.pvMax, j.pv + 25); evt(P, 'potion'); texte(P, j.x, j.y, 1.9, '+25', '#9be38c'); }
+    } else if (b.k === 'grenade') {
+      j.grenades = Math.min(grenadesMax(s) + 2, j.grenades + 1); evt(P, 'potionPrise'); texte(P, j.x, j.y, 1.9, 'Grenade', '#e8e2c8', true);
     } else if (b.k === 'soin') {
       // Le gigot laissé par un ennemi d'élite : il rend de la vie tout de suite.
       const n = Math.min(j.pvMax - j.pv, OA.SOIN_GIGOT);
@@ -269,6 +283,20 @@
     // Talbot frappé pendant son thé : la tasse vole, il se brûle et reste sonné.
     if (e.etat === 'the') { e.etat = 'etourdi'; e.etourdi = TALBOT.brule; e.nAtt++; texte(P, e.x, e.y, 2.8, 'THÉ RENVERSÉ !', '#ffffff', true); etincelles(P, e.x, e.y, 1.6, 10, '#c98a3a'); evt(P, 'choc'); }
     // Le Cardinal béni : rien ne l'atteint tant que brille son halo.
+    // Le Hauptmann terré : seules les grenades l'atteignent au fond de son trou, et elles font plus mal.
+    if (e.terre && !P.parGrenade) { texte(P, e.x, e.y, 2.4, 'TERRÉ', '#d8d0bc'); evt(P, 'choc'); return; }
+    if (e.terre) deg *= KARTOFFEL.grenadeX;
+    // Le Mastodonte : de face, le blindage arrête presque tout ; les grenades passent partout.
+    if (e.type === 'bretzel') {
+      if (P.parGrenade) deg *= BRETZEL.grenadeX;
+      else {
+        const j = P.joueur, d = hyp(j.x - e.x, j.y - e.y) || 1;
+        if (((j.x - e.x) * e.fx + (j.y - e.y) * e.fy) / d > BRETZEL.front) {
+          deg *= BRETZEL.blinde; etincelles(P, e.x, e.y, 1.2, 5, '#e8e2d0');
+          if (!(e.tBlinde > 0)) { e.tBlinde = 0.8; texte(P, e.x, e.y, 2.6, 'BLINDÉ', '#d8d0bc'); }
+        }
+      }
+    }
     if (e.carre) { etincelles(P, e.x, e.y, 1.6, 6, '#e8e2d4'); texte(P, e.x, e.y, 2.4, 'DANS LE CARRÉ', '#e8e2d4'); evt(P, 'choc'); return; }
     if (e.halo > 0) { etincelles(P, e.x, e.y, 1.6, 6, '#ffe58a'); texte(P, e.x, e.y, 2.4, 'BÉNI', '#ffe58a'); evt(P, 'choc'); return; }
     // Le Cardinal frappé pendant son prêche : il perd le fil, et reste sonné.
@@ -327,11 +355,47 @@
     } else if (!e.d.invoque) {
       if (e.d.lourd) lacher(P, bx, by, { k: 'soin' }); // les élites laissent toujours un gigot
       const r = R();
+      if (OA.HEROS.grenades && R() < GRENADE.chute) lacher(P, bx + 0.3, by, { k: 'grenade' });
       if (r < P.diff.potion) lacher(P, bx, by, { k: 'potion' });
       else if (r < P.diff.potion + 0.06) { const l = OA.objetsDu(P.N.heros); lacher(P, bx, by, { k: 'objet', id: l[Math.floor(R() * l.length)] }); }
     }
   }
 
+  // Une grenade : elle part vers l'ennemi le plus proche devant soi (sinon droit devant), vole par-dessus tout, et éclate en tombant.
+  function lancerGrenade(P, inp) {
+    const j = P.joueur;
+    if (inp && (inp.mx || inp.my)) { const m = hyp(inp.mx, inp.my); j.fx = inp.mx / m; j.fy = inp.my / m; }
+    let cible = null, best = 1e9;
+    for (const e of P.ennemis) {
+      if (e.etat === 'mort' || e.etat === 'entre') continue;
+      const dx = e.x - j.x, dy = e.y - j.y, d = hyp(dx, dy) || 0.001;
+      if (d > GRENADE.portee + 0.5) continue;
+      const cos = (dx * j.fx + dy * j.fy) / d, cout = d * (cos > 0.3 ? 1 : 4);
+      if (cout < best) { best = cout; cible = e; }
+    }
+    let tx = j.x + j.fx * 4.5, ty = j.y + j.fy * 4.5;
+    if (cible) { tx = cible.x; ty = cible.y; const d = hyp(tx - j.x, ty - j.y) || 1; j.fx = (tx - j.x) / d; j.fy = (ty - j.y) / d; }
+    ty = borne(ty, OA.yMin(P.N, tx, 0.2), OA.yMax(P.N, tx, 0.2));
+    P.projectiles.push({ x: j.x, y: j.y, z: 1.4, x0: j.x, y0: j.y, tx, ty, t: 0, vie: GRENADE.vol, ami: true, grenade: true, vx: (tx - j.x) / GRENADE.vol, vy: (ty - j.y) / GRENADE.vol });
+    j.grenades--; j.cdGrenade = GRENADE.cd;
+    texte(P, j.x, j.y, 2.3, 'Grenade !', '#e8e2c8', false);
+    evt(P, 'lancer');
+  }
+  function exploserGrenade(P, p) {
+    const j = P.joueur, r = GRENADE.rayon;
+    poussiere(P, p.x, p.y, 12); etincelles(P, p.x, p.y, 0.5, 16, '#ffb14a'); etincelles(P, p.x, p.y, 1, 8, '#fff0b0');
+    P.effets.push({ type: 'tir', x: p.x, y: p.y, z: 0.5, ang: 0, t: 0, vie: 0.6, gros: true, boum: true });
+    P.secousse = Math.max(P.secousse, 10); evt(P, 'ecrase');
+    const deg = GRENADE.degats * P.bonus.degats * (niveau(P) >= 5 ? 1.3 : 1) * (j.effets.force > 0 ? 1.5 : 1);
+    P.parGrenade = true;
+    for (const e of P.ennemis) {
+      if (e.etat === 'mort' || e.etat === 'entre' || hyp(e.x - p.x, e.y - p.y) > r + e.rayon) continue;
+      const dx = e.x - p.x, dy = e.y - p.y, m = hyp(dx, dy) || 1;
+      blesserEnnemi(P, e, deg, 7, dx / m, dy / m, true);
+    }
+    P.parGrenade = false;
+    for (const co of P.coffres) if (!co.ouvert && hyp(p.x - co.x, p.y - co.y) < r) ouvrirCoffre(P, co);
+  }
   // Les armes à feu : une balle part dans la direction visée. Elle traverse jusqu'à perce ennemis ; puis il faut recharger.
   function tirer(P) {
     const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir, n = t.plombs || 1, a0 = Math.atan2(j.fy, j.fx);
@@ -478,6 +542,7 @@
     const j = P.joueur, N = P.N, niv = niveau(P);
     j.invul = Math.max(0, j.invul - dt);
     j.cdSpecial = Math.max(0, j.cdSpecial - dt);
+    j.cdGrenade = Math.max(0, (j.cdGrenade || 0) - dt);
     j.rechargeTir = Math.max(0, (j.rechargeTir || 0) - dt);
     for (const k in j.effets) j.effets[k] = Math.max(0, j.effets[k] - dt);
     j.x += j.kx * dt; j.y += j.ky * dt;
@@ -524,7 +589,11 @@
         if (inp.attaque && OA.ARMES[P.save.arme].baionnette) { j.estoc = j.rechargeTir > 0; demarrerAttaque(P, 0, inp); }
         else if (inp.attaque && OA.ARMES[P.save.arme].tir && j.rechargeTir > 0) { if (!j.avertiTir) { j.avertiTir = true; texte(P, j.x, j.y, 2.3, 'Rechargement…', '#d8d0bc', false); } marcher(1); }
         else if (inp.attaque) demarrerAttaque(P, 0, inp);
-        else if (inp.special && niv >= 3 && j.cdSpecial <= 0) {
+        else if (inp.special && OA.HEROS.grenades) {
+          if (j.grenades > 0 && j.cdGrenade <= 0) lancerGrenade(P, inp);
+          else if (j.grenades <= 0) texte(P, j.x, j.y, 2.3, 'Plus de grenades', '#d8d0bc', false);
+          marcher(1);
+        } else if (inp.special && niv >= 3 && j.cdSpecial <= 0) {
           j.etat = 'special'; j.t = 0; j.aFrappe = false; j.cdSpecial = P.recharge;
           j.invul = Math.max(j.invul, SPECIAL.fin + 0.1);
           evt(P, 'saut');
@@ -630,6 +699,8 @@
       }
       if (g.tombe && g.t < g.dur + g.reste) {
         g.tick -= dt;
+        // Le nuage de gaz dérive vers le héros.
+        if (g.derive) { const dx = j.x - g.x, dy = j.y - g.y, m = hyp(dx, dy) || 1; if (m > 0.3) { g.x += (dx / m) * g.derive * dt; g.y += (dy / m) * g.derive * dt; } }
         if (g.dps && g.tick <= 0 && sol && dansDanger(g, j.x, j.y, 0)) { g.tick = 0.5; blesserJoueur(P, g.dps * 0.5, g, null, { nonParable: true, imparable: true, recul: g.effet === 'fromage' ? 0.5 : 4 }); }
       } else if (g.tombe) P.dangers.splice(i, 1);
     }
@@ -2078,6 +2149,164 @@
       }
     },
 
+    // Le Hauptmann Kartoffel. Il se terre dans son trou d'obus : tes balles et ta baïonnette passent au-dessus, seule une grenade
+    // l'atteint au fond (et lui fait plus mal) ; de là, il lance des grenades à manche là où tu te tiens. Il ouvre une bouteille
+    // de gaz : un nuage vert qui dérive lentement vers toi. Hors de son trou, il frappe à la masse de tranchée (parable).
+    kartoffel(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 1) {
+              e.etat = 'terre'; e.t = 0; e.terre = true; e.tLance = 0.6;
+              texte(P, e.x, e.y, 3.0, 'IN DEN BUNKER !', '#d8d0bc', true); evt(P, 'grogne'); poussiere(P, e.x, e.y, 8);
+              break;
+            }
+            if (e.nAtt % 3 === 2) {
+              const gz = P.dangers.filter((g) => g.effet === 'gaz');
+              if (gz.length >= 2) P.dangers.splice(P.dangers.indexOf(gz[0]), 1);
+              danger(P, { k: 'cercle', x: e.x + (dx / dist) * 1.2, y: e.y + (dy / dist) * 1.2, r: KARTOFFEL.rayonGaz, dur: 0.6, deg: 0, effet: 'gaz', reste: KARTOFFEL.gaz, dps: KARTOFFEL.dpsGaz, derive: KARTOFFEL.vitGaz });
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'GAS ! GAS !', '#b8e070', true); evt(P, 'lancer');
+              break;
+            }
+            if (dist < 3) {
+              annoncer(e, 'masse', PREP_KARTOFFEL.masse, { k: 'secteur', r: KARTOFFEL.porteeMasse, arc: KARTOFFEL.arcMasse, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--;
+          }
+          if (dist > 2.0) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'terre':
+          // Au fond du trou : il lance ses grenades à manche, puis ressort.
+          e.t += dt; e.tLance -= dt;
+          if (e.tLance <= 0 && e.t < KARTOFFEL.terre - 0.5) {
+            e.tLance = KARTOFFEL.cadence;
+            danger(P, { k: 'cercle', x: j.x, y: j.y, r: KARTOFFEL.rayonLance, dur: PREP_KARTOFFEL.lance, deg: KARTOFFEL.degLance, effet: 'grenadeA' });
+            evt(P, 'lancer');
+          }
+          if (e.t >= KARTOFFEL.terre) { e.terre = false; e.etat = 'recup'; e.t = 0; poussiere(P, e.x, e.y, 8); texte(P, e.x, e.y, 2.8, 'Kartoffel ressort !', '#ffffff', true); }
+          break;
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.6) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= KARTOFFEL.porteeMasse && (dx * e.ax + dy * e.ay) / dist >= Math.cos(KARTOFFEL.arcMasse)) blesserJoueur(P, d.degats, e, e, { recul: 7 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Le colonel Bretzel et son char, le Mastodonte. Blindé de face : tes balles et ta baïonnette n'y font presque rien ;
+    // de côté ou par-derrière, si. Il pivote lentement vers toi : tourne autour. Les grenades le touchent de partout.
+    // Il tire au canon en ligne droite (un long couloir orange, imparable), arrose à la mitrailleuse (des balles en éventail,
+    // qui se parent), et fonce pour écraser ce qui est juste devant lui.
+    bretzel(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      if (e.cap === undefined) e.cap = Math.atan2(dy, dx);
+      e.tBlinde = Math.max(0, (e.tBlinde || 0) - dt);
+      // Il pivote lentement vers le héros, sauf en plein tir.
+      if (e.etat !== 'frappe' && !(e.etat === 'prep' && e.att === 'canon' && e.t > e.dur * 0.5)) {
+        let da = Math.atan2(dy, dx) - e.cap; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        e.cap += Math.max(-BRETZEL.pivot * dt, Math.min(BRETZEL.pivot * dt, da));
+      }
+      const cx = Math.cos(e.cap), cy = Math.sin(e.cap);
+      e.fx = cx; e.fy = cy;
+      const face = (dx * cx + dy * cy) / dist;
+      switch (e.etat) {
+        case 'approche': {
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 10; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (dist < 3.2 && face > 0.8) {
+              annoncer(e, 'ecrase', PREP_BRETZEL.ecrase, { k: 'couloir', lon: BRETZEL.lonEcrase, larg: 2.0, imparable: true }, cx * dist, cy * dist, dist);
+              texte(P, e.x, e.y, 3.3, 'VROOOM !', '#ffb347', true); evt(P, 'rugit'); break;
+            }
+            if (e.nAtt % 2 === 1 && face > 0.7) {
+              annoncer(e, 'canon', PREP_BRETZEL.canon, { k: 'couloir', lon: BRETZEL.lonCanon, larg: BRETZEL.largCanon, imparable: true }, cx * dist, cy * dist, dist);
+              texte(P, e.x, e.y, 3.3, 'FEUER !', '#ffb347', true); evt(P, 'grogne'); break;
+            }
+            if (e.nAtt % 2 === 0) {
+              e.etat = 'arrose'; e.t = 0; e.tTir = 0;
+              texte(P, e.x, e.y, 3.3, 'RATATATA !', '#ffb347', true); break;
+            }
+            e.nAtt--;
+          }
+          // Il avance droit devant lui, à petite vitesse.
+          if (dist > 3 && face > 0.5) avancer(e, cx, cy, d.vitesse, dt);
+          break;
+        }
+        case 'arrose':
+          // La mitrailleuse balaie de gauche à droite devant le char.
+          e.t += dt; e.tTir -= dt;
+          if (e.tTir <= 0) {
+            e.tTir = BRETZEL.cadenceMG;
+            const a = e.cap + Math.sin(e.t * 2.6) * 0.75, ux = Math.cos(a), uy = Math.sin(a);
+            P.projectiles.push({ x: e.x + ux * 1.2, y: e.y + uy * 1.2, z: 1, vx: ux * BRETZEL.vitMG, vy: uy * BRETZEL.vitMG, t: 0, vie: 12 / BRETZEL.vitMG, degats: BRETZEL.degMG, ami: false, src: e, balle: true });
+            P.effets.push({ type: 'tir', x: e.x + ux * 1.3, y: e.y + uy * 1.3, z: 1.1, ang: a, t: 0, vie: 0.3, gros: false });
+            if (Math.floor(e.t / BRETZEL.cadenceMG) % 3 === 0) evt(P, 'tir', { gros: false });
+          }
+          if (e.t >= BRETZEL.arrose) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.2) { e.etat = 'approche'; e.cd = 0.5; }
+          break;
+        case 'prep':
+          e.t += dt;
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0;
+            const along = dx * e.ax + dy * e.ay, cote = Math.abs(dx * -e.ay + dy * e.ax), f = e.forme;
+            if (e.att === 'canon') {
+              P.secousse = Math.max(P.secousse, 16); evt(P, 'ecrase');
+              P.effets.push({ type: 'tir', x: e.x + e.ax * 1.6, y: e.y + e.ay * 1.6, z: 1.2, ang: Math.atan2(e.ay, e.ax), t: 0, vie: 0.6, gros: true, boum: true });
+              for (let k = 2; k < f.lon; k += 1.5) poussiere(P, e.x + e.ax * k, e.y + e.ay * k, 2);
+              if (along > -0.3 && along - j.rayon <= f.lon && cote <= f.larg / 2 + j.rayon) blesserJoueur(P, BRETZEL.degCanon, e, e, { recul: 11, nonParable: true, imparable: true });
+            } else {
+              evt(P, 'coupEnnemi'); P.secousse = Math.max(P.secousse, 9);
+              if (along > -0.3 && along - j.rayon <= f.lon && cote <= f.larg / 2 + j.rayon) blesserJoueur(P, d.degats, e, e, { recul: 10, nonParable: true, imparable: true });
+              const pas = Math.max(0, Math.min(f.lon - 1.4, along - 1.2));
+              e.x += e.ax * pas; e.y += e.ay * pas;
+            }
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.4) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.6 + R() * 0.5; }
+          break;
+      }
+    },
+
     // Le Druide aux corbeaux : foudre en salves (3, puis 5 sous la moitié de sa vie), corbeaux, coup de bâton,
     // souffle qui repousse quand on le serre de près, puis il s'évanouit dans la brume et reparaît loin du héros.
     druide(P, e, dt, dx, dy, dist) {
@@ -2272,6 +2501,13 @@
     for (let i = P.projectiles.length - 1; i >= 0; i--) {
       const p = P.projectiles[i];
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.grenade) {
+        // La grenade vole en cloche, par-dessus les murs et l'eau ; elle éclate en touchant le sol.
+        const k = Math.min(1, p.t / p.vie);
+        p.z = 1.4 * (1 - k) + Math.sin(k * Math.PI) * 2.6;
+        if (p.t >= p.vie) { P.projectiles.splice(i, 1); exploserGrenade(P, p); }
+        continue;
+      }
       if (p.baril) {
         // Le baril roule ; il saute contre le héros, contre la roche, ou au bout de sa course.
         const m = OA.dansMassif(P.N, p.x, p.y, 0);
@@ -2408,5 +2644,5 @@
     }
   }
 
-  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, GRENADE, KARTOFFEL, BRETZEL, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
 })(globalThis.OA);
