@@ -3132,7 +3132,9 @@
       for (let b = a + 1; b < es.length; b++) {
         const o = es[b];
         if (o.etat === 'mort' || o.etat === 'entre' || o.etat === 'cache') continue;
-        const dx = o.x - e.x, dy = o.y - e.y, d = hyp(dx, dy) || 0.001, min = e.rayon + o.rayon;
+        let dx = o.x - e.x, dy = o.y - e.y;
+        if (dx === 0 && dy === 0) dx = 0.01; // deux ennemis exactement au même point : on les écarte quand même
+        const d = hyp(dx, dy), min = e.rayon + o.rayon;
         if (d < min) {
           const p = (min - d) / 2, pe = o.boss ? 2 : e.boss ? 0 : 1, po = 2 - pe;
           e.x -= (dx / d) * p * pe; e.y -= (dy / d) * p * pe;

@@ -762,7 +762,6 @@ globalThis.OA = globalThis.OA || {};
       { x: 0, id: 'bouger', texte: 'Flèches ou ZQSD : va vers la droite pour remonter la vallée.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite pour remonter la vallée.' },
       { x: 8.6, id: 'frapper', texte: 'J ou X pour frapper. Appuie trois fois pour enchaîner.', tactile: 'Le grand bouton « Frapper » : touche-le trois fois de suite pour enchaîner.' },
       { x: 18.5, id: 'coffre', texte: 'Un ballot de peaux, abandonné dans un recoin. Frappe-le pour l’ouvrir.' },
-      { x: 36.5, id: 'feu', texte: 'Un feu de camp : si tu tombes, tu repartiras d’ici.' },
       { x: 45.5, id: 'sagaies', texte: 'Les lanceurs visent avant de tirer : sors de la ligne rouge.' },
       { x: 63.5, id: 'briseur', texte: 'Le Briseur d’os ne recule pas sous tes coups. Sors de son cercle rouge, puis frappe pendant qu’il dégage sa massue.' },
     ],

@@ -51,10 +51,12 @@
         }
         if (!OA.PERSOS[r.heros]) r.heros = 'cro';
         // Les armes retirées du jeu (lames de silex, épieu d'ivoire) disparaissent aussi des anciennes sauvegardes.
-        for (const b of [r, ...Object.values(r.banc || {})]) {
-          if (!Array.isArray(b.armes)) continue;
-          b.armes = b.armes.filter((a) => OA.ARMES[a]);
-          if (!OA.ARMES[b.arme]) b.arme = b.armes[0];
+        // Un héros sans arme valable retrouve son arme de départ.
+        for (const [id, b] of [[r.heros, r], ...Object.entries(r.banc || {})]) {
+          if (!b || !OA.PERSOS[id]) continue;
+          b.armes = Array.isArray(b.armes) ? b.armes.filter((a) => OA.ARMES[a]) : [];
+          if (!b.armes.length) b.armes = [OA.PERSOS[id].arme];
+          if (!b.armes.includes(b.arme)) b.arme = b.armes[0];
         }
         if (!NIVEAUX[r.niveau] || NIVEAUX[r.niveau].heros !== r.heros) r.niveau = premierNiveau(r.heros);
         return r;
@@ -478,7 +480,7 @@
     h += '</div>';
     const autres = OA.ORDRE.filter((id) => id !== save.heros && estOuvert(id) && OA.PERSOS[id]);
     if (autres.length) {
-      h += '<p><b>' + ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq'][autres.length + 1] + ' combattants sont à toi.</b> Chacun garde son expérience, son or et ses armes.</p><div class="boutons">'
+      h += '<p><b>' + ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'][autres.length + 1] + ' combattants sont à toi.</b> Chacun garde son expérience, son or et ses armes.</p><div class="boutons">'
         + autres.map((id) => '<button class="mini" data-a="heros" data-v="' + id + '">Jouer ' + OA.PERSOS[id].nom + ', ' + OA.PERSOS[id].titre + '</button>').join('') + '</div>';
     }
     if (prochain) {

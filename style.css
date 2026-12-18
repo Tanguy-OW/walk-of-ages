@@ -314,3 +314,5 @@ body.tactile[data-age="pilote"] .action { clip-path: none; }
 /* Les noms en capitales tiennent dans la fiche du héros. */
 body[data-age="rome"] .fiche-nom b, body[data-age="empire"] .fiche-nom b, body[data-age="commando"] .fiche-nom b, body[data-age="pilote"] .fiche-nom b { font-size: 15px; letter-spacing: .05em; }
 body[data-age="empire"] .fiche-nom b, body[data-age="commando"] .fiche-nom b { text-transform: none; }
+/* Pendant la pause et sur les écrans, les textes du niveau ne transparaissent plus derrière le cadre. */
+body:has(#ecran:not([hidden])) :is(#h-intro, #h-conseil, #h-annonce, #h-avance) { visibility: hidden; }
