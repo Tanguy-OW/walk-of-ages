@@ -316,3 +316,13 @@ body[data-age="rome"] .fiche-nom b, body[data-age="empire"] .fiche-nom b, body[d
 body[data-age="empire"] .fiche-nom b, body[data-age="commando"] .fiche-nom b { text-transform: none; }
 /* Pendant la pause et sur les écrans, les textes du niveau ne transparaissent plus derrière le cadre. */
 body:has(#ecran:not([hidden])) :is(#h-intro, #h-conseil, #h-annonce, #h-avance) { visibility: hidden; }
+/* Code secret et choix libre des niveaux. */
+input.code { display: block; margin: 14px auto 4px; width: min(100%, 280px); padding: 10px 14px; font: 600 20px var(--chiffres, system-ui); letter-spacing: .2em; text-align: center; text-transform: uppercase;
+  color: var(--os); background: rgb(0 0 0 / .35); border: 1px solid var(--trait); border-radius: var(--rayon-bouton, 6px); outline: none; }
+input.code:focus { border-color: var(--ocre-vif); }
+.selection { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+@media (max-width: 820px) { .selection { grid-template-columns: 1fr; } }
+.selection .carte h2 { margin-bottom: 2px; }
+.selection .liste { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.selection .liste button { text-align: left; }
+body.tactile input.code { -webkit-user-select: text; user-select: text; touch-action: manipulation; }

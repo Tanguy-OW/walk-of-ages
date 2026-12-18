@@ -83,13 +83,13 @@
 
   const record = (n) => save.niveaux[n.id] || { victoires: 0, meilleurTemps: null };
   // Le premier niveau d'un héros est toujours ouvert ; les suivants s'ouvrent en terminant celui d'avant.
-  const ouvert = (i) => !NIVEAUX[i - 1] || NIVEAUX[i - 1].heros !== NIVEAUX[i].heros || record(NIVEAUX[i - 1]).victoires > 0 || record(NIVEAUX[i]).victoires > 0;
+  const ouvert = (i) => !!save.toutOuvert || !NIVEAUX[i - 1] || NIVEAUX[i - 1].heros !== NIVEAUX[i].heros || record(NIVEAUX[i - 1]).victoires > 0 || record(NIVEAUX[i]).victoires > 0;
   const nom = () => OA.HEROS.nom;
   const duHeros = () => NIVEAUX.map((n, i) => ({ n, i })).filter((v) => v.n.heros === save.heros);
   // Un acte est fini quand son dernier niveau a été gagné.
   const acteFini = (id = save.heros) => { const l = NIVEAUX.filter((n) => n.heros === id); return l.length > 0 && record(l[l.length - 1]).victoires > 0; };
   // Les héros ouverts : Dominique d'office, le légionnaire avec l'ancien « heritier », les suivants dans save.ouverts.
-  const estOuvert = (id) => id === 'cro' || (id === 'rome' && save.heritier) || (save.ouverts || []).includes(id);
+  const estOuvert = (id) => id === 'cro' || (!!save.toutOuvert && !!OA.PERSOS[id]) || (id === 'rome' && save.heritier) || (save.ouverts || []).includes(id);
   const ouvrirHeros = (id) => { if (id === 'rome') save.heritier = true; else if (!estOuvert(id)) save.ouverts = (save.ouverts || []).concat(id); };
   // Le héros qui vient après le dernier ouvert, s'il existe dans le jeu.
   const suivant = () => OA.ORDRE.find((id) => !estOuvert(id) && OA.PERSOS[id]);
@@ -97,8 +97,16 @@
 
   // ---------- Clavier ----------
   const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyQ', 'KeyE', 'KeyN'];
+  // Code secret (SHIBAINU) : tapé au clavier sur n'importe quel menu, ou saisi dans l'écran « Code secret ».
+  const CODE = 'SHIBAINU';
+  let codeTape = '';
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') { const b = document.querySelector('#panneau button.principal'); if (b) b.click(); } return; }
+    if (ecran !== 'jeu' && e.key && e.key.length === 1) {
+      codeTape = (codeTape + e.key.toUpperCase()).slice(-CODE.length);
+      if (codeTape === CODE) { codeTape = ''; activerCode(); return; }
+    }
     if (JEU.includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     touches[e.code] = true; appuis[e.code] = true;
@@ -385,6 +393,7 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
+      + '<div class="boutons">' + (save.toutOuvert ? '<button data-a="selection">Choisir un niveau</button>' : '') + '<button class="mini" data-a="code">Code secret</button></div>'
       + '<p class="note">Dix époques jouables, de la Préhistoire au futur de 2084 : quatre niveaux chacune.</p>', 'nu');
   }
 
@@ -493,7 +502,7 @@
     }
     h += '</div></div>';
 
-    h += '<div class="boutons"><button data-a="titre">Écran-titre</button></div>'
+    h += '<div class="boutons"><button data-a="titre">Écran-titre</button>' + (save.toutOuvert ? '<button data-a="selection">Choisir un niveau</button>' : '<button class="mini" data-a="code">Code secret</button>') + '</div>'
       + '<details class="outils"' + (outilsOuverts ? ' open' : '') + '><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
       + '<button class="mini" data-a="testNiveau">Monter d’un niveau</button><button class="mini" data-a="testOr">+ 200 or</button>'
       + '<button class="mini" data-a="testOuvrir">Ouvrir tous les niveaux</button>'
@@ -503,6 +512,34 @@
     montrer('camp', h, 'large');
   }
   let outilsOuverts = false;
+
+  // ---------- Code secret : tout débloquer, puis choisir n'importe quel niveau ----------
+  function activerCode() {
+    save.toutOuvert = true;
+    for (const id of OA.ORDRE) if (OA.PERSOS[id]) ouvrirHeros(id);
+    if (!save.difficulte) save.difficulte = 'normal';
+    sauver(); OA.son.jouer('achat');
+    ecranSelection('Code accepté : les dix époques et leurs quarante niveaux sont ouverts.');
+  }
+  function ecranCode(msg) {
+    montrer('code', '<h1>Code secret</h1><p class="doux">Entre le code, puis valide.</p>'
+      + '<input id="code" class="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">'
+      + (msg ? '<p class="note">' + msg + '</p>' : '')
+      + '<div class="boutons"><button class="principal" data-a="validerCode">Valider</button><button data-a="' + (ecranRetour()) + '">Retour</button></div>');
+    setTimeout(() => { const c = $('code'); if (c) c.focus(); }, 50);
+  }
+  const ecranRetour = () => (save.difficulte && OA.HEROS ? 'continuer' : 'titre');
+  function ecranSelection(msg) {
+    let h = '<h1>Tous les niveaux</h1><p class="doux">' + (msg || 'Choisis l’époque et le niveau à jouer.') + '</p><div class="selection">';
+    OA.ORDRE.forEach((id, k) => {
+      const p = OA.PERSOS[id]; if (!p) return;
+      h += '<div class="carte"><h2>' + p.acte + '</h2><p class="note">' + p.nom + ', ' + p.titre + '</p><div class="liste">';
+      NIVEAUX.forEach((n, i) => { if ((n.heros || 'cro') === id) h += '<button class="mini" data-a="choisir" data-v="' + i + '">' + n.titre + '</button>'; });
+      h += '</div></div>';
+    });
+    h += '</div><div class="boutons"><button data-a="' + ecranRetour() + '">Retour</button></div>';
+    montrer('selection', h, 'large');
+  }
 
   function ecranPause() {
     if (ecran !== 'jeu') return;
@@ -597,6 +634,19 @@
     testNiveauJeu: () => { monterNiveau(); ACTIONS.reprendre(); },
     testSoin: () => { if (P) P.joueur.pv = P.joueur.pvMax; ACTIONS.reprendre(); },
     testOr: () => { save.or += 200; sauver(); ecranCamp(); },
+    code: () => ecranCode(),
+    validerCode: () => {
+      const v = (($('code') || {}).value || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (v === CODE) activerCode(); else ecranCode(v ? 'Ce code ne fait rien.' : '');
+    },
+    selection: () => ecranSelection(),
+    choisir: (v) => {
+      const i = Number(v), n = NIVEAUX[i];
+      if (!n) return;
+      if (!save.difficulte) save.difficulte = 'normal';
+      changerHeros(n.heros || 'cro');
+      save.niveau = i; N = n; sauver(); lancer(i);
+    },
     testOuvrir: () => {
       const l = duHeros();
       for (const v of l.slice(0, -1)) if (!record(v.n).victoires) save.niveaux[v.n.id] = { victoires: 1, meilleurTemps: null };
