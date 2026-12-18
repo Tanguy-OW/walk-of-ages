@@ -2471,6 +2471,20 @@ globalThis.OA = globalThis.OA || {};
   });
 
   OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME, SWORD, CASINO, PEGASUS, BOCAGE, MEGAPOLE, USINE, SPATIOPORT, STATION];
+  // Les missions (second audit GPT, 18 déc.) : le niveau 3 de trois âges a un objectif à lui, en plus des combats.
+  const MISSIONS = {
+    petitpont: { type: 'tour', nom: 'La tour du Petit-Pont tient encore', baisse: 0.7, gain: 15,
+      courage: 'Les défenseurs de la tour reprennent courage !', echec: 'La tour du Petit-Pont est tombée',
+      conseil: 'Douze défenseurs tiennent la tour du Petit-Pont, mais elle ne tiendra pas longtemps (la jauge en haut). Chaque arène gagnée leur redonne courage : ne traîne pas.' },
+    voie: { type: 'convoi', nom: 'Le convoi de munitions', dps: 35, vitesse: 1.8, echec: 'Le convoi est détruit',
+      conseil: 'Un camion de munitions roule devant toi vers Verdun. Il s’arrête quand un ennemi lui barre la route, et prend des coups quand on le serre de près : protège-le (sa jauge est en haut).' },
+    spatioport: { type: 'compte', nom: 'Décollage de la fusée dans', duree: 240, debris: 3.4, degDebris: 12, echec: 'La fusée est partie sans toi',
+      conseil: 'La dernière fusée décolle bientôt (le compte à rebours est en haut) : rejoins-la à temps. Les tours du port s’effondrent : sors des cercles orange avant que les débris tombent.' },
+  };
+  for (const n of OA.NIVEAUX) if (MISSIONS[n.id]) {
+    n.mission = MISSIONS[n.id];
+    n.conseils = [{ x: 1.2, id: 'mission', texte: MISSIONS[n.id].conseil }, ...(n.conseils || [])];
+  }
   // Âge X (audit GPT, 18 déc.) : la navette ne doit pas tout faire. Dans chaque niveau, deux arènes sont des couloirs
   // trop étroits pour elle : Gisèle y descend et se bat à pied, la navette l'attend à l'entrée.
   for (const n of OA.NIVEAUX) if (n.heros === 'pilote') n.zones.forEach((z, i) => { if (!z.boss && (i === 1 || i === 3)) z.aPied = true; });

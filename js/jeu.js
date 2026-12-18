@@ -115,7 +115,78 @@
       xpGagne: 0, orGagne: 0, bossMort: false, armesTrouvees: [],
       stats: { coups: 0, degatsRecus: 0, parades: 0, morts: 0 },
       idSuivant: 1,
+      mission: N.mission ? nouvelleMission(N) : null,
     };
+  }
+
+  // ---------- Les missions (second audit GPT, 18 déc.) ----------
+  // Le niveau 3 de certains âges a un objectif à lui, montré par une jauge en haut de l'écran :
+  // « tour » : une jauge qui baisse avec le temps, remontée à chaque arène gagnée (Petit-Pont) ;
+  // « convoi » : un camion qui avance devant le héros et qu'il faut protéger (Voie sacrée) ;
+  // « compte » : un compte à rebours avant le départ, et des débris qui tombent (port spatial).
+  function nouvelleMission(N) {
+    const m = N.mission, M = { def: m, v: m.type === 'compte' ? m.duree : 100, max: m.type === 'compte' ? m.duree : 100, t: 0, cd: 2 };
+    if (m.type === 'convoi') { M.x = N.depart.x + 2.2; M.y = OA.milieu(N, M.x); M.fx = 1; M.fy = 0; M.marche = 0; M.arret = false; M.touche = 0; }
+    return M;
+  }
+  function majMission(P, dt) {
+    const M = P.mission, j = P.joueur;
+    if (!M || P.etat !== 'jeu') return;
+    const m = M.def;
+    M.t += dt; M.touche = Math.max(0, (M.touche || 0) - dt);
+    if (m.type === 'tour') M.v -= m.baisse * dt;
+    else if (m.type === 'compte') {
+      M.v -= dt;
+      // Les débris : un cercle orange près du héros, puis l'impact.
+      M.cd -= dt;
+      if (M.cd <= 0 && M.v > 3) {
+        M.cd = m.debris * (0.7 + R() * 0.6);
+        const a = R() * 6.283, r = R() * 2.2, x = borne(j.x + 1.5 + Math.cos(a) * r, 1, P.N.longueur - 1.5);
+        danger(P, { k: 'cercle', x, y: borne(j.y + Math.sin(a) * r, OA.yMin(P.N, x, 0.3), OA.yMax(P.N, x, 0.3)), r: 1.15, dur: 1.3, deg: m.degDebris, effet: 'obus' });
+      }
+    } else if (m.type === 'convoi') {
+      // Le camion roule devant le héros ; il s'arrête si un ennemi est tout près, et encaisse les coups de ceux qui le serrent.
+      let proche = false;
+      for (const e of P.ennemis) {
+        if (e.etat === 'mort' || e.etat === 'cache' || e.etat === 'entre') continue;
+        const d = hyp(e.x - M.x, e.y - M.y);
+        if (d < 2.6) proche = true;
+        if (d < 1.7) { M.v -= (m.dps * (e.boss ? 2 : 1)) * dt / 10; M.touche = 0.25; }
+      }
+      const fin = P.N.longueur - 2.2, devant = P.zone ? Math.min(P.zone.def.x1 - 1.2, j.x + 2.4) : j.x + 2.4;
+      const cible = Math.min(fin, devant);
+      M.arret = proche;
+      if (!proche && M.x < cible - 0.1) {
+        const pas = Math.min(cible - M.x, m.vitesse * dt);
+        // Il suit la route, et contourne les tranchées et les obstacles (on cherche le passage libre le plus proche).
+        const xm = M.x + pas, y0 = OA.milieu(P.N, xm), lo = OA.yMin(P.N, xm, 0.7), hi = OA.yMax(P.N, xm, 0.7);
+        let ny = y0;
+        for (const dy of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3]) {
+          const yy = borne(y0 + dy, lo, hi);
+          if (!OA.dansMassif(P.N, xm, yy, 0.6) && !OA.dansMassif(P.N, xm + 1.2, yy, 0.5)) { ny = yy; break; }
+        }
+        M.fx = pas; M.fy = ny - M.y; const l = hyp(M.fx, M.fy) || 1; M.fx /= l; M.fy /= l;
+        M.x += pas; M.y += (ny - M.y) * Math.min(1, dt * 3); M.marche += pas;
+      }
+      if (M.arret && !M.dit) { M.dit = 2.5; texte(P, M.x, M.y, 2.4, 'Le convoi s’arrête : dégage la route !', '#f0e2c0', false); }
+      M.dit = Math.max(0, (M.dit || 0) - dt);
+    }
+    if (M.v <= 0) {
+      M.v = 0;
+      // La mission est perdue : comme une chute du héros, le niveau recommence.
+      P.defaiteMission = m.echec;
+      texte(P, j.x, j.y, 3, m.echec, '#ff9a7a', true);
+      j.etat = 'mort'; j.t = 0; P.vies = Math.min(P.vies, 0); P.stats.morts++;
+      P.etat = 'mort'; P.tEtat = 0;
+      evt(P, 'mort', { vies: P.vies, mission: true });
+    }
+  }
+  // Une arène gagnée : la tour reprend courage.
+  function arenaMission(P) {
+    const M = P.mission;
+    if (!M || M.def.type !== 'tour' || M.v <= 0) return;
+    M.v = Math.min(M.max, M.v + M.def.gain);
+    texte(P, P.joueur.x, P.joueur.y, 2.6, M.def.courage, '#cfe8b0', true);
   }
 
   // La navette (acte X) : on monte et on descend avec V ; elle va plus vite, survole les obstacles, et ses deux lasers
@@ -663,6 +734,7 @@
     j.pv = j.pvMax; j.etat = 'libre'; j.invul = 2; j.combo = 0;
     P.ennemis.length = 0; P.projectiles.length = 0; P.crue = null; P.dangers = []; P.ferrets = [];
     if (P.zone) { P.zone.etat = P.zone.def.boss && P.bossMort ? 'finie' : 'attente'; P.zone.vague = -1; P.zone = null; }
+    if (P.mission) { P.mission = nouvelleMission(P.N); P.defaiteMission = null; }
     P.etat = 'jeu';
     evt(P, 'reprise');
   }
@@ -3269,6 +3341,7 @@
       P.zone = null;
       // Un niveau sans boss se gagne en vidant sa dernière zone.
       const derniere = !z.def.boss && z === P.zones[P.zones.length - 1];
+      arenaMission(P);
       if (derniere) ouvrirFin(P);
       evt(P, 'zoneFinie', { boss: !!z.def.boss, fin: derniere });
     }
@@ -3303,6 +3376,7 @@
     majJoueur(P, dt, inp);
     if (P.etat === 'victoire') return;
     majZones(P, dt);
+    majMission(P, dt);
     for (const e of P.ennemis) {
       // Les plaies des lames de silex saignent.
       if (e.saigne > 0 && e.etat !== 'mort') {

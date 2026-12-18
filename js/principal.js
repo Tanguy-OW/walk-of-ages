@@ -255,6 +255,16 @@
       // Le boss passe sous la moitié de sa vie : la musique s'emballe.
       if (boss.pv < boss.pvMax * 0.5 && OA.musique.mode() === 'boss') OA.musique.jouer('rage', N.musique.ton);
     }
+    // La jauge de mission.
+    const M = P.mission;
+    $('h-mission').hidden = !M || !!boss;
+    if (M && !boss) {
+      txt('h-mission-nom', M.def.nom);
+      larg('h-mission-v', M.v / M.max);
+      txt('h-mission-txt', M.def.type === 'compte' ? Math.floor(M.v / 60) + ':' + String(Math.floor(M.v % 60)).padStart(2, '0') : Math.ceil(M.v) + ' %');
+      const bar = $('h-mission-v').parentNode;
+      classe(bar, 'danger', M.v / M.max < 0.25); classe(bar, 'touche', M.touche > 0);
+    }
     const aS = $('a-special'), aG = $('a-garde'), aP = $('a-potion');
     // Le poilu (acte VIII) : le bouton de l'attaque spéciale lance ses grenades.
     const gre = !!OA.HEROS.grenades;
@@ -556,6 +566,7 @@
     const niv = niveauDe(save.xp), x = xpTexte(), i = NIVEAUX.indexOf(N), suivant = NIVEAUX[i + 1];
     let h = gagne
       ? '<h1>' + N.textes.victoire[0] + '</h1><p class="doux">' + N.textes.victoire[1] + '</p>'
+      : P.defaiteMission ? '<h1>' + P.defaiteMission + '</h1><p class="doux">La mission est manquée : retour au début du niveau. L’expérience et l’or gagnés te restent.</p>'
       : '<h1>' + N.textes.defaite + '</h1><p class="doux">Tu n’as plus de vie : retour au début du niveau. L’expérience et l’or gagnés te restent.</p>';
     h += '<div class="bilan">';
     if (gagne) h += '<span>Temps</span><span>' + duree(P.t) + '</span>';
@@ -687,7 +698,8 @@
       majHud(dt);
       if (P.etat === 'gameover') {
         // Une seule vie : on tombe, le niveau recommence aussitôt depuis le début (l'expérience et l'or gagnés restent).
-        lancer(); annonce('Tu es tombé', 'Le niveau recommence depuis le début.', 3);
+        const raison = P.defaiteMission;
+        lancer(); annonce(raison || 'Tu es tombé', raison ? 'Mission manquée : le niveau recommence depuis le début.' : 'Le niveau recommence depuis le début.', 3);
       }
       else if (P.etat === 'victoire') { tFin += dt; if (tFin > 1.4) ecranFin(true); }
     }

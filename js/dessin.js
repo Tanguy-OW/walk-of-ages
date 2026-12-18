@@ -4674,6 +4674,42 @@
 
   // Le Mastodonte du colonel Bretzel : une caisse d'acier sur chenilles, le canon devant, la croix noire sur le flanc,
   // la trappe ouverte où dépasse le colonel. Dessiné en volume, tourné selon son cap.
+  // Le camion de la Voie sacrée (1916) : capot et cabine ouverte devant, plateau bâché derrière, roues pleines à rayons.
+  // Il tremble un peu quand il roule ; il rougit quand on le frappe.
+  function dCamion(M, tps) {
+    const cx = M.fx || 1, cy = M.fy || 0, nx = -cy, ny = cx;
+    const sec = M.arret ? 0 : Math.sin(tps * 30) * 0.015;
+    const pt = (a, b, z) => proj(M.x + cx * a + nx * b, M.y + cy * a + ny * b, z + sec);
+    const face = (pts, col) => { ctx.fillStyle = col; poly(pts.flatMap((q) => pt(q[0], q[1], q[2]))); };
+    const vu = (ux, uy) => uy - ux > 0;
+    const boite = (a0, a1, b0, b1, z0, z1, cH, cC, cB) => {
+      const fc = [[[[a0, b1, z0], [a1, b1, z0], [a1, b1, z1], [a0, b1, z1]], nx, ny, cC], [[[a0, b0, z0], [a1, b0, z0], [a1, b0, z1], [a0, b0, z1]], -nx, -ny, cC],
+        [[[a1, b0, z0], [a1, b1, z0], [a1, b1, z1], [a1, b0, z1]], cx, cy, cB], [[[a0, b0, z0], [a0, b1, z0], [a0, b1, z1], [a0, b0, z1]], -cx, -cy, cB]];
+      for (const [pts, ux, uy, col] of fc) if (vu(ux, uy)) face(pts, col);
+      if (cH) face([[a0, b0, z1], [a1, b0, z1], [a1, b1, z1], [a0, b1, z1]], cH);
+    };
+    const r = M.touche > 0 ? 50 : 0, c = (a, b, d) => 'rgb(' + Math.min(255, a + r) + ',' + b + ',' + d + ')';
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; poly([pt(-1.5, -0.75, 0), pt(1.4, -0.75, 0), pt(1.4, 0.75, 0), pt(-1.5, 0.75, 0)].flat());
+    const roue = (a, b) => { const q = pt(a, b, 0.32); ctx.fillStyle = '#1e1c1a'; disque(q[0], q[1], 7.5); ctx.fillStyle = '#5a564c'; disque(q[0], q[1], 4); ctx.fillStyle = '#2a2824'; disque(q[0], q[1], 1.6); };
+    const loin = vu(nx, ny) ? -1 : 1;
+    roue(-0.9, loin * 0.62); roue(0.85, loin * 0.6);
+    // Le châssis, le plateau, la bâche arrondie (trois bandes), la cabine et le capot.
+    boite(-1.45, 1.3, -0.55, 0.55, 0.32, 0.48, c(60, 62, 58), c(46, 48, 44), c(52, 54, 50));
+    boite(-1.45, 0.25, -0.68, 0.68, 0.48, 0.78, c(112, 104, 82), c(96, 90, 70), c(88, 82, 64));
+    boite(-1.4, 0.2, -0.64, 0.64, 0.78, 1.45, c(168, 160, 134), c(150, 142, 118), c(136, 128, 106));
+    for (const a of [-1.0, -0.45, 0.1]) { const p1 = pt(a, -0.65, 1.46), p2 = pt(a, 0.65, 1.46); ctx.strokeStyle = 'rgba(80,74,60,.6)'; ctx.lineWidth = 1.2; ligne(p1[0], p1[1], p2[0], p2[1]); }
+    boite(0.25, 0.8, -0.6, 0.6, 0.48, 1.25, c(96, 108, 120), c(78, 90, 102), c(70, 80, 92));
+    boite(0.8, 1.35, -0.45, 0.45, 0.48, 0.92, c(104, 116, 128), c(86, 98, 110), c(64, 72, 82));
+    // Le pare-brise sombre et la calandre.
+    face([[0.81, -0.5, 0.95], [0.81, 0.5, 0.95], [0.81, 0.5, 1.2], [0.81, -0.5, 1.2]], 'rgba(30,36,42,.85)');
+    { const q = pt(1.36, 0, 0.7); ctx.fillStyle = '#2a2a26'; ctx.fillRect(q[0] - 4, q[1] - 4, 8, 8); }
+    roue(-0.9, -loin * 0.62); roue(0.85, -loin * 0.6);
+    // La fumée qui sort derrière quand il roule.
+    if (!M.arret) for (let i = 0; i < 3; i++) { const f = (tps * 1.2 + i / 3) % 1, q = pt(-1.55 - f * 0.6, 0.3, 0.35 + f * 0.8); ctx.fillStyle = 'rgba(70,68,64,' + (0.45 * (1 - f)).toFixed(2) + ')'; disque(q[0], q[1], 3 + f * 5); }
+    ctx.restore();
+  }
+
   function dChar(e, tps, flash, alpha) {
     const cx = Math.cos(e.cap || 0), cy = Math.sin(e.cap || 0), nx = -cy, ny = cx;
     const pt = (a, b, z) => proj(e.x + cx * a + nx * b, e.y + cy * a + ny * b, z);
@@ -5858,6 +5894,7 @@
     for (const pr of P.projectiles) liste.push({ k: 'proj', ref: pr, b: pr.y - pr.x });
     liste.push({ k: 'joueur', b: j.y - j.x + 0.005 });
     if (P.navette && !j.pilote) liste.push({ k: 'navette', b: P.navette.y - P.navette.x });
+    if (P.mission && P.mission.def.type === 'convoi') liste.push({ k: 'camion', b: P.mission.y - P.mission.x });
     liste.sort((u, v) => u.b - v.b);
     for (const it of liste) {
       switch (it.k) {
@@ -6039,6 +6076,7 @@
         }
         case 'joueur': enPixels(() => dessinerJoueur(P, tps), j.x, j.y, j.z); break;
         case 'navette': enPixels(() => dNavette(P.navette, tps, { couche: 'tout', coul: OA.PEINTURES[P.save.peinture].couleur }), P.navette.x, P.navette.y, 0); break;
+        case 'camion': enPixels(() => dCamion(P.mission, tps), P.mission.x, P.mission.y, 0); break;
       }
     }
 

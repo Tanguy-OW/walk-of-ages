@@ -330,3 +330,11 @@ body.tactile input.code { -webkit-user-select: text; user-select: text; touch-ac
 body[data-age="renais"] button.principal { color: #fbefe2; text-shadow: 0 1px 0 rgb(0 0 0 / .35); }
 body[data-age="renais"] .choix button.principal span { color: #f1dcc8; }
 .boutons.haut { margin: 4px 0 14px; justify-content: flex-start; }
+/* La jauge de mission (Petit-Pont, Voie sacrée, port spatial), à la place de la barre du boss. */
+#h-mission { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(46vw, 520px); text-align: center; }
+@media (max-width: 1400px) { #h-mission { top: 138px; width: min(70vw, 520px); } }
+@media (max-height: 520px) { #h-mission { top: 8px; width: min(40vw, 360px); } }
+.barre.mission { height: 15px; border: 1px solid rgb(var(--o) / .35); }
+.barre.mission i { background: linear-gradient(#e9c46a, #c8902e); }
+.barre.mission.danger i { background: linear-gradient(#ff7a5a, #c8402e); }
+.barre.mission.touche { box-shadow: 0 0 0 2px rgb(255 90 60 / .7); }
