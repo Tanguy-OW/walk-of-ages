@@ -2,7 +2,7 @@
 // L'affichage : décor isométrique, personnages, effets. Formes provisoires, à remplacer par de vraies images.
 (function (OA) {
   const TW = 32, TH = 16, TZ = 30; // une case = losange de 64 x 32 ; une hauteur de 1 = 30 px
-  const HAUT_VUE = 470;            // hauteur visible, en pixels du monde
+  const HAUT_VUE = 420;            // hauteur visible, en pixels du monde (470 avant le second audit GPT : héros trop petits)
   let cv, ctx, lw = 1, lh = 1, dpr = 1, zoom = 1;
   // Le pixel art : tout le monde du jeu est dessiné dans une petite image (bas), puis agrandi d'un nombre entier de fois,
   // sans lissage, sur l'écran (ctx0). PIX : la taille d'un pixel du jeu, en pixels de l'écran.
@@ -615,7 +615,7 @@
     if (lw / zoom < 760) zoom = lw / 760;
     // Un pixel du jeu vaut à peu près un pixel du monde : un personnage mesure une soixantaine de pixels, comme sur les consoles 16 bits.
     PIX = Math.max(1, Math.round(dpr * zoom));
-    if (PIX > 1 && lw * dpr / PIX < 720) PIX--;
+    if (PIX > 1 && lw * dpr / PIX < 680) PIX--; // au moins 680 pixels de large : on voit encore les tireurs au bout de l'arène
     zoom = PIX / dpr; // ainsi, un pixel du monde tombe pile sur un pixel du jeu : les textures restent nettes
     bas.width = Math.ceil(cv.width / PIX); bas.height = Math.ceil(cv.height / PIX);
   }
@@ -1083,6 +1083,18 @@
       bannieres(1);
     };
     (DECORS[N.decor] || DECORS.vallee)();
+    // Le lieu marquant du premier niveau de l'âge, au bord du chemin : on dégage la place autour.
+    if (LIEUX[N.id]) {
+      // Un bord sans recoin ni avancée, entre 20 et 40 ; le monument se tient un peu en retrait derrière ce bord.
+      const libre = (x) => !(N.reliefs || []).some((r) => x > r.x0 - 2.5 && x < r.x1 + 2.5);
+      let lx = 21;
+      for (let x = 20; x < 40; x += 0.5) if (libre(x)) { lx = x; break; }
+      let bh = 1e9;
+      for (let x = lx - 2.5; x <= lx + 2.5; x += 0.5) bh = Math.min(bh, OA.bordHaut(N, x));
+      const ly = bh - 0.8 - (N.vague ? OA.decalage(N, lx) : 0);
+      for (let i = props.length - 1; i >= 0; i--) { const p = props[i]; if (Math.abs(p.x - lx) < 4.2 && p.y < ly + 2.6 && p.y > ly - 3.5) props.splice(i, 1); }
+      props.push({ k: 'lieu', v: N.id, x: lx, y: ly, z: 1, s: 1 });
+    }
     // Les décors sont écrits pour un chemin tout droit : on les pose sur le chemin qui serpente.
     if (N.vague) for (const p of props) p.y += OA.decalage(N, p.x);
     // La paroi au bout du chemin : percée d'une grotte, ou ouverte par un défilé.
@@ -2591,6 +2603,158 @@
     for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24, x = -12 + t * 25, y = 2 - t * 8 - 4 - k * 4 + Math.sin(i * 1.6) * 3; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
     ctx.fillStyle = '#9a948a'; for (let i = 0; i < 8; i++) ctx.fillRect(-10 + i * 3, -6 - (i % 3) * 4, 1.4, 1.4);
   }
+  // ---------- Les lieux marquants (second audit GPT, 18 déc.) ----------
+  // Un grand monument par âge, au bord du chemin, dans le premier niveau : on reconnaît l'époque d'un coup d'œil.
+  const LIEUX = {
+    // I. La grande hutte en os de mammouth (comme à Mejyritch, il y a 15 000 ans) : un dôme de peaux, cerclé d'os et de mâchoires,
+    // l'entrée sous une arche de deux défenses, la fumée du foyer.
+    vallee() {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ovale(6, 4, 92, 24);
+      ctx.fillStyle = '#6a4a32'; ctx.beginPath(); ctx.ellipse(0, 0, 80, 92, 0, Math.PI, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#87603f'; ctx.beginPath(); ctx.ellipse(-12, 0, 62, 86, 0, Math.PI, 1.62 * Math.PI); ctx.lineTo(-12, 0); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,26,16,.5)'; ctx.lineWidth = 1.2; for (const a of [-50, -20, 10, 40]) { ctx.beginPath(); ctx.moveTo(a, -2); ctx.quadraticCurveTo(a * 0.6, -60, a * 0.15, -88); ctx.stroke(); }
+      // Les os : des mâchoires empilées au pied, des os longs en travers du dôme.
+      for (let i = 0; i < 13; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 13, x = Math.cos(a) * 82, y = Math.sin(a) * 18 - 4; ctx.fillStyle = '#e8dcc0'; ovale(x, y, 9, 6); ctx.fillStyle = '#b8a888'; ovale(x + 2, y + 2, 6, 3); }
+      ctx.strokeStyle = '#e2d6ba'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      for (const [a, b, c, d] of [[-70, -30, -30, -70], [60, -36, 20, -76], [-40, -62, 10, -86], [30, -66, -6, -90]]) ligne(a, b, c, d);
+      // L'entrée et l'arche de défenses.
+      ctx.fillStyle = '#1e140c'; ctx.beginPath(); ctx.ellipse(10, 0, 18, 30, 0, Math.PI, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = '#f2e8d0'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-14, 2); ctx.quadraticCurveTo(-18, -46, 12, -52); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(34, 2); ctx.quadraticCurveTo(38, -46, 8, -52); ctx.stroke();
+      ctx.lineCap = 'butt';
+      // La neige sur le dôme, la fumée qui sort du sommet.
+      ctx.fillStyle = 'rgba(240,246,252,.85)'; ctx.beginPath(); ctx.ellipse(-6, -84, 40, 12, 0, Math.PI, 2 * Math.PI); ctx.fill();
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(200,200,200,' + (0.35 - i * 0.07) + ')'; disque(-2 + i * 6, -100 - i * 16, 7 + i * 3); }
+    },
+    // II. La porte d'un camp romain : la palissade sur son talus, deux tours de bois, la porte, l'aigle et l'étendard rouge.
+    boiens() {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ovale(6, 4, 110, 22);
+      ctx.fillStyle = '#5a6a3a'; poly([-110, 6, -96, -14, 96, -14, 110, 6]);
+      for (let x = -100; x < 100; x += 7) { if (x > -22 && x < 22) continue; ctx.fillStyle = (x / 7) & 1 ? '#7a5a3a' : '#6a4c30'; poly([x, -12, x, -52, x + 3.5, -58, x + 7, -52, x + 7, -12]); }
+      for (const tx of [-40, 26]) {
+        ctx.fillStyle = '#5a4028'; ctx.fillRect(tx, -110, 14, 98); ctx.fillStyle = '#6e5034'; ctx.fillRect(tx, -110, 6, 98);
+        ctx.fillStyle = '#7a5a3a'; ctx.fillRect(tx - 8, -128, 30, 20); ctx.fillStyle = '#8c6a46'; ctx.fillRect(tx - 8, -128, 14, 20);
+        ctx.fillStyle = '#3a2a1a'; poly([tx - 11, -128, tx + 7, -142, tx + 25, -128]);
+        ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.5; ligne(tx - 6, -112, tx + 20, -112);
+      }
+      ctx.fillStyle = '#4a3420'; ctx.fillRect(-26, -86, 52, 10); ctx.fillStyle = '#2a1c10'; ctx.fillRect(-20, -76, 40, 64);
+      ctx.fillStyle = '#6a4c30'; ctx.fillRect(-20, -76, 19, 64); ctx.fillRect(1, -76, 19, 64);
+      ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1; for (let y = -70; y < -14; y += 8) ligne(-20, y, 20, y);
+      // L'aigle d'or au sommet d'une hampe, l'étendard rouge (vexillum).
+      ctx.strokeStyle = '#4a3420'; ctx.lineWidth = 2.5; ligne(0, -86, 0, -168);
+      ctx.fillStyle = '#d8a83a'; poly([-12, -166, 0, -174, 12, -166, 4, -168, 0, -160, -4, -168]); disque(0, -176, 3.4);
+      ctx.fillStyle = '#9a2a24'; poly([-14, -152, 14, -152, 14, -126, 0, -120, -14, -126]); ctx.fillStyle = '#d8a83a'; ctx.fillRect(-10, -146, 20, 3); ctx.fillRect(-6, -140, 12, 10);
+    },
+    // III. L'abbaye pillée au bord de la Seine : une église romane, son clocher carré, le toit éventré qui fume encore.
+    seine() {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ovale(8, 4, 96, 22);
+      ctx.fillStyle = '#a89c84'; poly([-90, 0, -90, -62, 30, -62, 30, 0]); ctx.fillStyle = '#c2b69c'; poly([-90, 0, -90, -62, -30, -62, -30, 0]);
+      ctx.fillStyle = '#5a3a2a'; poly([-96, -60, -30, -96, 36, -60]); ctx.fillStyle = '#6e4a34'; poly([-96, -60, -30, -96, -30, -60]);
+      ctx.fillStyle = '#1e1612'; poly([-22, -82, -2, -70, -14, -64, -30, -72]);
+      for (const x of [-78, -54, -6, 14]) { ctx.fillStyle = '#2a2018'; ctx.fillRect(x, -44, 10, 22); ctx.beginPath(); ctx.arc(x + 5, -44, 5, Math.PI, 0); ctx.fill(); }
+      ctx.fillStyle = '#9a8e76'; ctx.fillRect(30, -140, 42, 140); ctx.fillStyle = '#b8ac92'; ctx.fillRect(30, -140, 20, 140);
+      ctx.fillStyle = '#4a3020'; poly([26, -138, 51, -176, 76, -138]); ctx.fillStyle = '#5e3e2a'; poly([26, -138, 51, -176, 51, -138]);
+      for (const y of [-120, -86]) { ctx.fillStyle = '#1e1612'; ctx.fillRect(38, y, 8, 16); ctx.fillRect(56, y, 8, 16); }
+      ctx.fillStyle = '#2a1c14'; ctx.fillRect(40, -36, 22, 36); ctx.beginPath(); ctx.arc(51, -36, 11, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2; ligne(51, -176, 51, -190); ligne(45, -184, 57, -184);
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(70,66,62,' + (0.45 - i * 0.08) + ')'; disque(-14 + i * 8, -96 - i * 18, 8 + i * 4); }
+    },
+    // IV. La tour de guet du roi sur la Loire : un donjon rond crénelé, ses meurtrières, la bannière bleue aux lys d'or.
+    loire() {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ovale(6, 4, 70, 20);
+      ctx.fillStyle = '#9a9488'; ctx.fillRect(-42, -150, 84, 150); ctx.fillStyle = '#b8b2a4'; ctx.fillRect(-42, -150, 34, 150);
+      ctx.fillStyle = '#7e786c'; ctx.fillRect(14, -150, 28, 150);
+      ctx.strokeStyle = 'rgba(70,66,58,.45)'; ctx.lineWidth = 1; for (let y = -140; y < 0; y += 12) ligne(-42, y, 42, y);
+      for (let x = -46; x < 46; x += 14) { ctx.fillStyle = '#a8a294'; ctx.fillRect(x, -166, 9, 16); }
+      ctx.fillStyle = '#8a8478'; ctx.fillRect(-48, -152, 96, 6);
+      for (const [x, y] of [[-12, -120], [10, -86], [-14, -54]]) { ctx.fillStyle = '#1a1612'; ctx.fillRect(x, y, 4, 16); }
+      ctx.fillStyle = '#2a1e14'; ctx.fillRect(-12, -34, 24, 34); ctx.beginPath(); ctx.arc(0, -34, 12, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#3a3026'; ctx.lineWidth = 2.5; ligne(0, -166, 0, -226);
+      ctx.fillStyle = '#2a4a9a'; poly([2, -224, 50, -216, 44, -202, 50, -188, 2, -194]);
+      ctx.fillStyle = '#e8c440'; for (const [x, y] of [[14, -214], [30, -210], [20, -200]]) { disque(x, y, 2.6); ctx.fillRect(x - 0.8, y, 1.6, 5); }
+    },
+    // V. Le campanile lombard : une haute tour de brique, ses arcades, la cloche, le toit en pointe ; un cyprès à son pied.
+    lombardie() {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ovale(6, 4, 54, 16);
+      ctx.fillStyle = '#a8583a'; ctx.fillRect(-26, -210, 52, 210); ctx.fillStyle = '#c4704c'; ctx.fillRect(-26, -210, 22, 210);
+      ctx.strokeStyle = 'rgba(90,40,24,.5)'; ctx.lineWidth = 1; for (let y = -200; y < 0; y += 40) ligne(-26, y, 26, y);
+      for (const y of [-160, -110, -60]) { ctx.fillStyle = '#5a2a1a'; ctx.fillRect(-6, y, 12, 18); ctx.beginPath(); ctx.arc(0, y, 6, Math.PI, 0); ctx.fill(); }
+      ctx.fillStyle = '#e8dcc4'; ctx.fillRect(-30, -214, 60, 6);
+      ctx.fillStyle = '#2a160e'; for (const x of [-20, 4]) { ctx.fillRect(x, -244, 16, 28); ctx.beginPath(); ctx.arc(x + 8, -244, 8, Math.PI, 0); ctx.fill(); }
+      ctx.fillStyle = '#c89a3a'; poly([-4, -236, 4, -236, 6, -224, -6, -224]);
+      ctx.fillStyle = '#b4603e'; ctx.fillRect(-26, -254, 52, 4);
+      ctx.fillStyle = '#7a3a24'; poly([-28, -254, 0, -298, 28, -254]); ctx.fillStyle = '#94482c'; poly([-28, -254, 0, -298, 0, -254]);
+      ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.6; ligne(0, -298, 0, -300);
+      ctx.fillStyle = '#2e4a2a'; ctx.beginPath(); ctx.ellipse(46, -40, 10, 44, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#3e5e36'; ctx.beginPath(); ctx.ellipse(43, -44, 5, 36, 0, 0, 6.2832); ctx.fill();
+    },
+    // VI. Le fort de la Prée sur l'île de Ré : un bastion de pierre blonde en pointe, sa guérite, le drapeau blanc du roi.
+    re() {
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ovale(6, 6, 118, 22);
+      ctx.fillStyle = '#c8b48a'; poly([-116, 4, -100, -44, 0, -60, 100, -44, 116, 4, 0, 22]);
+      ctx.fillStyle = '#dccaa0'; poly([-116, 4, -100, -44, 0, -60, 0, 22]);
+      ctx.fillStyle = '#b8a47a'; poly([-100, -44, 0, -60, 100, -44, 0, -30]);
+      ctx.strokeStyle = 'rgba(120,100,70,.5)'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ligne(-116 + k * 4, 4 - k * 12, 0, 22 - k * 20); ligne(0, 22 - k * 20, 116 - k * 4, 4 - k * 12); }
+      ctx.fillStyle = '#e4d6b0'; ctx.fillRect(-12, -92, 24, 34); ctx.fillStyle = '#5a4a36'; poly([-16, -92, 0, -110, 16, -92]);
+      ctx.fillStyle = '#2a2018'; ctx.fillRect(-4, -82, 8, 10);
+      ctx.fillStyle = '#4a4440'; for (const x of [-64, 48]) { ctx.fillRect(x, -56, 18, 5); disque(x + 18, -53, 3); }
+      ctx.strokeStyle = '#3a3026'; ctx.lineWidth = 2.5; ligne(60, -50, 60, -150);
+      ctx.fillStyle = '#f4f0e4'; poly([62, -148, 110, -140, 104, -126, 110, -112, 62, -118]);
+      ctx.fillStyle = '#d8b040'; for (const [x, y] of [[78, -136], [92, -130]]) { disque(x, y, 2.4); ctx.fillRect(x - 0.7, y, 1.4, 4); }
+    },
+    // VII. La tente de l'Empereur au bivouac : la grande tente rayée, l'aigle de la Garde sur sa hampe, le drapeau tricolore,
+    // deux braseros allumés devant l'entrée.
+    bivouac() {
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ovale(6, 4, 96, 22);
+      ctx.fillStyle = '#2e4a8a'; poly([-90, 0, -60, -70, 60, -70, 90, 0]);
+      for (let i = 0; i < 9; i++) { const a = -90 + i * 20, b = a + 10; ctx.fillStyle = '#f2eee2'; poly([a, 0, b, 0, -60 + (b + 90) * 120 / 180, -70, -60 + (a + 90) * 120 / 180, -70]); }
+      ctx.fillStyle = '#1e2e5a'; poly([-64, -70, 0, -112, 64, -70]); ctx.fillStyle = '#2a3e72'; poly([-64, -70, 0, -112, 0, -70]);
+      ctx.fillStyle = '#d8b040'; ctx.fillRect(-64, -72, 128, 4);
+      ctx.fillStyle = '#16100c'; poly([-16, 0, 0, -52, 16, 0]); ctx.fillStyle = '#e8dcbc'; poly([-16, 0, -6, -30, -2, 0]);
+      ctx.strokeStyle = '#2a1e14'; ctx.lineWidth = 2; ligne(0, -112, 0, -124);
+      ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = 2.5; ligne(70, -6, 70, -150);
+      ctx.fillStyle = '#2a4a9a'; ctx.fillRect(72, -146, 14, 30); ctx.fillStyle = '#f4f0e4'; ctx.fillRect(86, -146, 14, 30); ctx.fillStyle = '#c8302a'; ctx.fillRect(100, -146, 14, 30);
+      ctx.fillStyle = '#d8b040'; poly([62, -152, 70, -160, 78, -152, 72, -154, 70, -148, 68, -154]); disque(70, -162, 3);
+      for (const x of [-34, 34]) { ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 2; ligne(x - 5, 0, x, -16); ligne(x + 5, 0, x, -16); ctx.fillStyle = '#3a3430'; ctx.fillRect(x - 6, -20, 12, 5); ctx.fillStyle = '#ff9a3a'; poly([x - 5, -20, x, -34, x + 5, -20]); ctx.fillStyle = '#ffe08a'; poly([x - 2, -20, x, -27, x + 2, -20]); }
+    },
+    // VIII. Le clocher en ruine de Flabas : la tour éventrée par les obus, les poutres noircies, le coq penché.
+    caures() {
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(6, 4, 74, 20);
+      ctx.fillStyle = '#8a847a'; poly([-40, 0, -40, -170, -24, -184, -8, -162, 6, -196, 18, -176, 40, -150, 40, 0]);
+      ctx.fillStyle = '#a49e92'; poly([-40, 0, -40, -170, -24, -184, -8, -162, -6, 0]);
+      ctx.fillStyle = '#26221e'; poly([-14, -120, 10, -132, 18, -96, -4, -84]); ctx.fillRect(-10, -58, 18, 30); ctx.beginPath(); ctx.arc(-1, -58, 9, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 3; ligne(-30, -150, 30, -170); ligne(-20, -176, 26, -140);
+      ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = 1.6; ligne(6, -196, 14, -214); ctx.fillStyle = '#6a5a3a'; poly([12, -216, 22, -212, 16, -208]);
+      ctx.fillStyle = '#7a746a'; for (const [x, y, r] of [[-56, -4, 10], [-44, 2, 7], [48, -2, 12], [62, 2, 8], [30, 4, 6]]) ovale(x, y, r, r * 0.6);
+      ctx.fillStyle = '#5a5248'; ctx.fillRect(-62, -30, 20, 30); ctx.fillRect(44, -22, 18, 22);
+    },
+    // IX. Le phare de Ouistreham : la tour blanche, la lanterne au sommet, le haut peint en rouge.
+    sword() {
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ovale(6, 4, 46, 14);
+      ctx.fillStyle = '#d8d6d0'; poly([-22, 0, -14, -226, 14, -226, 22, 0]); ctx.fillStyle = '#f2f0ec'; poly([-22, 0, -14, -226, -2, -226, -4, 0]);
+      ctx.fillStyle = '#c8302a'; poly([-15.5, -196, -14, -226, 14, -226, 15.5, -196]); ctx.fillStyle = '#e04a3a'; poly([-15.5, -196, -14, -226, -2, -226, -3, -196]);
+      ctx.fillStyle = '#3a3a3a'; ctx.fillRect(-20, -230, 40, 5);
+      ctx.fillStyle = '#ffe9a0'; ctx.fillRect(-9, -250, 18, 20); ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.5; ligne(-3, -250, -3, -230); ligne(3, -250, 3, -230);
+      ctx.fillStyle = '#2a2a2a'; poly([-12, -250, 0, -262, 12, -250]);
+      ctx.fillStyle = 'rgba(255,240,180,.25)'; poly([0, -240, -110, -262, -110, -222]);
+      for (const y of [-160, -110, -60]) { ctx.fillStyle = '#2a2e34'; ctx.fillRect(-3, y, 6, 10); }
+      ctx.fillStyle = '#2a2018'; ctx.fillRect(-7, -22, 14, 22);
+      ctx.fillStyle = '#c8c4b8'; ctx.fillRect(-46, -16, 26, 16); ctx.fillStyle = '#7a3a2a'; poly([-48, -16, -33, -28, -18, -16]);
+    },
+    // X. La tour Hélios de la mégapole : un gratte-ciel de verre, son anneau holographique qui tourne, l'écran géant.
+    megapole() {
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(6, 4, 64, 18);
+      ctx.fillStyle = '#1a2030'; poly([-40, 0, -32, -280, 32, -280, 40, 0]); ctx.fillStyle = '#26304a'; poly([-40, 0, -32, -280, -6, -280, -8, 0]);
+      for (let y = -270; y < -6; y += 8) for (let x = -30; x < 30; x += 6) if (h2(x + 7, y) > 0.5) { ctx.fillStyle = h2(x, y + 3) > 0.8 ? '#ff7ae0' : '#8ae8ff'; ctx.fillRect(x, y, 3, 3); }
+      ctx.fillStyle = '#ff4ad8'; ctx.fillRect(-36, -120, 72, 3); ctx.fillStyle = '#4ae0ff'; ctx.fillRect(-34, -200, 68, 3);
+      ctx.fillStyle = '#0c1018'; ctx.fillRect(-58, -176, 46, 30); ctx.fillStyle = '#ff4ad8'; ctx.fillRect(-55, -173, 40, 24);
+      ctx.fillStyle = '#ffe0f6'; ctx.fillRect(-50, -168, 22, 3); ctx.fillRect(-50, -162, 30, 3); ctx.fillRect(-50, -156, 16, 3);
+      ctx.strokeStyle = 'rgba(120,240,255,.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, -240, 60, 14, 0, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,240,255,.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, -240, 60, 14, 0, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = '#3a4250'; ctx.lineWidth = 2; ligne(0, -280, 0, -298); ctx.fillStyle = '#ff3a3a'; disque(0, -298, 2.6);
+    },
+  };
+
   // Un moulin de l'île de Ré : une tour ronde blanchie à la chaux, un toit conique, quatre ailes de toile.
   function dMoulin() {
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ovale(3, 1, 18, 6);
@@ -5956,6 +6120,7 @@
         case 'parabole': poserDecor('parabole', it.x, it.y, it.z, () => dParabole(), true); break;
         case 'blockhaus': poserDecor('blockhaus', it.x, it.y, it.z, () => dBlockhaus(), true); break;
         case 'moulin': poserDecor('moulin', it.x, it.y, it.z, () => dMoulin(), true); break;
+        case 'lieu': poserDecor('lieu-' + it.v, it.x, it.y, it.z, () => ech(0.78, () => LIEUX[it.v]()), true); break;
         case 'tasSel': { const s0 = it.s; poserDecor('tasSel' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMeule(s0 * 1.1, true), true); break; }
         case 'meule': { const s0 = it.s; poserDecor('meule' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMeule(s0 * 1.3), true); break; }
         case 'olivier': { const s0 = it.s; poserDecor('olivier' + Math.round(s0 * 12), it.x, it.y, it.z, () => dOlivier(0, 0, s0 * 1.5), true); break; }
