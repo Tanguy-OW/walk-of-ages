@@ -12,7 +12,7 @@
   const SPR = 300, CONTOUR = '#140f0d';
   let N = null, props = [], flocons = [], reflets = [];
   // La taille de l'ombre portée de chaque élément du décor (en cases, multipliée par sa taille).
-  const OMBRE_PROP = { herisson: 0.5, blockhaus: 1.4, souche: 0.4, barbele: 0.3, moulin: 1.0, tasSel: 0.8, cypres: 0.5, meule: 0.9, pavillon: 1.1, banniere: 0.25, pieu: 0.2, chaumiere: 1.2, croix: 0.3, tombe: 0.3, oriflamme: 0.25, cheval: 0.9, pin: 0.9, chene: 1.2, olivier: 1.0, arbre: 1.0, roc: 0.45, menhir: 0.5, enseigne: 0.25, totem: 0.35, hutte: 1.1, tente: 1.1, portique: 0.4, squelette: 0.5 };
+  const OMBRE_PROP = { lampadaire: 0.25, borne: 0.45, fusee: 1.0, parabole: 0.6, herisson: 0.5, blockhaus: 1.4, souche: 0.4, barbele: 0.3, moulin: 1.0, tasSel: 0.8, cypres: 0.5, meule: 0.9, pavillon: 1.1, banniere: 0.25, pieu: 0.2, chaumiere: 1.2, croix: 0.3, tombe: 0.3, oriflamme: 0.25, cheval: 0.9, pin: 0.9, chene: 1.2, olivier: 1.0, arbre: 1.0, roc: 0.45, menhir: 0.5, enseigne: 0.25, totem: 0.35, hutte: 1.1, tente: 1.1, portique: 0.4, squelette: 0.5 };
   const cam = { x: 0, y: 0 };
 
   const proj = (x, y, z) => [(x + y) * TW, (y - x) * TH - (z || 0) * TZ];
@@ -91,6 +91,11 @@
     casino: { fond: '#34363a', rocHaut: '#c8c6be', rocCorps: '#7a7a74', flocons: 34, flocon: 'rgba(200,200,196,.5)', voile: 'rgba(160,160,156,.1)' },
     pegasus: { fond: '#2e3a34', rocHaut: '#b8c4a0', rocCorps: '#6a7656', flocons: 0, flocon: 'rgba(0,0,0,0)', voile: 'rgba(220,240,220,.05)' },
     bocage: { fond: '#24301e', rocHaut: '#98b070', rocCorps: '#56683e', flocons: 14, flocon: 'rgba(255,250,220,.5)', voile: 'rgba(240,230,170,.05)' },
+    // Acte X. 2084 : la mégapole de nuit et ses néons, l'usine, le port spatial, la station dans les étoiles.
+    megapole: { fond: '#0e1020', rocHaut: '#8a92a8', rocCorps: '#3a4054', flocons: 40, flocon: 'rgba(255,120,220,.55)', voile: 'rgba(120,60,200,.1)' },
+    usine: { fond: '#1a1614', rocHaut: '#c8a060', rocCorps: '#5a4a3a', flocons: 30, flocon: 'rgba(255,190,90,.6)', voile: 'rgba(255,140,40,.08)' },
+    spatioport: { fond: '#1a2030', rocHaut: '#d0d8e2', rocCorps: '#5a6474', flocons: 10, flocon: 'rgba(220,240,255,.5)', voile: 'rgba(160,200,255,.06)' },
+    station: { fond: '#04060c', rocHaut: '#c8d0dc', rocCorps: '#3e4656', flocons: 80, flocon: 'rgba(255,255,255,.8)', voile: 'rgba(90,140,255,.06)' },
     // Acte VII. Austerlitz, décembre : la neige, le brouillard, puis le soleil.
     bivouac: { fond: '#1c2028', rocHaut: '#dfe6ec', rocCorps: '#6a7078', flocons: 70, flocon: 'rgba(240,244,250,.7)', voile: 'rgba(255,150,70,.05)' },
     sokolnitz: { fond: '#2a2e34', rocHaut: '#e2e8ec', rocCorps: '#767c84', flocons: 40, flocon: 'rgba(240,244,250,.6)', voile: 'rgba(200,210,220,.16)' },
@@ -188,6 +193,22 @@
       herbe: ['#5a4e3a', '#6c5e46', '#806e54', '#948064', '#aa9476'], neige: ['#3e3428', '#4e4232', '#60523e', '#74644c', '#8a785c'],
       terre: ['#3e3428', '#4e4232', '#60523e', '#74644c', '#8a785c'], falaise: ['#5a5040', '#6e6250', '#827662', '#988a74', '#ae9e88'],
       berge: ['#4e4230', '#625440', '#786852', '#8e7e66'], eau: ['#2e2a22', '#3a362c', '#48443a', '#5e5a4e', '#7e7a6c'] },
+    megapole: { sol: 'metal', haut: 'pierre', eau: 'eau', brins: [0, 0], amb: 0.66, vig: 0.66, grade: [0.94, 0.9, 1.12, 6, 0, 14],
+      herbe: ['#1e2230', '#2c3244', '#3c4458', '#525c74', '#7a86a0'], neige: ['#242a3a', '#343c50', '#465068', '#5e6a84', '#8492ae'],
+      terre: ['#242a3a', '#343c50', '#465068', '#5e6a84', '#8492ae'], falaise: ['#1a1e2a', '#262c3c', '#343c50', '#465068', '#5e6a84'],
+      berge: ['#2c3244', '#3c4458', '#525c74', '#6a7690'], eau: ['#100a20', '#1a1034', '#2a1a50', '#4a2a7a', '#8a5ac8'] },
+    usine: { sol: 'metal', haut: 'pierre', eau: 'eau', brins: [0, 0], amb: 0.78, vig: 0.62, grade: [1.08, 0.98, 0.86, 10, 4, 0],
+      herbe: ['#2a2622', '#3a3430', '#4e4640', '#665c54', '#8a7e72'], neige: ['#3a3430', '#4e4640', '#665c54', '#807468', '#a09284'],
+      terre: ['#3a3430', '#4e4640', '#665c54', '#807468', '#a09284'], falaise: ['#2a2420', '#3a322c', '#4e443c', '#665a50', '#827468'],
+      berge: ['#4e4640', '#665c54', '#807468', '#9a8e80'], eau: ['#3a1a08', '#5a2a0a', '#8a4210', '#c86a1a', '#ffb04a'] },
+    spatioport: { sol: 'metal', haut: 'pierre', eau: 'eau', brins: [0, 0], amb: 0.92, vig: 0.5, grade: [0.98, 1.0, 1.06, 2, 4, 8],
+      herbe: ['#3a404a', '#4e5662', '#66707e', '#808a9a', '#a6b0be'], neige: ['#4a525e', '#5e6876', '#76808e', '#909aa8', '#b4bcc8'],
+      terre: ['#4a525e', '#5e6876', '#76808e', '#909aa8', '#b4bcc8'], falaise: ['#363c46', '#48505c', '#5c6672', '#747e8c', '#909aa8'],
+      berge: ['#5e6876', '#76808e', '#909aa8', '#aab4c0'], eau: ['#0a2a3a', '#103a52', '#18506e', '#2a7096', '#5aa8d0'] },
+    station: { sol: 'metal', haut: 'pierre', eau: 'eau', brins: [0, 0], amb: 0.72, vig: 0.7, grade: [0.92, 0.96, 1.14, 0, 4, 14],
+      herbe: ['#262c38', '#363e4e', '#4a5466', '#646e82', '#8e98ac'], neige: ['#2e3644', '#404a5a', '#566072', '#707a8e', '#98a2b6'],
+      terre: ['#2e3644', '#404a5a', '#566072', '#707a8e', '#98a2b6'], falaise: ['#1e2430', '#2a3240', '#3a4252', '#4e5868', '#687284'],
+      berge: ['#363e4e', '#4a5466', '#646e82', '#7e889c'], eau: ['#000004', '#02040c', '#060a18', '#0e1428', '#1e2840'] },
     sword: { sol: 'herbe', haut: 'herbe', eau: 'eau', brins: [0.25, 3], amb: 0.98, vig: 0.48, grade: [0.98, 1.0, 1.04, 2, 4, 8],
       herbe: ['#6a6450', '#827c64', '#9c967c', '#b6b096', '#d0caae'], neige: ['#8a826a', '#a29a80', '#bab298', '#d2cab0', '#e6dec6'],
       terre: ['#7a7260', '#928a76', '#aaa28c', '#c2baa2', '#d8d0b8'], falaise: ['#6a6656', '#807c6a', '#989480', '#b0ac98', '#c8c4b0'],
@@ -285,6 +306,7 @@
     tourelles: { nuage: 0.16, rayons: ['255,150,80', 0.09] },
     lombardie: { nuage: 0.08, rayons: ['255,236,180', 0.13] },
     re: { nuage: 0.12, rayons: ['255,250,235', 0.1] },
+    megapole: { nuage: 0.06 }, usine: { nuage: 0.14, rayons: ['255,180,90', 0.1] }, spatioport: { nuage: 0.08, rayons: ['220,235,255', 0.08] }, station: {},
     sword: { nuage: 0.2, rayons: ['240,246,255', 0.08] }, casino: { nuage: 0.24 }, pegasus: { nuage: 0.1, rayons: ['255,248,220', 0.12] }, bocage: { nuage: 0.08, rayons: ['255,240,190', 0.14] },
     caures: { nuage: 0.22 }, douaumont: { nuage: 0.26 }, voie: { nuage: 0.12 }, morthomme: { nuage: 0.16, rayons: ['255,210,150', 0.1] },
     bivouac: { nuage: 0.18 }, sokolnitz: { nuage: 0.22 }, pratzen: { nuage: 0.06, rayons: ['255,236,190', 0.18] }, etangs: { nuage: 0.14, rayons: ['230,240,255', 0.08] }, saintmartin: { nuage: 0.18 }, marais: { nuage: 0.1, rayons: ['240,248,255', 0.1] }, digue: { nuage: 0.2 },
@@ -329,7 +351,7 @@
   // Vieux-Père d'après la planche de Tanguy (graphisme/references/boss-mammouth.webp) : toison rousse en longues mèches qui pendent
   // jusqu'aux genoux, trompe gris-brun ridée, petite oreille, crâne en dôme, défenses crème recourbées, ongles clairs.
   const PAL_MAMMOUTH = { corps: '#7c4528', clair: '#a8683a', sombre: '#4e2814', patte: '#6e3a20', trompe: '#7a5e4c', ivoire: '#efe2c4', ivoire2: '#cfc0a0', ongle: '#d8c8a8' };
-  const HAUTEUR = { mousse: 60, roulette: 146, choucroute: 146, feldwebel: 96, berger: 40, goliath: 40, kartoffel: 146, bretzel: 120, colosse: 96, rat: 22, vodkarov: 146, strudel: 140, grenadierR: 100, garde: 80, bouquinquant: 146, guiton: 140, portefaix: 96, dogue: 40, hans: 150, cardinal: 140, doppel: 96, enfant: 74, chat: 28, rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { androide: 92, sniperBot: 90, mitrailBot: 98, soudeur: 100, relais: 98, tourelle: 70, droneB: 70, droneK: 62, grillepain: 150, cloud: 140, mousse: 60, roulette: 146, choucroute: 146, feldwebel: 96, berger: 40, goliath: 40, kartoffel: 146, bretzel: 120, colosse: 96, rat: 22, vodkarov: 146, strudel: 140, grenadierR: 100, garde: 80, bouquinquant: 146, guiton: 140, portefaix: 96, dogue: 40, hans: 150, cardinal: 140, doppel: 96, enfant: 74, chat: 28, rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -500,6 +522,17 @@
   // Les Allemands de 1944 : vareuse feldgrau, casque d'acier.
   const ALL44 = { croix: null, style: 'celte', sansCol: true, botte: '#1e1c1a', cuir: '#2e2a24', peau: '#e2b494', jambe: '#5e6252', braies: '#5e6252',
     fourrure: '#6a6e5a', bord: '#4e5244', cheveux: '#a8783c', moustache: false, arme: '#4a3a2a', pointe: '#c8ccd0', boucle: '#8a8a7a', shako: 'stahl', coiffe: '#565a4e', courts: true };
+  // Acte X, 2084. Gisèle Rétrofusée : la combinaison de la Patrouille, la queue de cheval rousse.
+  const PAL_PILOTE = { croix: null, style: 'celte', sansCol: true, botte: '#e8ecf0', cuir: '#2a3442', peau: '#f0c8a8', jambe: '#2e6a9a', braies: '#2e6a9a',
+    fourrure: '#2e6a9a', bord: '#e8ecf0', cheveux: '#d8542a', cheveuxLongs: true, moustache: false, barbe: null, arme: '#c8d0d8', pointe: '#8ae0ff', boucle: '#8ae0ff' };
+  // Les robots : des corps de métal, un casque lisse sans visage, la visière qui brille (pal.oeil).
+  const ROBOT = { croix: null, style: 'celte', sansCol: true, courts: true, botte: '#3a3e46', cuir: '#2a2e36', peau: '#b8bec8', jambe: '#8a929c', braies: '#8a929c',
+    fourrure: '#dfe4ea', bord: '#3a3e46', cheveux: '#b8bec8', moustache: false, barbe: null, arme: '#e8ecf0', pointe: '#6ae0ff', boucle: '#6ae0ff', shako: 'robot', coiffe: '#e2e6ec', oeil: '#ff3a3a' };
+  const PAL_ANDROIDE = Object.assign({}, ROBOT, {});
+  const PAL_SNIPERBOT = Object.assign({}, ROBOT, { fourrure: '#4a5058', jambe: '#2e3238', braies: '#2e3238', coiffe: '#5a6068', peau: '#6a7078', oeil: '#5aff7a', bord: '#1e2228' });
+  const PAL_MITRAILBOT = Object.assign({}, ROBOT, { fourrure: '#e0a030', jambe: '#3a3e46', braies: '#3a3e46', coiffe: '#e8b040', bord: '#2a2e36', oeil: '#ff3a3a' });
+  const PAL_SOUDEUR = Object.assign({}, ROBOT, { fourrure: '#e8c020', jambe: '#2a2a2e', braies: '#2a2a2e', coiffe: '#2a2a2e', bord: '#2a2a2e', oeil: '#6ae0ff', peau: '#8a8a84' });
+  const PAL_RELAIS = Object.assign({}, ROBOT, { fourrure: '#f2f4f6', jambe: '#6a7480', braies: '#6a7480', coiffe: '#f2f4f6', oeil: '#ffd03a', antenne: true });
   const PAL_LANDSER = Object.assign({}, ALL44, {});
   const PAL_TIREUR44 = Object.assign({}, ALL44, { fourrure: '#5e6a4a', bord: '#4a5638', coiffe: '#4e5a3c' });
   const PAL_MORTIER = Object.assign({}, ALL44, { bourse: true });
@@ -544,6 +577,8 @@
     feldgrau: [PAL_FELDGRAU, 'fusil', 0.95], stoss: [PAL_STOSS, 'pistolets', 0.95], tireurA: [PAL_TIREUR_A, 'fusil', 0.94], mitrailleur: [PAL_MITRAILLEUR, 'chauchat', 0.96],
     flammes: [PAL_FLAMMES, 'lanceFlammes', 1.0], grenadierA: [PAL_GRENADIER_A, 'torche', 0.93], colosse: [PAL_COLOSSE, 'bren', 1.18], clairon: [PAL_CLAIRON, 'tambour', 0.93],
     landser: [PAL_LANDSER, 'thompson', 0.95], tireur44: [PAL_TIREUR44, 'fusil', 0.94], mortier: [PAL_MORTIER, 'torche', 0.93], feldwebel: [PAL_FELDWEBEL, 'bren', 1.18],
+    androide: [PAL_ANDROIDE, 'fusilLaser', 0.97], sniperBot: [PAL_SNIPERBOT, 'fusilLaser', 0.95], mitrailBot: [PAL_MITRAILBOT, 'plasma', 1.05],
+    soudeur: [PAL_SOUDEUR, 'chalumeau', 1.08], relais: [PAL_RELAIS, 'antenne', 0.95],
     fantassinR: [PAL_FANTASSIN_R, 'fusil', 0.95], tirailleur: [PAL_TIRAILLEUR, 'fusil', 0.94], uhlan: [PAL_UHLAN, 'lance', 1.0],
     artilleur: [PAL_ARTILLEUR, 'torche', 0.93], grenadierR: [PAL_GRENADIER_R, 'fusil', 1.18], cosaque: [PAL_COSAQUE, 'lance', 0.95], garde: [PAL_GARDE, 'fusil', 0.98] };
   const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
@@ -914,6 +949,24 @@
     DECORS.douaumont = () => { verdun(157, 0.04, 0.5); props.push({ k: 'rempart', x: 60, y: -6, z: 1, s: 1, v: 1, b: -66 }); rive(47, []); bannieres(1); };
     DECORS.voie = () => { verdun(163, 0.07, 0.15); rive(53, []); bannieres(1); };
     DECORS.morthomme = () => { verdun(167, 0.03, 0.55); rive(59, []); bannieres(1); };
+    // ---------- Acte X : le futur ----------
+    const futur = (graine, o) => {
+      for (let ix = -18; ix < L; ix++) for (let iy = -12; iy < 0; iy++) {
+        const r = h2(ix + graine, iy);
+        if (iy === -1 && (ix % 6 === 0)) props.push({ k: 'lampadaire', x: ix + 0.5, y: -0.6, z: 1, s: 1, v: Math.floor(h2(ix, graine) * 4) });
+        else if (iy === -1 && r < o.bornes) props.push({ k: 'borne', x: ix + 0.5, y: -0.7, z: 1, s: 1, v: ix & 3 });
+        else if (o.tours && iy <= -6 && r < o.tours) props.push({ k: 'tour', x: ix + 0.5, y: iy + 0.5, z: 1, s: 0.7 + h2(ix + 5, iy) * 0.6, v: Math.floor(h2(ix, iy + 3) * 3) });
+        else if (o.paraboles && iy < -2 && r > 0.97) props.push({ k: 'parabole', x: ix + 0.5, y: iy + 0.5, z: 1, s: 1 });
+        else if (iy < -1 && r > 0.6 && r < 0.6 + (o.caisses || 0)) props.push({ k: 'borne', x: ix + 0.5, y: iy + 0.5, z: 1, s: 1, v: (ix + iy) & 3 });
+      }
+      for (const [x, y] of o.fusees || []) props.push({ k: 'fusee', x, y, z: 1, s: 1 });
+      for (let ix = -18; ix < L; ix++) { if (ix % 6 === 3) props.push({ k: 'lampadaire', x: ix + 0.5, y: W + 0.7, z: 0, s: 1, v: (ix >> 1) & 3 }); else if (h2(ix, graine + 2) < 0.15) props.push({ k: 'borne', x: ix + 0.5, y: W + 0.9, z: 0, s: 1, v: ix & 3 }); }
+      for (const z of N.zones.slice(1)) props.push({ k: 'lampadaire', x: z.x0 - 0.6, y: 0.4, z: 0, s: 1, v: 1 }, { k: 'lampadaire', x: z.x0 - 0.6, y: W - 0.4, z: 0, s: 1, v: 1 });
+    };
+    DECORS.megapole = () => futur(201, { bornes: 0.12, tours: 0.12, caisses: 0.03 });
+    DECORS.usine = () => futur(211, { bornes: 0.3, caisses: 0.12, paraboles: true });
+    DECORS.spatioport = () => futur(221, { bornes: 0.1, caisses: 0.04, paraboles: true, fusees: [[20, -6], [52, -6.5], [86, -6]] });
+    DECORS.station = () => futur(231, { bornes: 0.15, caisses: 0.06, paraboles: true });
     // ---------- Acte IX : la Normandie ----------
     DECORS.sword = () => {
       // La plage : des hérissons d'acier et des barbelés le long du chemin, les dunes et leurs touffes, des blockhaus au loin.
@@ -1040,7 +1093,7 @@
     }
     if (N.heros === 'franc') props.push({ k: 'cheval', x: 1.0, y: 1.0, z: 0, s: 1 });
     else if (N.heros === 'moyen' || N.heros === 'renais' || N.heros === 'grand' || N.heros === 'empire' || N.heros === 'guerre' || N.heros === 'commando') props.push({ k: 'banniere', x: 1.0, y: 0.8, z: 0, s: 1, v: 1 }, { k: 'banniere', x: 1.0, y: W - 0.8, z: 0, s: 1, v: 1 });
-    else if (N.heros !== 'rome' && N.decor !== 'grotte') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
+    else if (N.heros !== 'rome' && N.heros !== 'pilote' && N.decor !== 'grotte') props.push({ k: 'tente', x: 1.2, y: 1.1, z: 0, s: 1 }, { k: 'tente', x: 0.6, y: W - 1.4, z: 0, s: 0.9 });
     // Les recoins et les avancées de roche, posés sur le chemin qui serpente.
     const rel = N.reliefs || [], D = (x) => OA.decalage(N, x);
     // Les deux bords, mis en table (16 points par case) : le sol les consulte pour chaque pixel.
@@ -1074,7 +1127,7 @@
       if (HAUTS.has(p.k) && p.x > r.x0 - 3.5 && p.x < r.x1 + 0.3 && p.y > D(p.x) + r.h - 1.2 && p.y < D(p.x) + 1) props.splice(i, 1);
     }
     // Sur les avancées : des arbres, des rochers, des stalagmites selon le lieu.
-    const pousse = { sword: 'touffe', casino: 'barbele', pegasus: 'fougere', bocage: 'fougere', caures: 'souche', douaumont: 'barbele', voie: 'souche', morthomme: 'barbele', bivouac: 'pin', sokolnitz: 'touffe', pratzen: 'pin', etangs: 'touffe', re: 'touffe', saintmartin: 'touffe', marais: 'touffe', digue: 'touffe', lombardie: 'cypres', marignan: 'olivier', nuit: 'cypres', zivido: 'olivier', loire: 'chene', bastille: 'touffe', augustins: 'chene', tourelles: 'touffe', seine: 'arbre', abbaye: 'tombe', petitpont: 'arbre', cite: 'touffe', vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
+    const pousse = { megapole: 'borne', usine: 'borne', spatioport: 'borne', station: 'borne', sword: 'touffe', casino: 'barbele', pegasus: 'fougere', bocage: 'fougere', caures: 'souche', douaumont: 'barbele', voie: 'souche', morthomme: 'barbele', bivouac: 'pin', sokolnitz: 'touffe', pratzen: 'pin', etangs: 'touffe', re: 'touffe', saintmartin: 'touffe', marais: 'touffe', digue: 'touffe', lombardie: 'cypres', marignan: 'olivier', nuit: 'cypres', zivido: 'olivier', loire: 'chene', bastille: 'touffe', augustins: 'chene', tourelles: 'touffe', seine: 'arbre', abbaye: 'tombe', petitpont: 'arbre', cite: 'touffe', vallee: 'pin', fleuve: 'pin', trebie: 'pin', trasimene: 'olivier', steppe: 'touffe', grotte: 'stalag', foret: 'chene', nemeton: 'chene' }[N.decor] || 'roc';
     for (const r of rel) {
       if (r.h <= 0) { props.push({ k: 'roc', x: r.x1 - 0.6, y: OA.bordHaut(N, r.x1 - 0.6) + 0.45, z: 0, s: 0.55 }); continue; }
       for (let ix = Math.ceil(r.x0); ix < r.x1; ix++) for (let iy = Math.floor(D(ix)); iy < D(ix) + r.h; iy++) {
@@ -1085,11 +1138,11 @@
       }
     }
     // Les massifs : des amas de gros rochers au milieu du chemin, avec un arbre ou des broussailles selon le lieu.
-    const coiffe = { sword: 'herisson', casino: 'barbele', pegasus: 'fougere', bocage: 'fougere', caures: 'souche', douaumont: 'barbele', voie: 'touffe', morthomme: 'barbele', bivouac: 'pin', sokolnitz: 'touffe', pratzen: 'pin', etangs: 'roc', re: 'touffe', saintmartin: 'pieu', marais: 'tasSel', digue: 'touffe', lombardie: 'touffe', marignan: 'touffe', nuit: 'touffe', zivido: 'touffe', loire: 'touffe', bastille: 'pieu', augustins: 'touffe', tourelles: 'touffe', seine: 'touffe', abbaye: 'croixPierre', petitpont: 'touffe', cite: 'touffe', trebie: 'pin', trasimene: 'touffe', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
+    const coiffe = { megapole: 'lampadaire', usine: 'borne', spatioport: 'parabole', station: 'borne', sword: 'herisson', casino: 'barbele', pegasus: 'fougere', bocage: 'fougere', caures: 'souche', douaumont: 'barbele', voie: 'touffe', morthomme: 'barbele', bivouac: 'pin', sokolnitz: 'touffe', pratzen: 'pin', etangs: 'roc', re: 'touffe', saintmartin: 'pieu', marais: 'tasSel', digue: 'touffe', lombardie: 'touffe', marignan: 'touffe', nuit: 'touffe', zivido: 'touffe', loire: 'touffe', bastille: 'pieu', augustins: 'touffe', tourelles: 'touffe', seine: 'touffe', abbaye: 'croixPierre', petitpont: 'touffe', cite: 'touffe', trebie: 'pin', trasimene: 'touffe', grotte: 'stalag', steppe: 'touffe', foret: 'fougere', nemeton: 'fougere', vallee: 'pin', fleuve: 'pin' }[N.decor] || 'roc';
     for (const s of N.massifs || []) {
       // Un bras d'eau : des roseaux sur les bords, rien au milieu (l'eau est peinte avec le sol).
       if (s.eau) {
-        for (let ix = s.x0; ix < s.x1; ix++) for (const iy of [s.y0, s.y1]) if (h2(ix + 3, iy + 7) < 0.45 && iy > 0.5 && iy < W - 0.5) props.push({ k: 'roseaux', x: ix + 0.5, y: iy + (iy === s.y0 ? -0.1 : 0.1), z: 0, s: 0.8 + h2(ix, iy) * 0.6 });
+        if (N.heros !== 'pilote') for (let ix = s.x0; ix < s.x1; ix++) for (const iy of [s.y0, s.y1]) if (h2(ix + 3, iy + 7) < 0.45 && iy > 0.5 && iy < W - 0.5) props.push({ k: 'roseaux', x: ix + 0.5, y: iy + (iy === s.y0 ? -0.1 : 0.1), z: 0, s: 0.8 + h2(ix, iy) * 0.6 });
         continue;
       }
       // Une pierre levée : un menhir seul, sur sa case.
@@ -1200,6 +1253,7 @@
     seine: { touffes: 0.2, feuilles: 0.28, flaques: 0.74 }, abbaye: { touffes: 0.08, mousse: 0.22 },
     petitpont: { touffes: 0.15, flaques: 0.6, pas: true }, cite: { touffes: 0.18, flaques: 0.8 },
     loire: { touffes: 0.26, fleurs: 0.22 }, bastille: { touffes: 0.1, flaques: 0.6, pas: true }, augustins: { touffes: 0.12, fleurs: 0.06 }, tourelles: { touffes: 0.14, flaques: 0.8 },
+    megapole: { flaques: 0.62 }, usine: { flaques: 0.85 }, spatioport: {}, station: {},
     sword: { touffes: 0.12, flaques: 0.7, pas: true }, casino: { touffes: 0.06, flaques: 0.6, pas: true }, pegasus: { touffes: 0.3, fleurs: 0.1 }, bocage: { touffes: 0.3, fleurs: 0.16 },
     caures: { touffes: 0.06, flaques: 0.6, pas: true }, douaumont: { touffes: 0.02, flaques: 0.5, pas: true }, voie: { touffes: 0.1, flaques: 0.7 }, morthomme: { touffes: 0.02, flaques: 0.55, pas: true },
     bivouac: { touffes: 0.06, pas: true }, sokolnitz: { touffes: 0.06, pas: true, flaques: 0.8 }, pratzen: { touffes: 0.08, pas: true }, etangs: { touffes: 0.04, flaques: 0.6 },
@@ -1314,6 +1368,16 @@
     if (g >= 0) v = g < 0.2 ? v - 0.2 : 0.5 + g * 0.5;
     poser(o, rampe, v, by);
   }
+  // Le sol du futur : des plaques de métal carrées, les joints sombres, un liseré clair, des rivets.
+  function plaques(x, y, by, o, rampe) {
+    const fu = x - Math.floor(x), fw = y - Math.floor(y);
+    let v = 0.46 + (h2(Math.floor(x), Math.floor(y)) - 0.5) * 0.18 + (fbm(x * 3, y * 3) - 0.5) * 0.14;
+    if (fu < 0.035 || fw < 0.035) v = 0.04;
+    else if (fu < 0.075 || fw < 0.075) v += 0.22;
+    else if (fu > 0.93 || fw > 0.93) v -= 0.12;
+    if ((Math.abs(fu - 0.14) < 0.03 || Math.abs(fu - 0.86) < 0.03) && (Math.abs(fw - 0.14) < 0.03 || Math.abs(fw - 0.86) < 0.03)) v = 0.95;
+    poser(o, rampe, v, by);
+  }
   function dalles(x, y, by, o, rampe, k) {
     voro(x * k, y * k);
     let v = 0.42 + (VO.id - 0.5) * 0.32 + (fbm(x * 3, y * 3) - 0.5) * 0.28;
@@ -1408,6 +1472,7 @@
       if (cail > 0.985) v = 0.95; else if (cail > 0.975) v = 0.1;
       poser(o, R.terre, v, by); return;
     }
+    if (T.sol === 'metal') return plaques(x, y, by, o, R.herbe);
     if (T.sol === 'pierre') return dalles(x, y, by, o, R.herbe, 1.25);
     if (T.sol === 'glace') {
       const n = Math.sin(x * 0.35 + Math.sin(y * 0.5) * 1.3) + Math.sin(y * 0.6 + x * 0.15) + (fbm(x * 2, y * 2) - 0.5) * 0.6;
@@ -2218,6 +2283,21 @@
       etoile(x + 14, y - 30);
       return;
     }
+    if (style === 'capsule') {
+      // Une capsule de ravitaillement : une coque blanche en œuf couché, une bande bleue, un voyant ; ouverte, les deux moitiés écartées.
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(x + 2, y + 2, 18, 6);
+      if (ouvert) {
+        ctx.fillStyle = '#b8c0ca'; ovale(x - 9, y - 4, 9, 6); ctx.fillStyle = '#1e2630'; ovale(x - 9, y - 5, 6.5, 3.6);
+        ctx.fillStyle = '#b8c0ca'; ovale(x + 10, y - 3, 9, 6); ctx.fillStyle = '#1e2630'; ovale(x + 10, y - 4, 6.5, 3.6);
+        return;
+      }
+      ctx.fillStyle = '#9aa4b0'; ovale(x, y - 7, 17, 10); ctx.fillStyle = '#e8ecf0'; ovale(x - 1, y - 9, 15.5, 8.5);
+      ctx.fillStyle = '#ffffff'; ovale(x - 6, y - 12, 5, 2.4);
+      ctx.fillStyle = '#2e6a9a'; ctx.fillRect(x - 2, y - 17, 4, 17);
+      ctx.fillStyle = Math.floor(tps * 2) % 2 ? '#6ae0ff' : '#2a6a8a'; disque(x + 8, y - 8, 1.8);
+      etoile(x + 14, y - 26);
+      return;
+    }
     if (style === 'conteneur') {
       // Un conteneur largué de nuit : un cylindre vert olive, son parachute blanc affaissé à côté ; ouvert, les cellules sorties.
       ctx.fillStyle = '#e8e4d8'; poly([x - 20, y + 2, x - 14, y - 6, x - 6, y - 3, x - 2, y + 5, x - 12, y + 8]);
@@ -2451,6 +2531,50 @@
     }
   }
   // Un blockhaus du mur de l'Atlantique : un bloc de béton gris, une meurtrière noire, de l'herbe sur le toit.
+  // ---------- Acte X : le décor du futur ----------
+  // Un lampadaire de la mégapole : un mât fin, un néon de couleur au bout du bras.
+  const NEONS = ['#ff4ad8', '#4ae0ff', '#ffd04a', '#7aff7a'];
+  function dLampadaire(v) {
+    const c0 = NEONS[v % NEONS.length];
+    ctx.strokeStyle = '#2a2e36'; ctx.lineWidth = 3; ligne(0, 0, 0, -78); ligne(0, -78, 12, -84);
+    ctx.fillStyle = '#3a3e46'; ctx.fillRect(-4, -4, 8, 4);
+    ctx.fillStyle = c0; ctx.fillRect(8, -86, 12, 3); ctx.globalAlpha = 0.3; disque(14, -84, 10); ctx.globalAlpha = 1;
+    ctx.fillStyle = c0; ctx.fillRect(-1, -60, 2, 30);
+  }
+  // Une borne : un petit terminal de métal, son écran allumé.
+  function dBorne(v) {
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(2, 1, 14, 5);
+    ctx.fillStyle = '#4a5058'; poly([-10, 0, -9, -26, 9, -26, 10, 0]); ctx.fillStyle = '#6a7078'; poly([-10, 0, -9, -26, 0, -26, -1, 0]);
+    ctx.fillStyle = '#2a2e36'; poly([-10, -26, -6, -30, 12, -30, 9, -26]);
+    ctx.fillStyle = '#10161c'; ctx.fillRect(-6, -22, 11, 8); ctx.fillStyle = NEONS[(v + 1) % NEONS.length]; ctx.fillRect(-5, -21, 9, 2); ctx.fillRect(-5, -17, 5, 1.5);
+  }
+  // Un gratte-ciel au loin : une tour sombre, ses fenêtres allumées, une antenne rouge au sommet.
+  function dTour(s0, v) {
+    const w = 26 * s0, h = 200 * s0 + v * 20;
+    ctx.fillStyle = '#1e2430'; ctx.fillRect(-w, -h, w * 2, h); ctx.fillStyle = '#2a3242'; ctx.fillRect(-w, -h, w * 0.8, h);
+    ctx.fillStyle = '#141820'; ctx.fillRect(-w - 2, -h - 4, w * 2 + 4, 5);
+    for (let yy = -h + 10; yy < -6; yy += 9) for (let xx = -w + 4; xx < w - 4; xx += 7) if (h2(xx + v * 13, yy) > 0.55) { ctx.fillStyle = h2(xx, yy + v) > 0.85 ? '#ff9ad8' : '#ffe0a0'; ctx.fillRect(xx, yy, 3, 4); }
+    ctx.strokeStyle = '#3a4250'; ctx.lineWidth = 1.5; ligne(0, -h - 4, 0, -h - 26); ctx.fillStyle = '#ff3a3a'; disque(0, -h - 26, 2.2);
+  }
+  // Une fusée sur son pas de tir : un fuselage blanc, une bande de couleur, trois ailerons, la tour de lancement.
+  function dFusee() {
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(4, 2, 34, 10);
+    ctx.fillStyle = '#5a6068'; ctx.fillRect(-30, -8, 60, 8);
+    ctx.strokeStyle = '#c84a2a'; ctx.lineWidth = 2; for (let k = 0; k < 9; k++) { ligne(18, -8 - k * 20, 26, -28 - k * 20); ligne(26, -8 - k * 20, 18, -28 - k * 20); }
+    ligne(18, -8, 18, -188); ligne(26, -8, 26, -188);
+    ctx.fillStyle = '#c8ced6'; poly([-12, -10, -12, -170, 12, -170, 12, -10]); ctx.fillStyle = '#f2f4f6'; poly([-12, -10, -12, -170, 0, -170, 0, -10]);
+    ctx.fillStyle = '#e8ecf0'; poly([-12, -170, 0, -210, 12, -170]); ctx.fillStyle = '#c8302a'; poly([-12, -170, 0, -210, 0, -170]);
+    ctx.fillStyle = '#2e6a9a'; ctx.fillRect(-12, -120, 24, 10);
+    ctx.fillStyle = '#c8302a'; poly([-12, -40, -24, -10, -12, -14]); poly([12, -40, 24, -10, 12, -14]);
+    ctx.fillStyle = '#1e2630'; disque(0, -146, 4); ctx.fillStyle = '#6ae0ff'; disque(-1, -147, 2);
+  }
+  // Une antenne parabolique sur son pied.
+  function dParabole() {
+    ctx.strokeStyle = '#4a5058'; ctx.lineWidth = 3; ligne(0, 0, 0, -30);
+    ctx.fillStyle = '#c8ced6'; ctx.beginPath(); ctx.ellipse(4, -40, 16, 12, -0.6, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#e8ecf0'; ctx.beginPath(); ctx.ellipse(5, -41, 12, 9, -0.6, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#8a929c'; ctx.lineWidth = 1.2; ligne(5, -41, 16, -52); ctx.fillStyle = '#ff3a3a'; disque(16, -52, 1.8);
+  }
   function dBlockhaus() {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(4, 2, 34, 9);
     ctx.fillStyle = '#8a8a84'; poly([-30, 0, -26, -22, 26, -22, 30, 0]);
@@ -2731,6 +2855,40 @@
       if (bren) { const q = P(5, -3); ctx.fillStyle = '#3a3c40'; ctx.beginPath(); ctx.ellipse(q[0], q[1] - 3, 3, 6, -0.3, Math.PI, 2 * Math.PI); ctx.fill(); }
       else { const q = P(5, 3.2); ctx.fillStyle = '#2a2c30'; disque(q[0], q[1] + 2.5, 4.4); ctx.fillStyle = '#4a4c50'; disque(q[0] - 1, q[1] + 1.5, 1.8); }
       ctx.fillStyle = c('arme', 0.1); { const q = P(11, 2.4); ctx.fillRect(q[0] - 1.5, q[1], 3, 4); }
+    } else if (type === 'blaster') {
+      // Le pistolet laser de la Patrouille : une crosse courte, un corps blanc arrondi, une bande bleue, la bouche qui luit.
+      seg(-4, 1, 3.2, '#2a3442'); ctx.fillStyle = '#e8ecf0'; forme([[-2, -2.8], [10, -2.4], [11.5, 0], [10, 2.4], [-2, 2.8]]);
+      ctx.fillStyle = '#b8c0ca'; forme([[-2, 0.6], [10, 0.6], [11.5, 0], [10, 2.4], [-2, 2.8]]);
+      seg(1, 9, 0.9, '#5ad8ff'); seg(10, 15, 1.4, '#5a6068');
+      { const q = P(15.5); ctx.fillStyle = 'rgba(120,230,255,.55)'; disque(q[0], q[1], 2.6); ctx.fillStyle = '#e8fbff'; disque(q[0], q[1], 1.1); }
+    } else if (type === 'fusilLaser') {
+      // Le fusil des androïdes : une crosse blanche évidée, un long corps, la ligne lumineuse le long du canon.
+      ctx.fillStyle = c('arme', -0.12); forme([[-13, -1.4], [-2, -2.2], [-2, 2.6], [-13, 4]]);
+      seg(-2, 14, 3.6, c('arme')); seg(-2, 14, 1.2, c('arme', -0.25)); seg(14, 24, 1.6, '#4a5058');
+      seg(0, 12, 0.8, c('pointe')); { const q = P(24.5); ctx.fillStyle = c('pointe'); disque(q[0], q[1], 1.5); }
+    } else if (type === 'plasma') {
+      // Le fusil à plasma : un corps trapu, une chambre ronde où tourne une lumière violette, un canon court et épais.
+      ctx.fillStyle = '#2a3442'; forme([[-12, -1.4], [-2, -2.4], [-2, 2.8], [-12, 4]]);
+      seg(-2, 15, 5, '#3a4a5c'); seg(-2, 15, 1.6, '#5a6e84'); seg(15, 23, 2.8, '#22282e');
+      { const q = P(5, -0.5); ctx.fillStyle = 'rgba(190,130,255,.5)'; disque(q[0], q[1], 4.6); ctx.fillStyle = '#c89aff'; disque(q[0], q[1], 3); ctx.fillStyle = '#f4ecff'; disque(q[0] - 0.8, q[1] - 0.8, 1.2); }
+      { const q = P(23.5); ctx.fillStyle = 'rgba(190,130,255,.6)'; disque(q[0], q[1], 2.2); }
+    } else if (type === 'spatule') {
+      // La spatule à plasma du Grille-Pain 3000 : un manche noir, une large palette chauffée à l'orange.
+      seg(-6, 10, 2.4, '#22262c'); seg(-6, -2, 3, '#3a4048');
+      ctx.fillStyle = 'rgba(255,150,60,.4)'; forme([[9, -7], [24, -7.5], [26, 0], [24, 7.5], [9, 7]]);
+      ctx.fillStyle = '#ff8a2a'; forme([[10, -5.5], [23, -6], [24.5, 0], [23, 6], [10, 5.5]]);
+      ctx.fillStyle = '#ffd890'; forme([[10, -5.5], [23, -6], [24.5, 0], [10, 0]]);
+      ctx.strokeStyle = '#c8501a'; ctx.lineWidth = 0.8; for (const b of [-3, 0, 3]) { const a0 = P(12, b), a1 = P(21, b); ligne(a0[0], a0[1], a1[0], a1[1]); }
+    } else if (type === 'chalumeau') {
+      // Le chalumeau du robot soudeur : une bouteille jaune, une buse, la flamme bleue.
+      seg(-4, 8, 3.4, '#e0b020'); seg(8, 13, 1.6, '#5a6068');
+      const fl = 5 + Math.sin(Date.now() / 40) * 1.5;
+      ctx.fillStyle = 'rgba(90,170,255,.55)'; forme([[13, -2.4], [13 + fl * 1.6, 0], [13, 2.4]]);
+      ctx.fillStyle = '#e8f6ff'; forme([[13, -1], [13 + fl, 0], [13, 1]]);
+    } else if (type === 'antenne') {
+      // L'antenne-relais : une perche, des barreaux, une lampe qui clignote au bout.
+      seg(-4, 26, 1.4, '#8a929c'); for (const a of [10, 16, 22]) { const q0 = P(a, -3), q1 = P(a, 3); ctx.strokeStyle = '#b8c0ca'; ctx.lineWidth = 1; ligne(q0[0], q0[1], q1[0], q1[1]); }
+      { const q = P(27); ctx.fillStyle = Math.floor(Date.now() / 300) % 2 ? '#ffd03a' : '#7a5a1a'; disque(q[0], q[1], 2.2); }
     } else if (type === 'poignard') {
       // Le poignard de commando : une lame fine à deux tranchants, la garde en croix, la poignée quadrillée.
       seg(-5, 0, 2.2, '#3a3028'); ctx.strokeStyle = '#8a8a84'; ctx.lineWidth = 1.4; { const a = P(0, -3), b = P(0, 3); ligne(a[0], a[1], b[0], b[1]); }
@@ -3447,7 +3605,7 @@
       ctx.fillStyle = c('peau'); disque(hx + 0.9, hy - 0.9, 6.6);
       // La crinière : une masse en pointes, décalée vers l'arrière du crâne.
       const bx = hx - gx * 2.6, by = hy - 0.5 * gy * 2.6 - 2;
-      ctx.fillStyle = pal.casque ? 'rgba(0,0,0,0)' : c('cheveux');
+      ctx.fillStyle = pal.casque || pal.shako === 'robot' ? 'rgba(0,0,0,0)' : c('cheveux');
       const pic = [];
       for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283, r = k % 2 ? 7.6 : 10.2; pic.push(bx + Math.cos(a) * r, by + Math.sin(a) * r * 0.85); }
       if (pal.capuche) {
@@ -3457,7 +3615,7 @@
         ctx.fillStyle = c('cheveux', 0.14); ovale(bx - 1, by - 4, 5, 3);
         if (gy > -0.4) { ctx.fillStyle = c('cheveux', -0.45); ovale(hx + gx * 2.7, hy + 0.5 * gy * 2.7 + 1.2, 6.2 - Math.abs(gx) * 1.4, 7.2); }
       } else poly(pic);
-      ctx.fillStyle = pal.casque || pal.capuche ? 'rgba(0,0,0,0)' : c('cheveux', 0.22);
+      ctx.fillStyle = pal.casque || pal.capuche || pal.shako === 'robot' ? 'rgba(0,0,0,0)' : c('cheveux', 0.22);
       for (const [dx, dy] of [[-3, -6], [1, -7.5], [4, -5]]) poly([bx + dx, by + dy, bx + dx + 3, by + dy - 2, bx + dx + 1.5, by + dy + 1.5]);
       const face = gy > -0.4;
       if (face) {
@@ -3594,6 +3752,19 @@
           ctx.fillStyle = cc; ctx.beginPath(); ctx.ellipse(b0[0] - 2, b0[1] - 3, 3.4, 3, 0, Math.PI, 2 * Math.PI); ctx.fill();
           if (k === 'adrian') { ctx.fillStyle = cb; poly([b0[0] - 1, b0[1] - 7.5, b0[0] + 1, b0[1] - 7.5, b0[0] + 4, b0[1] - 2, b0[0] - 4, b0[1] - 2]); }
           if (k === 'pickel') { ctx.fillStyle = '#c9a24a'; poly([b0[0] - 1.4, b0[1] - 7, b0[0], b0[1] - 14, b0[0] + 1.4, b0[1] - 7]); ctx.fillStyle = '#e0b84a'; ctx.fillRect(b0[0] - 2.5, b0[1] - 4, 5, 3); }
+        } else if (k === 'robot') {
+          // La tête d'un robot : un casque lisse et sans visage, la visière qui brille ; l'antenne sur le relais.
+          const h0 = surTete(0, 0, -1.2);
+          ctx.fillStyle = c('coiffe', -0.32); ctx.beginPath(); ctx.ellipse(h0[0], h0[1] - 0.5, 9.2, 9.8, 0, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = c('coiffe'); ctx.beginPath(); ctx.ellipse(h0[0] + 0.5, h0[1] - 1.4, 8.2, 8.8, 0, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = c('coiffe', 0.32); ctx.beginPath(); ctx.ellipse(h0[0] - 2.4, h0[1] - 5.4, 3.2, 2.2, -0.4, 0, 6.2832); ctx.fill();
+          if (vu(1, 0) > -0.35) {
+            const v0 = surTete(7.8, -5, -2.2), v1 = surTete(7.8, 5, -2.2);
+            ctx.fillStyle = '#14181e'; poly([v0[0], v0[1] - 2.6, v1[0], v1[1] - 2.6, v1[0], v1[1] + 2.2, v0[0], v0[1] + 2.2]);
+            ctx.fillStyle = pal.oeil || '#ff3a3a'; poly([v0[0], v0[1] - 1, v1[0], v1[1] - 1, v1[0], v1[1] + 0.8, v0[0], v0[1] + 0.8]);
+            ctx.fillStyle = 'rgba(255,255,255,.6)'; { const m = surTete(8, 1.5, -2.2); ctx.fillRect(m[0] - 1, m[1] - 0.6, 2, 1); }
+          }
+          if (pal.antenne) { const a0 = surTete(-1, 0, 7), a1 = surTete(-2, 0, 17); ctx.strokeStyle = '#8a929c'; ctx.lineWidth = 1.2; ligne(a0[0], a0[1], a1[0], a1[1]); ctx.fillStyle = '#ffd03a'; disque(a1[0], a1[1], 1.8); }
         } else if (k === 'casquette') {
           // La casquette d'officier : la visière noire, le bandeau sombre, le plateau haut relevé devant, l'aigle d'argent.
           ctx.fillStyle = '#141414'; ovale(b0[0] + 3, b0[1] + 1.5, 7.5, 2.4);
@@ -4576,6 +4747,207 @@
     ctx.restore();
   }
 
+  // ---------- Acte X : la navette, les drones, la tourelle, le Grille-Pain 3000, Madame Cloud ----------
+  const hauteurNavette = (n, tps) => (n.etat === 'epave' ? 0 : 0.36 + Math.sin(tps * 3 + n.x) * 0.05);
+  // La navette : une coque blanche en goutte, une bande de couleur, deux canons sur les flancs, les réacteurs qui soufflent derrière.
+  // couche 'dos' : l'ombre, la coque et le poste ; couche 'face' : le bord avant de la coque et le pare-brise, par-dessus la pilote.
+  function dNavette(n, tps, o) {
+    const cx = n.fx || 1, cy = n.fy || 0, nx = -cy, ny = cx, ep = n.etat === 'epave';
+    const z0 = hauteurNavette(n, tps), H = 0.34, coul = !o.coul || o.coul === OA.PEINTURES.ocre.couleur ? '#2e6a9a' : o.coul;
+    const pt = (a, b, z) => proj(n.x + cx * a + nx * b, n.y + cy * a + ny * b, z);
+    const N0 = 22, forme = (t) => { const c = Math.cos(t), s0 = Math.sin(t); return [c * (c > 0 ? 1.15 : 0.75), s0 * 0.5 * (c > 0 ? 1 - c * 0.45 : 1)]; };
+    // Ce qui est tourné vers nous : l'écran descend quand y - x grandit.
+    const devant = (a, b) => (-(cx * a + nx * b) + (cy * a + ny * b)) > -0.05;
+    const anneau = (z, k, filtre) => { const r = []; for (let i = 0; i <= N0; i++) { const [a, b] = forme((i / N0) * 6.2832); if (!filtre || devant(a, b)) r.push(pt(a * k, b * k, z)); } return r; };
+    const remplir = (pts, col) => { if (pts.length < 3) return; ctx.fillStyle = col; poly(pts.flat()); };
+    ctx.save(); ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+    const nuanc = (c0, f) => (ep ? nuance('#4a4440', f) : nuance(c0, f));
+    const couches = 5;
+    if (o.couche !== 'face') {
+      const sol = proj(n.x, n.y, 0);
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ovale(sol[0], sol[1], 34, 14);
+      if (!ep) { ctx.fillStyle = 'rgba(110,220,255,' + (0.18 + Math.sin(tps * 9) * 0.05).toFixed(2) + ')'; ovale(sol[0], sol[1], 26, 10); }
+      for (let i = 0; i <= couches; i++) remplir(anneau(z0 + (H * i) / couches, 1 - (i === couches ? 0.04 : 0)), nuanc(i === couches ? '#e8ecf0' : '#9aa4b0', -0.3 + (i / couches) * 0.35));
+      // La bande de couleur, le poste creusé au milieu.
+      // Les ailerons, en flèche vers l'arrière.
+      for (const sb of [-1, 1]) {
+        const a = pt(-0.05, sb * 0.42, z0 + H * 0.7), b = pt(-0.62, sb * 0.95, z0 + H * 0.55), c0 = pt(-0.8, sb * 0.9, z0 + H * 0.55), d = pt(-0.6, sb * 0.38, z0 + H * 0.7);
+        ctx.fillStyle = nuanc('#9aa4b0', -0.15); poly([...a, ...b, ...c0, ...d]);
+        ctx.fillStyle = ep ? '#2a2420' : coul; poly([...b, ...c0, ...pt(-0.72, sb * 0.7, z0 + H * 0.6)]);
+      }
+      remplir(anneau(z0 + H + 0.001, 0.86), nuanc('#e8ecf0', 0));
+      remplir(anneau(z0 + H + 0.002, 0.74), ep ? '#2a2420' : coul);
+      remplir(anneau(z0 + H + 0.003, 0.62), nuanc('#e8ecf0', 0.05));
+      remplir(anneau(z0 + H + 0.004, 0.44), nuanc('#1e2630', 0));
+      // Les deux canons laser, sur les flancs.
+      for (const sb of [-1, 1]) {
+        const a = pt(0.05, sb * 0.52, z0 + H * 0.6), b = pt(0.85, sb * 0.5, z0 + H * 0.6);
+        ctx.strokeStyle = nuanc('#3a4048', 0); ctx.lineWidth = 3.4; ligne(a[0], a[1], b[0], b[1]);
+        ctx.strokeStyle = nuanc('#8a929c', 0); ctx.lineWidth = 1.2; ligne(a[0], a[1] - 1, b[0], b[1] - 1);
+        if (!ep) { ctx.fillStyle = '#8af0ff'; disque(b[0], b[1], 1.6); }
+      }
+      // Les réacteurs, à l'arrière.
+      for (const sb of [-1, 1]) {
+        const q = pt(-0.72, sb * 0.24, z0 + H * 0.5);
+        ctx.fillStyle = nuanc('#3a4048', 0); disque(q[0], q[1], 5);
+        if (!ep) { ctx.fillStyle = 'rgba(255,170,80,.55)'; disque(q[0], q[1], 4.2 + Math.sin(tps * 30 + sb) * 0.8); ctx.fillStyle = '#fff0c0'; disque(q[0], q[1], 2); }
+      }
+      if (ep) {
+        // L'épave fume en attendant d'être réparée.
+        for (let k = 0; k < 4; k++) { const ph = (tps * 0.6 + k / 4) % 1, q = pt(0, 0, z0 + H + ph * 1.6); ctx.fillStyle = 'rgba(60,56,52,' + (0.5 * (1 - ph)).toFixed(2) + ')'; disque(q[0] + Math.sin(tps + k) * 4, q[1], 5 + ph * 8); }
+        const q = pt(0, 0, z0 + H + 1.9), k = 1 - n.t / OA.jeu.NAVETTE.epave;
+        ctx.fillStyle = 'rgba(15,12,10,.75)'; ctx.fillRect(q[0] - 15, q[1] - 1, 30, 5);
+        ctx.fillStyle = '#8ad8ff'; ctx.fillRect(q[0] - 14, q[1], 28 * k, 3);
+      }
+    }
+    if (o.couche !== 'dos') {
+      // L'avant de la coque, qui cache les jambes de la pilote.
+      for (let i = 0; i <= couches; i++) remplir(anneau(z0 + (H * i) / couches, 1 - (i === couches ? 0.04 : 0), true), nuanc(i === couches ? '#e8ecf0' : '#9aa4b0', -0.3 + (i / couches) * 0.35));
+      remplir(anneau(z0 + H + 0.001, 0.86, true), nuanc('#e8ecf0', 0));
+      remplir(anneau(z0 + H + 0.002, 0.74, true), ep ? '#2a2420' : coul);
+      remplir(anneau(z0 + H + 0.003, 0.62, true), nuanc('#e8ecf0', 0.05));
+    }
+    // Le pare-brise, du côté où regarde la navette : devant la pilote si elle vient vers nous, derrière sinon.
+    const pbDevant = devant(1, 0);
+    if (!ep && ((o.couche === 'face') === pbDevant || o.couche === 'tout')) {
+      const a = pt(0.35, -0.3, z0 + H), b = pt(0.35, 0.3, z0 + H), c0 = pt(0.2, 0.24, z0 + H + 0.5), d = pt(0.2, -0.24, z0 + H + 0.5);
+      ctx.fillStyle = 'rgba(150,220,255,.35)'; poly([...a, ...b, ...c0, ...d]);
+      ctx.strokeStyle = 'rgba(230,250,255,.7)'; ctx.lineWidth = 1; ligne(d[0], d[1], c0[0], c0[1]);
+    }
+    ctx.restore();
+  }
+  // Les drones : un disque qui flotte, quatre hélices ; le kamikaze est hérissé de pointes et clignote en rouge.
+  function dDrone(e, tps, flash, alpha) {
+    const kami = e.type === 'droneK', z = (e.etat === 'mort' ? Math.max(0, 1.1 - e.t * 3) : 1.1) + Math.sin(tps * 4 + e.x) * 0.08;
+    const sol = proj(e.x, e.y, 0), q = proj(e.x, e.y, z);
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (kami && e.etat === 'bip') {
+      const k = Math.min(1, e.t / OA.jeu.CHOUCROUTE.bip);
+      ctx.fillStyle = 'rgba(240,90,40,' + (0.12 + k * 0.25).toFixed(2) + ')'; ctx.strokeStyle = 'rgba(255,150,80,.9)'; ctx.lineWidth = 1.5;
+      cercleSol(e.x, e.y, OA.jeu.CHOUCROUTE.rayonGoliath); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(sol[0], sol[1], 14, 6);
+    const f = flash ? 0.4 : 0, corps = kami ? '#5a5e66' : '#e2e6ec';
+    // Les bras et les hélices.
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.5708 + 0.785, rx = Math.cos(a) * 15, ry = Math.sin(a) * 7;
+      ctx.strokeStyle = nuance('#3a3e46', f); ctx.lineWidth = 2; ligne(q[0], q[1], q[0] + rx, q[1] + ry);
+      ctx.fillStyle = 'rgba(200,210,220,.4)'; ovale(q[0] + rx, q[1] + ry - 2, 7 + Math.sin(tps * 40 + k) * 1.5, 2);
+    }
+    ctx.fillStyle = nuance(corps, -0.3 + f); ovale(q[0], q[1] + 2, 11, 6);
+    ctx.fillStyle = nuance(corps, f); ovale(q[0], q[1], 10, 5.5);
+    ctx.fillStyle = nuance(corps, 0.3 + f); ovale(q[0] - 2, q[1] - 2, 5, 2.2);
+    if (kami) {
+      ctx.fillStyle = '#e8b040'; for (const sx of [-1, 1]) poly([q[0] + sx * 9, q[1] - 1, q[0] + sx * 15, q[1] + 1, q[0] + sx * 9, q[1] + 3]);
+      ctx.fillStyle = (e.etat === 'bip' ? Math.floor(tps * 12) : Math.floor(tps * 3)) % 2 ? '#ff3a2a' : '#6a1a14'; disque(q[0], q[1] - 3, 2.6);
+    } else {
+      // La soute du bombardier, et sa bombe accrochée dessous tant qu'elle n'est pas lâchée.
+      ctx.fillStyle = '#3a3e46'; ctx.fillRect(q[0] - 4, q[1] + 3, 8, 4);
+      if (e.etat !== 'frappe' && e.etat !== 'recup') { ctx.fillStyle = '#2a2a2e'; disque(q[0], q[1] + 9, 3.4); ctx.fillStyle = '#ff5a3a'; disque(q[0], q[1] + 9, 1.2); }
+      ctx.fillStyle = '#ff3a3a'; ovale(q[0] + (e.fx > 0 ? 4 : -4), q[1] - 1, 2.4, 1.4);
+    }
+    ctx.restore();
+  }
+  // Le robot-tourelle : trois pieds, un dôme blindé, deux canons qui suivent leur cible ; il rougit en surchauffe.
+  function dTourelle(e, tps, flash, alpha) {
+    const q = proj(e.x, e.y, 0), f = flash ? 0.4 : 0, a = Math.atan2(e.ay || e.fy || 0, e.ax || e.fx || 1);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ovale(q[0], q[1], 24, 10);
+    ctx.strokeStyle = nuance('#3a3e46', f); ctx.lineWidth = 3.4;
+    for (const k of [0, 2.094, 4.189]) { const p0 = proj(e.x + Math.cos(k) * 0.55, e.y + Math.sin(k) * 0.55, 0); ligne(q[0], q[1] - 22, p0[0], p0[1]); }
+    const surch = e.etat === 'recup' && e.t < 1.2;
+    ctx.fillStyle = nuance('#5a6068', f); ctx.fillRect(q[0] - 9, q[1] - 30, 18, 12);
+    ctx.fillStyle = nuance(surch ? '#c85a3a' : '#c8ced6', f - 0.2); ovale(q[0], q[1] - 34, 17, 12);
+    ctx.fillStyle = nuance(surch ? '#ff7a4a' : '#e2e6ec', f); ovale(q[0], q[1] - 37, 15, 10);
+    ctx.fillStyle = nuance('#ffffff', f - 0.1); ovale(q[0] - 5, q[1] - 41, 5, 3);
+    // Les canons, orientés vers la cible.
+    for (const sb of [-1, 1]) {
+      const b0 = proj(e.x + Math.cos(a + 1.57) * 0.16 * sb, e.y + Math.sin(a + 1.57) * 0.16 * sb, 1.15), b1 = proj(e.x + Math.cos(a) * 0.95 + Math.cos(a + 1.57) * 0.16 * sb, e.y + Math.sin(a) * 0.95 + Math.sin(a + 1.57) * 0.16 * sb, 1.15);
+      ctx.strokeStyle = '#2a2e36'; ctx.lineWidth = 3.6; ligne(b0[0], b0[1], b1[0], b1[1]);
+      ctx.fillStyle = e.etat === 'frappe' ? '#ffd0d0' : '#ff3a3a'; disque(b1[0], b1[1], 1.6);
+    }
+    ctx.fillStyle = '#ff3a3a'; ovale(q[0] + Math.cos(a) * 9, q[1] - 37 + Math.sin(a) * 3, 3, 1.8);
+    if (surch) { ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,200,160,.9)'; for (let k = 0; k < 3; k++) { const ph = (tps * 0.9 + k / 3) % 1; ctx.fillStyle = 'rgba(200,200,200,' + (0.5 * (1 - ph)).toFixed(2) + ')'; disque(q[0] + Math.sin(k * 2 + tps) * 5, q[1] - 48 - ph * 24, 3 + ph * 5); } }
+    ctx.restore();
+  }
+  // Le Grille-Pain 3000 : un grand grille-pain chromé monté sur deux jambes, deux bras, un visage d'écran ; les tartines dépassent des fentes.
+  function dGrillePain(e, tps, flash, alpha) {
+    const q = proj(e.x, e.y, e.z), sol = proj(e.x, e.y, 0), mir = (e.fx || 1) - (e.fy || 0) < 0 ? -1 : 1;
+    const f = flash ? 0.45 : 0, mort = e.etat === 'mort';
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.32 / (1 + e.z * 0.5)).toFixed(2) + ')'; ovale(sol[0], sol[1], 40 / (1 + e.z * 0.3), 15 / (1 + e.z * 0.3));
+    ctx.translate(q[0], q[1]); ctx.scale(mir, 1);
+    if (mort) ctx.rotate(Math.min(1, e.t * 1.5) * 1.3);
+    const m = e.marche || 0, pas = Math.sin(m * 4) * 6;
+    // Les jambes, articulées.
+    for (const [sx, d] of [[-12, pas], [12, -pas]]) {
+      ctx.strokeStyle = nuance('#4a5058', f); ctx.lineWidth = 6; ligne(sx, -44, sx + d * 0.5, -22); ligne(sx + d * 0.5, -22, sx + d, -3);
+      ctx.fillStyle = nuance('#2a2e36', f); ctx.fillRect(sx + d - 7, -5, 14, 5);
+    }
+    const ch = e.etat === 'refroidit' ? '#a8c8e0' : e.etat === 'tartines' || e.etat === 'ordre' ? '#ffb070' : '#d8dde4';
+    // Le corps : une boîte chromée aux coins arrondis, plus claire à gauche.
+    ctx.fillStyle = nuance(ch, -0.35 + f); poly([-34, -40, -32, -104, -26, -110, 30, -110, 36, -104, 38, -40]);
+    ctx.fillStyle = nuance(ch, f); poly([-34, -42, -32, -102, -26, -108, 26, -108, 30, -102, 32, -42]);
+    ctx.fillStyle = nuance(ch, 0.35 + f); poly([-30, -46, -28, -100, -20, -104, -16, -46]);
+    ctx.fillStyle = nuance('#2a2e36', f); ctx.fillRect(-34, -46, 66, 6);
+    // Les deux fentes, et les tartines qui dépassent (sauf juste après les avoir lancées).
+    const sorties = e.etat === 'tartines' ? 0.2 : 1;
+    for (const sx of [-14, 8]) {
+      ctx.fillStyle = '#1a1c20'; ctx.fillRect(sx - 7, -112, 16, 5);
+      if (sorties > 0.5) { ctx.fillStyle = '#a8662a'; ctx.fillRect(sx - 6, -124, 14, 13); ctx.fillStyle = '#e0a860'; ctx.fillRect(sx - 4, -122, 10, 10); ctx.fillStyle = '#5a2e10'; ctx.fillRect(sx - 6, -124, 14, 2); }
+    }
+    // L'écran du visage : deux yeux et une bouche en pixels.
+    ctx.fillStyle = '#14181e'; ctx.fillRect(-20, -94, 42, 30);
+    const col = e.etat === 'refroidit' ? '#7ad8ff' : e.etat === 'prep' || e.etat === 'bond' || e.etat === 'tartines' ? '#ff5a3a' : '#ffd03a';
+    ctx.fillStyle = col;
+    const cl = Math.floor(tps * 0.7) % 5 === 0 && Math.sin(tps * 9) > 0.5;
+    if (mort) { for (const sx of [-10, 8]) { ctx.fillRect(sx - 3, -88, 2, 2); ctx.fillRect(sx + 1, -84, 2, 2); ctx.fillRect(sx + 1, -88, 2, 2); ctx.fillRect(sx - 3, -84, 2, 2); } }
+    else { ctx.fillRect(-12, cl ? -84 : -88, 6, cl ? 1.5 : 6); ctx.fillRect(6, cl ? -84 : -88, 6, cl ? 1.5 : 6); }
+    if (e.etat === 'refroidit') ctx.fillRect(-6, -74, 14, 2); else { ctx.fillRect(-8, -76, 18, 2); ctx.fillRect(-10, -78, 2, 2); ctx.fillRect(10, -78, 2, 2); }
+    // La molette du thermostat, sur le flanc ; le levier.
+    ctx.fillStyle = nuance('#2a2e36', f); disque(26, -60, 4); ctx.fillStyle = '#ff5a3a'; ctx.fillRect(25.4, -64, 1.4, 4);
+    ctx.fillStyle = '#1a1c20'; ctx.fillRect(30, -96, 4, 22); ctx.fillStyle = nuance('#3a3e46', f); ctx.fillRect(30, -86 + (e.etat === 'prep' ? 8 : 0), 10, 5);
+    // Les bras ; la main droite tient la spatule.
+    const lev = e.etat === 'prep' ? -0.9 * Math.min(1, e.t / (e.dur || 1)) : e.etat === 'frappe' ? 0.9 : 0.15;
+    ctx.strokeStyle = nuance('#4a5058', f); ctx.lineWidth = 5; ligne(-32, -80, -44, -58);
+    const hx = 34 + Math.cos(lev) * 18, hy = -78 + Math.sin(lev) * 18;
+    ligne(32, -80, hx, hy);
+    dArme('spatule', hx, hy, lev - 0.4, (k) => ({ arme: '#22262c', pointe: '#ff8a2a' })[k] || '#888');
+    ctx.restore();
+    if (e.etat === 'refroidit') { for (let k = 0; k < 3; k++) { const ph = (tps * 0.8 + k / 3) % 1; ctx.fillStyle = 'rgba(230,240,250,' + (0.5 * (1 - ph)).toFixed(2) + ')'; disque(q[0] + (k - 1) * 10, q[1] - 120 - ph * 30, 4 + ph * 6); } }
+  }
+  // Madame Cloud : un nuage qui flotte au-dessus du sol, un grand écran au milieu pour visage, des éclairs quand elle se décharge.
+  function dCloud(e, tps, flash, alpha) {
+    const z = 1.5 + Math.sin(tps * 1.6) * 0.15, q = proj(e.x, e.y, z), sol = proj(e.x, e.y, 0), f = flash ? 0.4 : 0, mort = e.etat === 'mort';
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ovale(sol[0], sol[1], 44, 16);
+    if (e.etat === 'prep' && e.att === 'decharge') {
+      ctx.strokeStyle = 'rgba(190,232,255,.9)'; ctx.lineWidth = 2;
+      for (let k = 0; k < 5; k++) { const a = tps * 7 + k * 1.26, r = 30 + (k % 2) * 10; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(a) * r * 0.5 + 4, q[1] + Math.sin(a) * r * 0.3); ctx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r * 0.5 + 20); ctx.stroke(); }
+    }
+    // Les rayons de données qui descendent vers le sol.
+    ctx.strokeStyle = 'rgba(160,220,255,.25)'; ctx.lineWidth = 1;
+    for (let k = -2; k <= 2; k++) { const ph = (tps * 1.5 + k * 0.37) % 1; ligne(q[0] + k * 14, q[1] + 18, q[0] + k * 16, q[1] + 18 + (sol[1] - q[1] - 18) * ph); }
+    const bl = mort ? '#8a9098' : '#eef4fa';
+    const boules = [[-36, 0, 22], [-14, -16, 28], [16, -18, 30], [38, -2, 22], [0, 6, 30], [-26, 10, 18], [26, 10, 18]];
+    for (const [x, y, r] of boules) { ctx.fillStyle = nuance(bl, -0.25 + f); disque(q[0] + x + 2, q[1] + y + 3, r); }
+    for (const [x, y, r] of boules) { ctx.fillStyle = nuance(bl, f); disque(q[0] + x, q[1] + y, r * 0.94); }
+    for (const [x, y, r] of boules) { ctx.fillStyle = nuance(bl, 0.3 + f); disque(q[0] + x - r * 0.3, q[1] + y - r * 0.35, r * 0.35); }
+    // L'écran-visage.
+    ctx.fillStyle = '#18202c'; ctx.beginPath(); ctx.roundRect(q[0] - 26, q[1] - 16, 52, 30, 6); ctx.fill();
+    ctx.strokeStyle = '#7ac8ff'; ctx.lineWidth = 1.2; ctx.stroke();
+    const col = e.etat === 'prep' || e.etat === 'ordre' ? '#ff6a5a' : '#7ad8ff';
+    ctx.fillStyle = col;
+    if (mort) { ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText('404', q[0], q[1] + 2); }
+    else {
+      const regard = Math.max(-4, Math.min(4, (e.fx || 0) * 4));
+      ctx.fillRect(q[0] - 13 + regard, q[1] - 8, 7, 7); ctx.fillRect(q[0] + 6 + regard, q[1] - 8, 7, 7);
+      ctx.fillStyle = '#18202c'; ctx.fillRect(q[0] - 11 + regard, q[1] - 6, 3, 3); ctx.fillRect(q[0] + 8 + regard, q[1] - 6, 3, 3);
+      ctx.fillStyle = col; const sour = e.etat === 'ordre' ? 3 : 0; ctx.fillRect(q[0] - 9, q[1] + 4 + sour, 18, 2); ctx.fillRect(q[0] - 11, q[1] + 2, 2, 2); ctx.fillRect(q[0] + 9, q[1] + 2, 2, 2);
+    }
+    ctx.restore();
+  }
+
   function barreVie(x, y, r, larg) {
     ctx.fillStyle = 'rgba(15,12,10,.75)'; ctx.fillRect(x - larg / 2 - 1, y - 1, larg + 2, 5);
     ctx.fillStyle = '#c8432f'; ctx.fillRect(x - larg / 2, y, larg * Math.max(0, r), 3);
@@ -4602,6 +4974,7 @@
       : P.save.heros === 'franc' ? Object.assign({}, PAL_FRANC, { manteau: coul, bouclier: Object.assign({}, PAL_FRANC.bouclier, { c: coul }) })
       : P.save.heros === 'moyen' ? Object.assign({}, PAL_MOYEN, { manteau: coul, fourrure: coul })
       : P.save.heros === 'renais' ? Object.assign({}, PAL_RENAIS, { fourrure: coul })
+      : P.save.heros === 'pilote' ? Object.assign({}, PAL_PILOTE, P.save.peinture === 'ocre' ? {} : { fourrure: coul, jambe: coul, braies: coul })
       : P.save.heros === 'commando' ? Object.assign({}, PAL_COMMANDO, P.save.peinture === 'ocre' ? {} : { beret: coul })
       : P.save.heros === 'guerre' ? Object.assign({}, PAL_GUERRE, P.save.peinture === 'ocre' ? {} : { fourrure: coul, jambe: coul, braies: coul })
       : P.save.heros === 'empire' ? Object.assign({}, PAL_EMPIRE, { fourrure: P.save.peinture === 'ocre' ? PAL_EMPIRE.fourrure : coul })
@@ -4614,6 +4987,15 @@
       else { pal.col = '#4a3628'; pal.sansCol = false; }
     }
     const clignote = j.invul > 0 && j.etat !== 'mort' && j.etat !== 'special' && Math.floor(tps * 16) % 2 === 0;
+    if (j.pilote && P.navette) {
+      // Aux commandes de la navette : la coque d'abord, Gisèle debout dans le poste, puis l'avant de la coque et le pare-brise.
+      const nv = P.navette, hz = hauteurNavette(nv, tps);
+      dNavette(nv, tps, { couche: 'dos', coul, alpha: clignote ? 0.6 : 1 });
+      const q = proj(j.x, j.y, hz + 0.05);
+      dHumain(q[0], q[1], { pal, ...regard(j, j.fx, j.fy), marche: 0, pose: 'repos', p: 0, arme: null, flash: false, s: 1.0, alpha: 1, tps, blesse: false });
+      dNavette(nv, tps, { couche: 'face', coul, alpha: clignote ? 0.6 : 1 });
+      return;
+    }
     dHumain(p[0], p[1], { pal, ...regard(j, j.fx, j.fy), marche: j.marche, pose, p: pp, arme: arme === 'sabrePistolet' ? (j.estoc && j.etat === 'attaque' ? 'sabre' : 'pistolets') : arme, flash: false, s: 1.0, alpha: clignote ? 0.45 : 1, tps, blesse: j.pv > 0 && j.pv < j.pvMax * 0.3 });
     if (OA.ARMES[arme].tir && OA.ARMES[arme].tir.rafale) {
       // La mitraillette : une petite jauge de chaleur qui passe du jaune au rouge ; elle clignote quand l'arme est bloquée.
@@ -4731,6 +5113,14 @@
       } else dHumain(p[0], p[1], { pal: PAL_KARTOFFEL, ...regard(e, e.fx, e.fy), marche: e.marche, pose: po, p: pp, arme: 'masse', blesse: false, bouge: e._bouge, flash, s: 1.4, alpha, tps });
     } else if (e.type === 'bretzel') {
       dChar(e, tps, flash, alpha);
+    } else if (e.type === 'droneK' || e.type === 'droneB') {
+      dDrone(e, tps, flash, alpha);
+    } else if (e.type === 'tourelle') {
+      dTourelle(e, tps, flash, alpha);
+    } else if (e.type === 'grillepain') {
+      dGrillePain(e, tps, flash, alpha);
+    } else if (e.type === 'cloud') {
+      dCloud(e, tps, flash, alpha);
     } else if (e.type === 'goliath') {
       dGoliath(e, tps, flash, alpha);
     } else if (e.type === 'roulette' || e.type === 'choucroute') {
@@ -5087,6 +5477,11 @@
         ctx.fillStyle = '#c8b494'; poly([x - 5, y + 1, x - 3, y - 5, x + 3, y - 5, x + 5, y + 1, x, y + 3]);
         ctx.fillStyle = '#f0e2c4'; poly([x - 3, y, x - 2, y - 4, x + 2, y - 4, x + 3, y]);
         ctx.strokeStyle = '#a08868'; ctx.lineWidth = 0.7; ligne(x, y + 2, x - 2, y - 4); ligne(x, y + 2, x + 2, y - 4);
+      } else if (EP.piece === 'credit') {
+        // Un crédit : une petite puce hexagonale qui luit.
+        ctx.fillStyle = '#1e5a7a'; poly([x - 5, y - 1, x - 2.5, y - 5, x + 2.5, y - 5, x + 5, y - 1, x + 2.5, y + 3, x - 2.5, y + 3]);
+        ctx.fillStyle = '#6ae0ff'; poly([x - 3.5, y - 1, x - 1.8, y - 3.8, x + 1.8, y - 3.8, x + 3.5, y - 1, x + 1.8, y + 1.8, x - 1.8, y + 1.8]);
+        ctx.fillStyle = '#e8fbff'; ctx.fillRect(x - 1, y - 2, 2, 2);
       } else if (EP.piece === 'billet') {
         ctx.fillStyle = '#5a7a5a'; poly([x - 7, y - 2, x + 1, y - 6, x + 7, y - 2, x - 1, y + 2]);
         ctx.fillStyle = '#b8d0a8'; poly([x - 5, y - 2, x + 1, y - 5, x + 5, y - 2, x - 1, y + 1]);
@@ -5103,7 +5498,13 @@
       ctx.fillStyle = '#9a9a8a'; ctx.fillRect(x - 1.2, y - 11, 2.4, 3);
     } else if (b.k === 'potion') {
       const pt = EP.potion;
-      if (pt === 'trousse') {
+      if (pt === 'injecteur') {
+        // Un injecteur de nano-soins : un stylo blanc, une fenêtre où brille le liquide vert.
+        ctx.save(); ctx.translate(x, y - 6); ctx.rotate(-0.5);
+        ctx.fillStyle = '#9aa4b0'; ctx.fillRect(-10, -2.6, 20, 5.2); ctx.fillStyle = '#e8ecf0'; ctx.fillRect(-10, -2.6, 20, 2.6);
+        ctx.fillStyle = '#5aff9a'; ctx.fillRect(-3, -1.6, 8, 3.2); ctx.fillStyle = '#2a3442'; ctx.fillRect(-12, -1.6, 2.4, 3.2); ctx.fillStyle = '#c8d0d8'; ctx.fillRect(10, -0.6, 4, 1.2);
+        ctx.restore();
+      } else if (pt === 'trousse') {
         // Une trousse de secours : boîte blanche, croix rouge.
         ctx.fillStyle = '#a8a494'; poly([x - 7, y - 3, x - 7, y - 12, x + 7, y - 12, x + 7, y - 3, x, y + 1]);
         ctx.fillStyle = '#ece8dc'; ctx.fillRect(x - 7, y - 14, 14, 10);
@@ -5134,6 +5535,13 @@
       ctx.fillStyle = '#8a5a26'; ovale(x - 2, y - 6, 7.5, 5.5); ctx.fillStyle = '#c0843c'; ovale(x - 3, y - 7.5, 5.5, 3.5);
       ctx.fillStyle = '#b84a3a'; ovale(x + 6, y - 3, 4, 2.6); ctx.fillStyle = '#e8b0a0'; ovale(x + 6, y - 3.6, 2.4, 1.4);
       lumiere(x, y - 4, 50, 0.35, 0.5);
+    } else if (b.k === 'soin' && EP.soin === 'tube') {
+      // Une purée en tube : un tube d'aluminium, l'étiquette orange.
+      ctx.save(); ctx.translate(x, y - 4); ctx.rotate(0.3);
+      ctx.fillStyle = '#a8b0b8'; poly([-11, -3, 8, -4.5, 8, 4.5, -11, 3]); ctx.fillStyle = '#d8dde2'; poly([-11, -3, 8, -4.5, 8, 0, -11, 0]);
+      ctx.fillStyle = '#e8803a'; ctx.fillRect(-5, -3.6, 8, 7.2); ctx.fillStyle = '#2a3442'; ctx.fillRect(8, -2, 4, 4);
+      ctx.restore();
+      lumiere(x, y - 4, 50, 0.35, 0.5);
     } else if (b.k === 'soin' && EP.soin === 'boite') {
       // Une boîte de conserve ouverte, et un biscuit.
       ctx.fillStyle = '#6a6a5a'; ctx.fillRect(x - 6, y - 10, 12, 10); ovale(x, y, 6, 2.4);
@@ -5161,6 +5569,15 @@
         ctx.fillStyle = '#c9493a'; poly([x - 6.5, y - 20.5, x - 2.5, y - 20, x - 2.5, y - 1.5, x - 6.5, y - 2]);
         ctx.fillStyle = '#c9a24a'; ctx.fillRect(x - 6.5, y - 11.5, 12, 1.6); disque(x - 0.5, y - 10.2, 3.2);
         ctx.fillStyle = '#f0d68a'; disque(x - 1.3, y - 11, 1.2);
+      } else if (b.id === 'pizza') {
+        ctx.fillStyle = '#c8803a'; poly([x - 8, y - 2, x + 8, y - 2, x, y - 16]); ctx.fillStyle = '#e8c050'; poly([x - 6, y - 3.5, x + 6, y - 3.5, x, y - 14]);
+        ctx.fillStyle = '#c8302a'; disque(x - 2, y - 6, 1.6); disque(x + 2, y - 9, 1.6);
+      } else if (b.id === 'combi') {
+        ctx.fillStyle = '#2e6a9a'; poly([x - 8, y - 16, x + 8, y - 16, x + 6, y - 2, x - 6, y - 2]); ctx.fillStyle = '#e8ecf0'; ctx.fillRect(x - 8, y - 16, 16, 3);
+        ctx.fillStyle = '#8ae0ff'; for (const k of [-4, 0, 4]) ctx.fillRect(x + k - 1, y - 11, 2, 6);
+      } else if (b.id === 'soda') {
+        ctx.fillStyle = '#d83a6a'; ctx.fillRect(x - 4, y - 16, 8, 14); ctx.fillStyle = '#c8ced6'; ovale(x, y - 16, 4, 1.6);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2.5, y - 12, 1.5, 8); ctx.fillStyle = 'rgba(200,230,255,.7)'; disque(x + 6, y - 20, 2); disque(x + 3, y - 25, 1.5);
       } else if (b.id === 'ration') {
         // Une miche de pain de blé et un morceau de lard, sur un linge.
         ctx.fillStyle = '#d8ccb0'; poly([x - 11, y - 2, x + 2, y - 7, x + 12, y - 2, x - 1, y + 3]);
@@ -5440,6 +5857,7 @@
     for (const e of P.ennemis) liste.push({ k: 'ennemi', ref: e, b: e.y - e.x });
     for (const pr of P.projectiles) liste.push({ k: 'proj', ref: pr, b: pr.y - pr.x });
     liste.push({ k: 'joueur', b: j.y - j.x + 0.005 });
+    if (P.navette && !j.pilote) liste.push({ k: 'navette', b: P.navette.y - P.navette.x });
     liste.sort((u, v) => u.b - v.b);
     for (const it of liste) {
       switch (it.k) {
@@ -5494,6 +5912,11 @@
         case 'souche': { const s0 = it.s; poserDecor('souche' + Math.round(s0 * 10), it.x, it.y, it.z, () => dSouche(s0), true); break; }
         case 'barbele': poserDecor('barbele', it.x, it.y, it.z, () => dBarbele(), true); break;
         case 'herisson': poserDecor('herisson', it.x, it.y, it.z, () => dHerisson(), true); break;
+        case 'lampadaire': poserDecor('lampadaire' + (it.v || 0), it.x, it.y, it.z, () => dLampadaire(it.v || 0), true); break;
+        case 'borne': poserDecor('borne' + (it.v || 0), it.x, it.y, it.z, () => dBorne(it.v || 0), true); break;
+        case 'tour': { const s0 = it.s; poserDecor('tour' + Math.round(s0 * 10) + (it.v || 0), it.x, it.y, it.z, () => dTour(s0, it.v || 0), false); break; }
+        case 'fusee': poserDecor('fusee', it.x, it.y, it.z, () => dFusee(), true); break;
+        case 'parabole': poserDecor('parabole', it.x, it.y, it.z, () => dParabole(), true); break;
         case 'blockhaus': poserDecor('blockhaus', it.x, it.y, it.z, () => dBlockhaus(), true); break;
         case 'moulin': poserDecor('moulin', it.x, it.y, it.z, () => dMoulin(), true); break;
         case 'tasSel': { const s0 = it.s; poserDecor('tasSel' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMeule(s0 * 1.1, true), true); break; }
@@ -5567,6 +5990,26 @@
             ctx.restore();
             break;
           }
+          if (pr.tartine) {
+            // Une tartine brûlante qui tournoie.
+            const q = proj(pr.x, pr.y, pr.z); ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(pr.t * 12);
+            ctx.fillStyle = 'rgba(255,140,60,.35)'; disque(0, 0, 9);
+            ctx.fillStyle = '#6a3410'; ctx.fillRect(-6, -6, 12, 12); ctx.fillStyle = '#d89048'; ctx.fillRect(-4.5, -4.5, 9, 9); ctx.fillStyle = '#3a1a08'; ctx.fillRect(-2, -1, 4, 2);
+            ctx.restore();
+            break;
+          }
+          if (pr.laser) {
+            // Un trait de lumière : bleu pour Gisèle, violet pour le plasma, rouge pour les robots.
+            const q = proj(pr.x, pr.y, pr.z), t0 = proj(pr.x - ux * (pr.plasma ? 0.5 : 1.3), pr.y - uy * (pr.plasma ? 0.5 : 1.3), pr.z);
+            const rgb = pr.plasma ? '200,130,255' : pr.ami ? '110,225,255' : '255,70,60';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(' + rgb + ',.35)'; ctx.lineWidth = pr.plasma ? 9 : 5; ligne(t0[0], t0[1], q[0], q[1]);
+            ctx.strokeStyle = 'rgba(' + rgb + ',.9)'; ctx.lineWidth = pr.plasma ? 4 : 2.2; ligne(t0[0], t0[1], q[0], q[1]);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ligne((t0[0] + q[0]) / 2, (t0[1] + q[1]) / 2, q[0], q[1]);
+            ctx.lineCap = 'butt';
+            if (pr.plasma) { ctx.fillStyle = 'rgba(' + rgb + ',.5)'; disque(q[0], q[1], 6); ctx.fillStyle = '#f6eeff'; disque(q[0], q[1], 2.6); }
+            break;
+          }
           if (pr.balle) {
             // Une balle de plomb : un point brûlant et sa traînée de fumée claire.
             const q = proj(pr.x, pr.y, pr.z), t0 = proj(pr.x - ux * 1.4, pr.y - uy * 1.4, pr.z);
@@ -5595,6 +6038,7 @@
           break;
         }
         case 'joueur': enPixels(() => dessinerJoueur(P, tps), j.x, j.y, j.z); break;
+        case 'navette': enPixels(() => dNavette(P.navette, tps, { couche: 'tout', coul: OA.PEINTURES[P.save.peinture].couleur }), P.navette.x, P.navette.y, 0); break;
       }
     }
 

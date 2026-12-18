@@ -105,6 +105,8 @@
         effets: { force: 0, peau: 0, vif: 0 },
       },
       ennemis: [], projectiles: [], butin: [], effets: [], textes: [], dangers: [], ferrets: [],
+      // Acte X : la navette de Gisèle, garée juste devant le départ.
+      navette: OA.PERSOS[N.heros] && OA.PERSOS[N.heros].navette ? { x: N.depart.x + 1.3, y: N.depart.y, pv: NAVETTE.pv, pvMax: NAVETTE.pv, etat: 'libre', t: 0, cd: 0, cote: 1, fx: 1, fy: 0 } : null,
       coffres: N.coffres.map((c) => ({ x: c.x, y: c.y, contenu: c.contenu, ouvert: false })),
       feux: N.feux.map((f) => ({ x: f.x, y: f.y, allume: false })),
       zones: N.zones.map((z) => ({ def: z, etat: 'attente', vague: -1, attente: 0 })),
@@ -116,6 +118,16 @@
     };
   }
 
+  // La navette (acte X) : on monte et on descend avec V ; elle va plus vite, survole les obstacles, et ses deux lasers
+  // tirent par-dessus les abris. Ses coups encaissés usent sa coque ; à zéro, elle explose, Gisèle est éjectée,
+  // et l'épave se répare au bout de « epave » secondes. Appuyer sur V loin d'elle la fait venir.
+  // Le Grille-Pain 3000 (acte X) : tartines en éventail, plaques chauffantes, bond qui écrase, spatule de près.
+  const GRILLEPAIN = { tartines: 5, eventail: 0.9, vitTartine: 8.5, degTartine: 10, volees: 2, plaques: 4, rayonPlaque: 1.15, prepPlaque: 1.1, pasPlaque: 0.18,
+    degPlaque: 14, restePlaque: 2.2, dpsPlaque: 10, prepBond: 1.2, rayonBond: 2.0, degBond: 20, refroidit: 2.7, porteeSpatule: 2.3, arcSpatule: 1.0 };
+  // Madame Cloud (acte X) : drones kamikazes, faisceaux de mise à jour, pluie de données, décharge de près.
+  const CLOUD = { drones: 2, dronesMax: 4, bandes: 3, largBande: 1.7, prepBande: 1.3, pasBande: 0.5, degBande: 22, gouttes: 6, rayonGoutte: 1.05,
+    prepGoutte: 1.0, pasGoutte: 0.16, degGoutte: 13, rayonDecharge: 2.4, degDecharge: 20 };
+  const NAVETTE = { pv: 60, vitesse: 1.45, cadence: 0.14, degats: 6, portee: 9, vitLaser: 26, epave: 24, rappel: 9, prise: 1.8, degatsRecus: 1.2 };
   const evt = (P, type, d) => P.evts.push(Object.assign({ type }, d || {}));
   const niveau = (P) => niveauDe(P.save.xp);
 
@@ -415,7 +427,7 @@
     for (let k = 0; k < n; k++) {
       const a = a0 + (n > 1 ? (k / (n - 1) - 0.5) * t.ecart : 0), ux = Math.cos(a), uy = Math.sin(a), v = t.vitesse * (n > 1 ? 0.92 + R() * 0.16 : 1);
       P.projectiles.push({ x: j.x + ux * 0.7, y: j.y + uy * 0.7, z: 1.15, vx: ux * v, vy: uy * v, t: 0, vie: (arme.portee + 0.6) / v,
-        degats: degatsJoueur(P), ami: true, balle: true, plomb: n > 1, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort, rafale: !!t.rafale });
+        degats: degatsJoueur(P), ami: true, balle: true, plomb: n > 1, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort, rafale: !!t.rafale, laser: !!t.laser, plasma: !!t.plasma });
     }
     j.rechargeTir = t.recharge;
     if (t.rafale) {
@@ -502,6 +514,7 @@
     const j = P.joueur;
     if (j.etat === 'mort' || j.invul > 0 || P.etat !== 'jeu') return 'rien';
     opts = opts || {};
+    if (j.pilote) return blesserNavette(P, deg, src);
     let dx = j.x - src.x, dy = j.y - src.y;
     const m = hyp(dx, dy) || 1;
     dx /= m; dy /= m;
@@ -549,6 +562,93 @@
     return garde ? 'bloque' : 'touche';
   }
 
+  function blesserNavette(P, deg, src) {
+    const j = P.joueur, n = P.navette;
+    deg = Math.max(1, Math.round(deg * P.diff.degats * NAVETTE.degatsRecus * (j.effets.peau > 0 ? 0.5 : 1)));
+    n.pv -= deg; P.stats.degatsRecus += deg;
+    j.invul = 0.35;
+    texte(P, j.x, j.y, 2.2, '-' + deg, '#8ad8ff');
+    etincelles(P, j.x, j.y, 0.8, 5, '#8ad8ff');
+    P.secousse = Math.max(P.secousse, 4);
+    evt(P, 'bloque');
+    if (n.pv <= 0) {
+      // La navette explose : Gisèle saute à terre, un peu sonnée mais entière.
+      n.pv = 0; n.etat = 'epave'; n.t = NAVETTE.epave; j.pilote = false;
+      j.z = 0; j.etat = 'touche'; j.t = 0.4; j.invul = 1.6;
+      bloquer(P, j, 0.4, true);
+      n.x = j.x; n.y = j.y;
+      poussiere(P, j.x, j.y, 12); etincelles(P, j.x, j.y, 0.6, 18, '#ffb14a');
+      P.effets.push({ type: 'tir', x: j.x, y: j.y, z: 0.6, ang: 0, t: 0, vie: 0.6, gros: true, boum: true });
+      P.secousse = 12; evt(P, 'ecrase');
+      texte(P, j.x, j.y, 2.6, 'Navette détruite !', '#ffb347', true);
+    }
+    return 'bloque';
+  }
+  // La navette, garée ou en route vers Gisèle ; « V » pour monter, descendre ou l'appeler.
+  function majNavette(P, dt, inp) {
+    const j = P.joueur, n = P.navette;
+    n.cd = Math.max(0, n.cd - dt);
+    if (n.etat === 'epave') {
+      n.t -= dt;
+      if (n.t <= 0) { n.etat = 'libre'; n.pv = n.pvMax; texte(P, n.x, n.y, 2.2, 'Navette réparée', '#8ad8ff', true); evt(P, 'potion'); }
+      if (inp.navette) texte(P, j.x, j.y, 2.3, 'Navette en réparation : ' + Math.ceil(n.t) + ' s', '#d8d0bc', false);
+      return;
+    }
+    if (j.pilote) {
+      n.x = j.x; n.y = j.y; n.fx = j.fx; n.fy = j.fy;
+      if (inp.navette) {
+        // On ne descend pas au-dessus d'un obstacle ou de l'eau.
+        if (OA.dansMassif(P.N, j.x, j.y, 0.35)) { texte(P, j.x, j.y, 2.3, 'Pas ici : pose-toi sur le sol', '#d8d0bc', false); return; }
+        j.pilote = false; j.z = 0; j.etat = 'libre'; evt(P, 'garde');
+      }
+      return;
+    }
+    if (n.etat === 'rappel') {
+      // Elle vole droit vers Gisèle, par-dessus tout.
+      const dx = j.x - n.x, dy = j.y - n.y, d = hyp(dx, dy) || 1;
+      n.x += (dx / d) * Math.min(d, NAVETTE.rappel * dt); n.y += (dy / d) * Math.min(d, NAVETTE.rappel * dt);
+      n.fx = dx / d; n.fy = dy / d;
+      if (d < 0.5) n.etat = 'libre';
+    }
+    if (inp.navette && j.etat !== 'mort') {
+      if (hyp(n.x - j.x, n.y - j.y) < NAVETTE.prise && (j.etat === 'libre' || j.etat === 'garde')) {
+        j.pilote = true; j.etat = 'libre'; n.etat = 'libre'; j.combo = 0;
+        texte(P, j.x, j.y, 2.3, 'Aux commandes !', '#8ad8ff', false); evt(P, 'changeArme', { id: 'navette' });
+      } else if (n.etat !== 'rappel') { n.etat = 'rappel'; texte(P, j.x, j.y, 2.3, 'Navette, viens !', '#8ad8ff', false); }
+    }
+  }
+  // Gisèle aux commandes : on file, et les deux lasers tirent tant qu'on tient J.
+  function piloter(P, dt, inp) {
+    const j = P.joueur, n = P.navette, mm = hyp(inp.mx, inp.my);
+    const vit = OA.HEROS.vitesse * NAVETTE.vitesse * (j.effets.vif > 0 ? 1.3 : 1);
+    if (j.etat === 'touche') { j.t -= dt; if (j.t <= 0) j.etat = 'libre'; }
+    if (mm) {
+      const ux = inp.mx / mm, uy = inp.my / mm;
+      j.x += ux * vit * dt; j.y += uy * vit * dt; j.fx = ux; j.fy = uy; j.marche += vit * dt; j.bouge = true;
+    }
+    if ((inp.attaque || inp.tient) && n.cd <= 0) {
+      n.cd = NAVETTE.cadence; n.cote = -n.cote;
+      // Les lasers visent le robot le plus proche devant (ou à défaut le plus proche) ; à défaut, droit devant.
+      let cible = null, best = 1e9;
+      for (const e of P.ennemis) {
+        if (e.etat === 'mort' || e.etat === 'cache' || e.etat === 'entre') continue;
+        const dx = e.x - j.x, dy = e.y - j.y, d = hyp(dx, dy) || 0.01;
+        if (d - e.rayon > NAVETTE.portee) continue;
+        const cout = d * ((dx * j.fx + dy * j.fy) / d > 0.5 ? 1 : 3);
+        if (cout < best) { best = cout; cible = e; }
+      }
+      if (!cible) for (const co of P.coffres) if (!co.ouvert && hyp(co.x - j.x, co.y - j.y) < 4) { cible = co; break; }
+      let ux = j.fx, uy = j.fy;
+      if (cible) { const dx = cible.x - j.x, dy = cible.y - j.y, d = hyp(dx, dy) || 1; ux = dx / d; uy = dy / d; j.fx = ux; j.fy = uy; }
+      const ox = -uy * 0.42 * n.cote, oy = ux * 0.42 * n.cote, v = NAVETTE.vitLaser;
+      for (const co of P.coffres) if (!co.ouvert && hyp(co.x - j.x, co.y - j.y) < 1.1) ouvrirCoffre(P, co);
+      P.projectiles.push({ x: j.x + ux * 0.8 + ox, y: j.y + uy * 0.8 + oy, z: 1.0, vx: ux * v, vy: uy * v, t: 0, vie: (NAVETTE.portee + 0.6) / v,
+        degats: Math.round(NAVETTE.degats * (j.effets.force > 0 ? 1.5 : 1)), ami: true, balle: true, laser: true, survole: true, perce: 1, vus: [], recul: 1.2, rafale: true });
+      evt(P, 'rafale');
+      P.stats.coups++;
+    }
+  }
+
   function reprendre(P) {
     const j = P.joueur;
     j.x = P.reprise.x; j.y = P.reprise.y; j.z = 0; j.kx = j.ky = 0; j.fx = 1; j.fy = 0;
@@ -586,6 +686,8 @@
       evt(P, 'potion');
     }
 
+    if (P.navette) majNavette(P, dt, inp);
+    if (j.pilote) { piloter(P, dt, inp); contraindreJoueur(P); finJoueur(P); return; }
     // Changer d'arme : seulement entre deux coups ; une demande faite en plein coup attend qu'il finisse.
     if (inp.arme) j.changer = inp.arme;
     if (j.changer && j.etat === 'libre') {
@@ -683,7 +785,10 @@
         break;
     }
     contraindreJoueur(P);
-
+    finJoueur(P);
+  }
+  function finJoueur(P) {
+    const j = P.joueur, N = P.N;
     for (const f of P.feux) if (!f.allume && j.x >= f.x - 0.6) {
       f.allume = true;
       P.reprise = { x: f.x, y: OA.milieu(N, f.x) };
@@ -700,6 +805,8 @@
     let x0 = 0.5, x1 = N.longueur - 0.8;
     if (P.zone) { x0 = Math.max(x0, P.zone.def.x0); x1 = Math.min(x1, P.zone.def.x1); }
     j.x = borne(j.x, x0, x1);
+    // En navette, on survole la roche et l'eau ; seuls les bords du monde arrêtent.
+    if (j.pilote) { j.y = borne(j.y, OA.yMin(N, j.x, 0.45), OA.yMax(N, j.x, 0.45)); horsCrue(P, j, 0.4); j._px = j.x; j._py = j.y; return; }
     horsCrue(P, j, 0.4);
     bloquer(P, j, 0.4, false);
   }
@@ -791,7 +898,7 @@
     for (const e of P.ennemis) {
       if (e === g || e.etat === 'mort' || e.etat === 'entre' || hyp(e.x - g.x, e.y - g.y) > r + e.rayon) continue;
       const dx = e.x - g.x, dy = e.y - g.y, m = hyp(dx, dy) || 1;
-      if (e.boss) texte(P, e.x, e.y, 3.0, 'MEIN GOLIATH !', '#ffffff', true);
+      if (e.boss) texte(P, e.x, e.y, 3.0, e.d.aieDrone || 'MEIN GOLIATH !', '#ffffff', true);
       blesserEnnemi(P, e, e.boss ? CHOUCROUTE.degGoliathBoss : e.d.ia === 'goliath' ? 99 : CHOUCROUTE.degGoliathEnnemi, 8, dx / m, dy / m, true);
     }
   }
@@ -976,7 +1083,7 @@
   // La salve : n balles, une toutes les « cadence » secondes ; le balayage les répartit sur un arc.
   function tirerBalle(P, e, ang) {
     const d = e.d, v = d.vitBalle || 17, ax = Math.cos(ang), ay = Math.sin(ang);
-    P.projectiles.push({ x: e.x + ax * 0.5, y: e.y + ay * 0.5, z: 1, vx: ax * v, vy: ay * v, t: 0, vie: (d.portee || 11) / v, degats: d.degats, ami: false, src: e, balle: true });
+    P.projectiles.push({ x: e.x + ax * 0.5, y: e.y + ay * 0.5, z: 1, vx: ax * v, vy: ay * v, t: 0, vie: (d.portee || 11) / v, degats: d.degats, ami: false, src: e, balle: true, laser: !!d.laser });
     P.effets.push({ type: 'tir', x: e.x + ax * 0.8, y: e.y + ay * 0.8, z: 1.1, ang, t: 0, vie: 0.3, gros: false });
     evt(P, 'lancer');
   }
@@ -2523,6 +2630,165 @@
       }
     },
 
+    // Le Grille-Pain 3000. Il tient à distance moyenne : il lance ses tartines brûlantes en éventail, chauffe des plaques
+    // au sol autour de toi, et bondit pour t'écraser (« DING ! ») ; après le bond, il refroidit un long moment. De près, la spatule.
+    grillepain(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def, G = GRILLEPAIN;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; texte(P, e.x, e.y, 3.3, 'PRÉCHAUFFAGE…', '#ffb347', true); evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (dist < 2.2) { annoncer(e, 'spatule', 0.6, { k: 'secteur', r: G.porteeSpatule, arc: G.arcSpatule, parable: true }, dx, dy, dist); evt(P, 'grogne'); break; }
+            if (e.nAtt % 3 === 1) { e.etat = 'tartines'; e.t = 0; e.nV = 0; e.tV = 0.45; texte(P, e.x, e.y, 3.3, 'TARTINES !', '#ffb347', true); break; }
+            if (e.nAtt % 3 === 2) {
+              for (let k = 0; k < G.plaques; k++) {
+                const a = R() * 6.283, rr = k ? 1.5 + R() * 2.4 : 0, x = borne(j.x + Math.cos(a) * rr, zd.x0 + 0.6, zd.x1 - 0.6);
+                const y = borne(j.y + Math.sin(a) * rr, OA.yMin(P.N, x, 0.3), OA.yMax(P.N, x, 0.3));
+                danger(P, { k: 'cercle', x, y, r: G.rayonPlaque, dur: G.prepPlaque + k * G.pasPlaque, deg: G.degPlaque, effet: 'poix', reste: G.restePlaque, dps: G.dpsPlaque });
+              }
+              e.etat = 'ordre'; e.t = 0; texte(P, e.x, e.y, 3.3, 'THERMOSTAT 10 !', '#ffb347', true); evt(P, 'grogne');
+              break;
+            }
+            // Le bond : il vise là où tu te tiens ; le cercle orange dit où il retombe.
+            e.etat = 'bond'; e.t = 0; e.bx0 = e.x; e.by0 = e.y; e.bx1 = j.x; e.by1 = j.y;
+            danger(P, { k: 'cercle', x: j.x, y: j.y, r: G.rayonBond, dur: G.prepBond, deg: G.degBond, effet: 'obus' });
+            texte(P, e.x, e.y, 3.3, 'DING !', '#fff0b0', true); evt(P, 'saut');
+            break;
+          }
+          if (dist < 3) avancer(e, -dx / dist, -dy / dist, d.vitesse * 0.8, dt);
+          else if (dist > 6) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          else orbiter(e, dx, dy, dist, 4.5, d.vitesse * 0.5, dt);
+          break;
+        }
+        case 'tartines':
+          viser(e, dx, dy, dist);
+          e.t += dt; e.tV -= dt;
+          if (e.tV <= 0 && e.nV < G.volees) {
+            e.tV = 0.7; e.nV++;
+            const a0 = Math.atan2(dy, dx) + (e.nV % 2 ? 0 : G.eventail / (G.tartines - 1) / 2);
+            for (let k = 0; k < G.tartines; k++) {
+              const a = a0 + (k / (G.tartines - 1) - 0.5) * G.eventail, ux = Math.cos(a), uy = Math.sin(a);
+              P.projectiles.push({ x: e.x + ux * 0.9, y: e.y + uy * 0.9, z: 1.2, vx: ux * G.vitTartine, vy: uy * G.vitTartine, t: 0, vie: 11 / G.vitTartine, degats: G.degTartine, ami: false, src: e, tartine: true });
+            }
+            evt(P, 'lancer');
+          }
+          if (e.nV >= G.volees && e.tV <= 0.2) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'bond': {
+          e.t += dt;
+          const k = Math.min(1, e.t / G.prepBond);
+          e.x = e.bx0 + (e.bx1 - e.bx0) * k; e.y = e.by0 + (e.by1 - e.by0) * k; e.z = Math.sin(k * Math.PI) * 2.6;
+          if (k >= 1) {
+            e.z = 0; horsMassif(P.N, e, e.rayon); poussiere(P, e.x, e.y, 14); P.secousse = Math.max(P.secousse, 12);
+            e.etat = 'refroidit'; e.t = 0; texte(P, e.x, e.y, 2.6, 'Refroidissement…', '#8ad8ff', true);
+          }
+          break;
+        }
+        case 'refroidit':
+          e.t += dt;
+          if (e.t >= G.refroidit) { e.etat = 'approche'; e.cd = 0.4; }
+          break;
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= G.porteeSpatule && (dx * e.ax + dy * e.ay) / dist >= Math.cos(G.arcSpatule)) blesserJoueur(P, d.degats, e, e, { recul: 7 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Madame Cloud. Elle flotte loin de toi : elle lâche des drones kamikazes (abattus près d'elle, ils la blessent),
+    // lance la « mise à jour » (des faisceaux en bandes qui balaient l'arène : se mettre entre deux), fait pleuvoir des données
+    // (des cercles orange), et, si tu la serres de près, se décharge tout autour d'elle.
+    cloud(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def, C = CLOUD;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; texte(P, e.x, e.y, 3.4, 'BONJOUR, ERREUR HUMAINE.', '#bfe8ff', true); evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (dist < 2.4) { annoncer(e, 'decharge', 0.85, { k: 'cercle', r: C.rayonDecharge, x: e.x, y: e.y }, dx, dy, dist); texte(P, e.x, e.y, 3.2, 'DÉCHARGE !', '#bfe8ff', true); break; }
+            const nD = P.ennemis.filter((o) => o.type === 'droneK' && o.etat !== 'mort').length;
+            if (e.nAtt % 3 === 1 && nD < C.dronesMax) {
+              for (let k = 0; k < Math.min(C.drones, C.dronesMax - nD); k++) {
+                const g = apparaitre(P, 'droneK', { de: 'avant', y: e.y }, e.zone);
+                const a = Math.atan2(dy, dx) + (k ? 0.9 : -0.9);
+                g.x = g.ex = borne(e.x + Math.cos(a) * 1.4, zd.x0 + 0.8, zd.x1 - 0.8); g.y = g.ey = borne(e.y + Math.sin(a) * 1.4, OA.yMin(P.N, g.x, 0.5), OA.yMax(P.N, g.x, 0.5));
+                g.etat = 'approche'; g.z = 0; g.vie = 0;
+              }
+              e.etat = 'ordre'; e.t = 0; texte(P, e.x, e.y, 3.3, 'DRONES, ALLEZ !', '#bfe8ff', true); evt(P, 'lancer');
+              break;
+            }
+            if (e.nAtt % 3 === 2) {
+              // La mise à jour : des bandes qui tombent les unes après les autres, avec un passage entre chacune.
+              const x0 = zd.x0 + 1, x1 = zd.x1 - 1, pas = (x1 - x0) / C.bandes, dec = R() * pas * 0.5;
+              for (let k = 0; k < C.bandes; k++) danger(P, { k: 'bande', x: x0 + dec + pas * (k + 0.25), larg: C.largBande, dur: C.prepBande + k * C.pasBande, deg: C.degBande, effet: 'boulet' });
+              e.etat = 'ordre'; e.t = 0; texte(P, e.x, e.y, 3.3, 'MISE À JOUR !', '#bfe8ff', true); evt(P, 'grogne');
+              break;
+            }
+            for (let k = 0; k < C.gouttes; k++) {
+              const a = R() * 6.283, rr = k ? 1.4 + R() * 2.6 : 0, x = borne(j.x + Math.cos(a) * rr, zd.x0 + 0.5, zd.x1 - 0.5);
+              const y = borne(j.y + Math.sin(a) * rr, OA.yMin(P.N, x, 0.2), OA.yMax(P.N, x, 0.2));
+              danger(P, { k: 'cercle', x, y, r: C.rayonGoutte, dur: C.prepGoutte + k * C.pasGoutte, deg: C.degGoutte, effet: 'obus' });
+            }
+            e.etat = 'ordre'; e.t = 0; texte(P, e.x, e.y, 3.3, 'PLUIE DE DONNÉES', '#bfe8ff', true); evt(P, 'grogne');
+            break;
+          }
+          if (dist < 4) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
+          else if (dist > 7.5) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          else orbiter(e, dx, dy, dist, 5.5, d.vitesse * 0.6, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.2) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'ecrase'); etincelles(P, e.x, e.y, 1, 16, '#bfe8ff'); P.secousse = Math.max(P.secousse, 8);
+            if (dist - j.rayon <= C.rayonDecharge) blesserJoueur(P, C.degDecharge, e, null, { nonParable: true, recul: 9 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.4) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
     // Le Goliath : il roule droit sur le héros ; arrivé tout près (ou au bout de sa batterie), il bipe, puis saute.
     goliath(P, e, dt, dx, dy, dist) {
       const d = e.d;
@@ -2905,7 +3171,7 @@
         continue;
       }
       let fini = p.t >= p.vie || p.y < -1 || p.y > Math.max(W, OA.bordBas(P.N, p.x)) + 1;
-      if (!fini && OA.dansMassif(P.N, p.x, p.y, 0) && !OA.dansMassif(P.N, p.x, p.y, 0).eau) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
+      if (!fini && !p.survole && OA.dansMassif(P.N, p.x, p.y, 0) && !OA.dansMassif(P.N, p.x, p.y, 0).eau) { fini = true; etincelles(P, p.x, p.y, 1, 4, '#d8cfc0'); }
       if (!fini && !p.ami && hyp(p.x - j.x, p.y - j.y) < 0.6 && j.z < 0.6) {
         const r = blesserJoueur(P, p.degats, { x: p.x - p.vx, y: p.y - p.vy }, null, { nonParable: !!p.lourde, recul: p.lourde ? 7 : 5 });
         if (r === 'parade') { p.ami = true; p.vx *= -1.2; p.vy *= -1.2; p.t = 0; }
@@ -3034,5 +3300,5 @@
     }
   }
 
-  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, GRENADE, KARTOFFEL, BRETZEL, ROULETTE, CHOUCROUTE, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, GRENADE, KARTOFFEL, BRETZEL, ROULETTE, CHOUCROUTE, NAVETTE, GRILLEPAIN, CLOUD, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
 })(globalThis.OA);

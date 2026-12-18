@@ -185,6 +185,9 @@ body.tactile #a-special { right: 96px; bottom: 80px; }
 body.tactile #a-potion { right: 20px; bottom: 110px; }
 body.tactile #a-arme { right: 170px; bottom: 60px; width: 62px; height: 62px; }
 body.tactile #a-arme em { display: none; }
+body.tactile #a-navette { right: 170px; bottom: 130px; width: 62px; height: 62px; }
+body.tactile #a-navette em { font-size: 9px; }
+#a-navette.vide { opacity: .45; }
 body.tactile #a-arme.vide { opacity: .45; }
 body.tactile #h-conseil { bottom: max(10px, env(safe-area-inset-bottom)); width: 36vw; max-width: 420px; font-size: 13px; line-height: 1.35; padding: 6px 12px; border-radius: 12px; }
 
@@ -210,3 +213,5 @@ body.tactile #h-conseil { bottom: max(10px, env(safe-area-inset-bottom)); width:
   #tourner div { font-size: 54px; color: var(--ocre-vif); animation: tourne 2s ease-in-out infinite; }
 }
 @keyframes tourne { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+
+#h-pv.coque { background: linear-gradient(#8ad8ff, #3a8ac8) !important; }

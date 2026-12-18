@@ -89,7 +89,7 @@
   const avant = (id) => OA.ORDRE[OA.ORDRE.indexOf(id) - 1];
 
   // ---------- Clavier ----------
-  const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyQ', 'KeyE'];
+  const JEU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyQ', 'KeyE', 'KeyN'];
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (JEU.includes(e.code)) e.preventDefault();
@@ -123,7 +123,7 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !libre(e)) e.preventDefault(); }, { passive: false });
   for (const g of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
   addEventListener('keydown', (e) => { if (JEU.includes(e.code)) modeTactile(false); });
-  const BOUTONS = { 'a-frapper': 'KeyJ', 'a-special': 'KeyK', 'a-garde': 'KeyL', 'a-potion': 'KeyI', 'a-arme': 'KeyE' };
+  const BOUTONS = { 'a-frapper': 'KeyJ', 'a-special': 'KeyK', 'a-garde': 'KeyL', 'a-potion': 'KeyI', 'a-arme': 'KeyE', 'a-navette': 'KeyN' };
   for (const id in BOUTONS) {
     const el = $(id), c = BOUTONS[id];
     const lacher = (e) => { touches[c] = false; el.classList.remove('appui'); try { el.releasePointerCapture(e.pointerId); } catch (x) { /* déjà relâché */ } };
@@ -181,7 +181,7 @@
   function lire() {
     const t = (c) => !!touches[c], a = (c) => !!appuis[c];
     if (stick.id !== null && (stick.mx || stick.my)) {
-      return { mx: stick.mx, my: stick.my, attaque: a('KeyJ'), tient: t('KeyJ'), special: a('KeyK'), garde: t('KeyL'), potion: a('KeyI'), arme: a('KeyE') ? 1 : 0 };
+      return { mx: stick.mx, my: stick.my, attaque: a('KeyJ'), tient: t('KeyJ'), special: a('KeyK'), garde: t('KeyL'), potion: a('KeyI'), arme: a('KeyE') ? 1 : 0, navette: a('KeyN') };
     }
     return {
       mx: (t('ArrowRight') || t('KeyD') ? 1 : 0) - (t('ArrowLeft') || t('KeyA') ? 1 : 0),
@@ -189,7 +189,8 @@
       attaque: a('KeyJ') || a('KeyX'),
       tient: t('KeyJ') || t('KeyX'), // la mitraillette tire tant qu'on garde le bouton enfoncé
       special: a('KeyK') || a('KeyC'),
-      garde: t('KeyL') || t('KeyV'),
+      garde: t('KeyL') || (t('KeyV') && !OA.HEROS.navette),
+      navette: a('KeyN') || (a('KeyV') && !!OA.HEROS.navette), // acte X : monter dans la navette, en descendre, l'appeler
       potion: a('KeyI') || a('KeyB'),
       // A et E sur un clavier français (Q et E sur un clavier anglais) : l'arme précédente, l'arme suivante.
       arme: (a('KeyE') ? 1 : 0) - (a('KeyQ') ? 1 : 0),
@@ -220,7 +221,10 @@
   function majHud(dt) {
     const j = P.joueur, niv = niveauDe(save.xp);
     txt('h-niveau', 'Niveau ' + niv);
-    larg('h-pv', j.pv / j.pvMax); txt('h-pv-txt', Math.ceil(j.pv) + ' / ' + j.pvMax);
+    // En navette, la barre de vie montre la coque (en bleu).
+    if (j.pilote && P.navette) { larg('h-pv', P.navette.pv / P.navette.pvMax); txt('h-pv-txt', 'Coque ' + Math.ceil(P.navette.pv) + ' / ' + P.navette.pvMax); }
+    else { larg('h-pv', j.pv / j.pvMax); txt('h-pv-txt', Math.ceil(j.pv) + ' / ' + j.pvMax); }
+    classe($('h-pv'), 'coque', !!j.pilote);
     const x = xpTexte();
     larg('h-xp', x.r); txt('h-xp-txt', x.t);
     $('h-vies').hidden = true;
@@ -250,6 +254,13 @@
     if (cache.hr !== hr) { cache.hr = hr; aS.querySelector('.recharge').style.height = hr; }
     txt('h-potions', '× ' + j.potions); txt('h-nompotion', OA.epoque().nomPotion.split(' ')[0]);
     const aA = $('a-arme'), nA = OA.ARMES[save.arme].nom.split(' ')[0], nb = save.armes.length;
+    // Acte X : le bouton de la navette dit ce qu'il fera.
+    const aN = $('a-navette'), nv = P.navette;
+    aN.hidden = !nv;
+    if (nv) {
+      const eN = nv.etat === 'epave' ? 'Réparation ' + Math.ceil(nv.t) + ' s' : j.pilote ? 'Descendre' : Math.hypot(nv.x - j.x, nv.y - j.y) < OA.jeu.NAVETTE.prise ? 'Monter' : 'Appeler';
+      if (cache.eN !== eN) { cache.eN = eN; aN.querySelector('em').textContent = eN; classe(aN, 'vide', nv.etat === 'epave'); }
+    }
     if (cache.nA !== nA + nb) { cache.nA = nA + nb; aA.querySelector('span').textContent = nA; aA.querySelector('em').textContent = nb > 1 ? (tactile ? 'Toucher : changer' : 'A / E pour changer') : 'Une seule arme'; classe(aA, 'vide', nb < 2); }
     for (const k of ['avance', 'annonce', 'conseil', 'intro']) {
       if (chrono[k] > 0) { chrono[k] -= dt; if (chrono[k] <= 0) $('h-' + k).hidden = true; }
@@ -365,7 +376,7 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
-      + '<p class="note">Neuf époques jouables, de la Préhistoire à la Normandie de 1944 : quatre niveaux chacune.</p>', 'nu');
+      + '<p class="note">Dix époques jouables, de la Préhistoire au futur de 2084 : quatre niveaux chacune.</p>', 'nu');
   }
 
   function ecranDifficulte() {
@@ -633,7 +644,7 @@
   // Avec « ?epoque=2 » au bout de l'adresse, on entre directement dans l'acte II : le légionnaire est débloqué
   // et la partie démarre à son niveau en cours (le premier de Rome s'il n'a jamais joué).
   // « ?epoque=3 » fait de même pour l'acte III (et ouvre aussi le légionnaire).
-  const ep = (location.search.match(/[?&]epoque=(\d)\b/) || [])[1], idEp = ep && OA.ORDRE[ep - 1];
+  const ep = (location.search.match(/[?&]epoque=(\d+)\b/) || [])[1], idEp = ep && OA.ORDRE[ep - 1];
   if (idEp && OA.PERSOS[idEp] && idEp !== 'cro') {
     if (!save.difficulte) save.difficulte = 'normal';
     for (const id of OA.ORDRE.slice(1, OA.ORDRE.indexOf(idEp) + 1)) ouvrirHeros(id);

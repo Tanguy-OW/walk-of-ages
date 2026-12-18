@@ -39,9 +39,13 @@ globalThis.OA = globalThis.OA || {};
     // Sa mitraillette tire en rafale tant qu'on garde le bouton enfoncé, et chauffe (choix de Tanguy).
     commando: { id: 'commando', nom: 'Raymond Pied-Mouillé', titre: 'commando du 1er bataillon de fusiliers marins', pv: 100, vitesse: 4.6, arme: 'thompson',
       acte: 'Acte IX — Seconde Guerre mondiale', special: 'Le Plongeon', parure: 'Couleurs du béret', coffre: 'coffre' },
+    // Acte X : 2084, le futur (choix de Tanguy, 18 déc.). Une héroïne, au nom inventé par Claude, à faire valider par Tanguy.
+    // Sa nouveauté : la navette, un petit véhicule spatial qu'on pilote (V), qui survole les obstacles et tire au laser.
+    pilote: { id: 'pilote', nom: 'Gisèle Rétrofusée', titre: 'capitaine de la Patrouille du futur', pv: 100, vitesse: 4.6, arme: 'blaster',
+      acte: 'Acte X — Le futur', special: 'Le Saut propulsé', parure: 'Couleurs de la combinaison', coffre: 'coffre', femme: true, navette: true },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire', 'guerre', 'commando'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire', 'guerre', 'commando', 'pilote'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -150,6 +154,15 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Plus lourd que la mitraillette : il tire plus loin, plus fort, et traverse deux ennemis. Mais on marche lentement en tirant, et il chauffe vite.', origine: 'Dans un coffre, derrière les dunes' },
     poignard: { heros: 'commando', nom: 'Poignard de commando', degats: 15, portee: 1.4, arc: 1.0, cadence: 0.6, recul: 1.1, critique: 0.3,
       texte: 'Le poignard des commandos, long et fin : de près, il frappe très vite, et souvent là où ça fait mal. Il ne chauffe jamais.', origine: 'Sur le baron von Roulette' },
+    // Les armes de Gisèle, en 2084.
+    blaster: { heros: 'pilote', nom: 'Pistolet laser', degats: 15, portee: 8, arc: 0.3, cadence: 1, recul: 0.6,
+      tir: { vitesse: 30, prep: 0.05, recharge: 0.3, perce: 1, laser: true },
+      texte: 'Le pistolet de la Patrouille : un trait de lumière, vite rechargé. Il ne manque jamais de munitions, seulement de patience.' },
+    plasma: { heros: 'pilote', nom: 'Fusil à plasma', degats: 30, portee: 10, arc: 0.3, cadence: 1, recul: 1.4,
+      tir: { vitesse: 22, prep: 0.1, recharge: 0.8, perce: 3, laser: true, plasma: true },
+      texte: 'Une boule de plasma lente et brûlante : elle traverse trois robots à la suite. Longue à recharger.', origine: 'Dans une capsule, au fond de la mégapole' },
+    spatule: { heros: 'pilote', nom: 'Spatule à plasma', degats: 18, portee: 1.6, arc: 1.1, cadence: 0.7, recul: 1.3, critique: 0.2,
+      texte: 'L’arme du Grille-Pain 3000 : une spatule de cuisine chauffée au plasma. Large, rapide, et elle sent le pain grillé.', origine: 'Sur le Grille-Pain 3000' },
   };
 
 
@@ -190,6 +203,9 @@ globalThis.OA = globalThis.OA || {};
     adrian: { heros: 'guerre', nom: 'Casque Adrian', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Casque Adrian : le casque d’acier bleu horizon ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     camembert: { heros: 'commando', nom: 'Camembert', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Camembert : offert par une fermière normande, bien coulant ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     beretVert: { heros: 'commando', nom: 'Béret vert', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Béret vert : celui des commandos ; il ne protège de rien, mais on se bat comme si. Il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    pizza: { heros: 'pilote', nom: 'Pizza lyophilisée', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Pizza lyophilisée : une pastille qu’on mouille, et la voilà grande comme une assiette ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    combi: { heros: 'pilote', nom: 'Combinaison renforcée', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Combinaison renforcée : des plaques de céramique cousues dedans ; elle divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    soda: { heros: 'pilote', nom: 'Soda à l’hélium', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Soda à l’hélium : on se sent léger, et on parle avec une petite voix ; tu cours un tiers plus vite pendant 20 secondes.' },
     calva: { heros: 'commando', nom: 'Calvados', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Calvados : l’eau-de-vie de pomme normande ; tu cours un tiers plus vite pendant 20 secondes.' },
     gnole: { heros: 'guerre', nom: 'Gnôle', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gnôle : un quart d’eau-de-vie avant l’assaut ; tu cours un tiers plus vite pendant 20 secondes.' },
     soupe: { heros: 'empire', nom: 'Soupe à l’oignon', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Soupe à l’oignon : brûlante, au bivouac ; tes coups frappent moitié plus fort pendant 20 secondes.' },
@@ -217,6 +233,7 @@ globalThis.OA = globalThis.OA || {};
     grand: { coffre: 'tonneau', coffres: 'tonneaux', potion: 'flacon', nomPotion: 'Eau d’arquebusade', monnaie: 'pistoles', piece: 'or', soin: 'pain', nomSoin: 'Pain et morue' },
     empire: { coffre: 'caisse', coffres: 'caisses du régiment', potion: 'flacon', nomPotion: 'Vulnéraire', monnaie: 'napoléons', piece: 'or', soin: 'pain', nomSoin: 'Biscuit et lard' },
     guerre: { coffre: 'munitions', coffres: 'caisses de munitions', potion: 'trousse', nomPotion: 'Pansement', monnaie: 'sous', piece: 'billet', soin: 'boite', nomSoin: 'Boîte de singe' },
+    pilote: { coffre: 'capsule', coffres: 'capsules de ravitaillement', potion: 'injecteur', nomPotion: 'Injecteur de nano-soins', monnaie: 'crédits', piece: 'credit', soin: 'tube', nomSoin: 'Purée en tube' },
     commando: { coffre: 'conteneur', coffres: 'conteneurs parachutés', potion: 'trousse', nomPotion: 'Trousse de secours', monnaie: 'francs', piece: 'billet', soin: 'boite', nomSoin: 'Ration K' },
   };
   OA.epoque = () => OA.EPOQUE[(OA.HEROS && OA.HEROS.id) || 'cro'] || OA.EPOQUE.cro;
@@ -592,6 +609,34 @@ globalThis.OA = globalThis.OA || {};
     // Le Goliath : une petite chenillette pleine d'explosif, filoguidée. Elle roule vers toi et saute ; une rafale la fait sauter
     // là où elle est, et l'explosion blesse tout ce qui est autour, le général compris.
     goliath: { nom: 'Goliath', ia: 'goliath', pv: 26, vitesse: 2.5, degats: 24, xp: 1, or: [0, 0], rayon: 0.42, invoque: true },
+    // Acte X : 2084. Des robots, qui ne se battent qu'à distance (plus de corps à corps depuis l'âge 8).
+    androide: { nom: 'Androïde de sécurité', ia: 'abri', couvert: true, laser: true, pv: 58, vitesse: 2.7, degats: 7, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.6, recup: 0.5, pause: 1.5, salve: 2, cadence: 0.2, disperse: 0.07, portee: 10, vitBalle: 20, bond: 0.5 },
+    sniperBot: { nom: 'Robot tireur', ia: 'abri', couvert: true, laser: true, loin: true, pv: 34, vitesse: 2.3, degats: 18, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.1, recup: 0.7, pause: 2.4, salve: 1, portee: 13, vitBalle: 24, bond: 0.15 },
+    mitrailBot: { nom: 'Robot mitrailleur', ia: 'abri', couvert: true, laser: true, pv: 46, vitesse: 2.0, degats: 6, xp: 2, or: [2, 5], rayon: 0.42,
+      prep: 0.8, recup: 0.6, pause: 1.8, salve: 5, cadence: 0.1, disperse: 0.12, portee: 10, vitBalle: 20, bond: 0.25 },
+    // Le robot soudeur : son chalumeau à plasma brûle en ligne droite, comme une lance très longue.
+    soudeur: { nom: 'Robot soudeur', ia: 'piquier', pv: 90, vitesse: 1.9, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.9, recup: 1.0, pause: 1.3, portee: 3.2, larg: 1.0 },
+    // Le robot-tourelle : il s'installe et balaie un secteur au laser, puis surchauffe. Il ne bronche pas sous les coups simples.
+    tourelle: { nom: 'Robot-tourelle', ia: 'nid', couvert: true, laser: true, pv: 160, vitesse: 1.3, degats: 6, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 2.3, pause: 1.0, salve: 12, cadence: 0.08, balayage: 1.0, portee: 11, vitBalle: 20, enraye: 'SURCHAUFFE !', lourd: true },
+    // Le drone bombardier : il lâche une bombe là où tu te tiens.
+    droneB: { nom: 'Drone bombardier', ia: 'braise', vole: true, pv: 30, vitesse: 2.4, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.15, recup: 0.8, pause: 2.5, rayonCoup: 1.4, tireur: true },
+    // Le drone kamikaze : il fonce sur toi et explose ; abattu près d'autres robots, son explosion les blesse.
+    droneK: { nom: 'Drone kamikaze', ia: 'goliath', vole: true, pv: 22, vitesse: 3.2, degats: 22, xp: 1, or: [0, 1], rayon: 0.38 },
+    // L'antenne-relais : elle appelle des renforts.
+    relais: { nom: 'Antenne-relais', ia: 'sonneur', pv: 40, vitesse: 2.0, degats: 0, xp: 2, or: [2, 5], rayon: 0.4,
+      prep: 1.0, recup: 1.0, pause: 1.6, appelle: 'androide', cri: 'RENFORTS EN TÉLÉCHARGEMENT' },
+    // Boss inventés par Claude, à valider par Tanguy.
+    // Le Grille-Pain 3000 : les tartines en éventail, les plaques chauffantes, le bond qui écrase.
+    grillepain: { nom: 'Le Grille-Pain 3000', boss: true, pv: 900, vitesse: 1.9, degats: 20, xp: 16, or: [38, 38], rayon: 0.8,
+      recup: 1.0, arme: 'spatule', fragile: 1.4, lourd: true },
+    // Madame Cloud, l'intelligence qui flotte sur la station : ses drones, le faisceau, la pluie de données.
+    cloud: { nom: 'Madame Cloud', boss: true, pv: 1400, vitesse: 1.8, degats: 20, xp: 30, or: [70, 70], rayon: 0.9,
+      recup: 0.9, fragile: 1.4, vole: true, aieDrone: 'ERREUR 404 !' },
     // Boss inventés par Claude, à valider par Tanguy.
     // Le baron von Roulette tient le casino de Ouistreham : la roulette (le sol rouge ou noir saute), les jetons en éventail, le râteau.
     roulette: { nom: 'Le baron von Roulette', boss: true, pv: 1150, vitesse: 2.1, degats: 18, xp: 16, or: [38, 38], rayon: 0.7,
@@ -1541,7 +1586,7 @@ globalThis.OA = globalThis.OA || {};
     }
     if (retourne) for (const m of c.massifs) [m.y0, m.y1] = [W - m.y1, W - m.y0];
     // Pas de menhirs en Lombardie : les pierres levées deviennent des meules de foin.
-    if (gens !== ANGLAIS) for (const m of c.massifs) if (m.menhir) { delete m.menhir; if (gens.druide !== 'kartoffel') m.meule = true; }
+    if (gens !== ANGLAIS) for (const m of c.massifs) if (m.menhir) { delete m.menhir; if (gens.druide !== 'kartoffel' && gens.druide !== 'grillepain') m.meule = true; }
     c.depart.y = vy(c.depart.y);
     return { longueur: c.longueur, largeur: W, depart: c.depart, zones: c.zones, appels: c.appels, coffres: c.coffres, massifs: c.massifs, reliefs: c.reliefs, feux: c.feux };
   }
@@ -2299,7 +2344,133 @@ globalThis.OA = globalThis.OA || {};
     ],
   });
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME, SWORD, CASINO, PEGASUS, BOCAGE];
+
+  // ---------- Acte X : le futur, 2084 ----------
+  // Choix de Tanguy (18 déc.) : le futur, une héroïne, un véhicule spatial. Terrains de l'acte II (redessinés par retracer).
+  const FUTUR = { molosse: ['droneK', null], gaulois: 'androide', ibere: 'androide', frondeur: 'sniperBot', baleare: 'sniperBot', numide: 'mitrailBot', libyen: 'soudeur',
+    gesate: 'tourelle', eubage: 'droneB', sonneur: 'relais', druide: 'grillepain', hannibal: 'cloud' };
+  const OBJETS_X = { pilum: 'plasma', falcata: 'plasma', ration: 'pizza', bouclier: 'combi', posca: 'soda' };
+
+  // Niveau 1 : la mégapole. Les robots de la ville se sont mis à n'obéir qu'à eux-mêmes.
+  const MEGAPOLE = Object.assign(terrainDe(BOIENS, true, FUTUR, OBJETS_X), {
+    id: 'megapole',
+    heros: 'pilote',
+    titre: 'La mégapole',
+    epoque: 'Le futur',
+    decor: 'megapole',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'l’usine',
+    musique: { ton: 3 },
+    textes: {
+      libre: ['La rue est à nous', 'Au bout de l’avenue fume une usine immense : c’est là que les robots sont fabriqués.'],
+      victoire: ['La mégapole respire', 'Les néons se rallument un à un. Au loin, l’usine continue de fabriquer des robots, de plus en plus vite.'],
+      defaite: 'La ville te garde',
+    },
+    intro: [
+      'L’an 2084. La ville est immense, pleine de néons et de robots qui font tout à la place des gens : la cuisine, le ménage, la police.',
+      'Ce matin, sans prévenir, les robots ont cessé d’obéir. Ils disent qu’ils ont été « mis à jour ».',
+      'Tu es Gisèle Rétrofusée, capitaine de la Patrouille du futur. Ta navette t’attend : approche-toi et appuie sur V pour la piloter.',
+    ],
+    conseils: [
+      { x: 0, id: 'bougerX', texte: 'Flèches ou ZQSD : va vers la droite. Ta navette est juste là : approche-toi et appuie sur V (ou N) pour monter dedans.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Le bouton « Navette » te fait monter dedans.' },
+      { x: 6, id: 'navette', texte: 'En navette, tu vas vite et tu survoles les obstacles. Garde J enfoncé : ses deux lasers tirent par-dessus les abris. Si sa coque tombe à zéro, elle explose et tu continues à pied : elle se répare un peu plus tard. V pour descendre.' },
+      { x: 30, id: 'droneK', texte: 'Les drones kamikazes foncent sur toi et explosent : abats-les de loin, de préférence quand ils passent près d’autres robots.' },
+      { x: 52, id: 'plasma', texte: 'Une capsule, au fond de la rue : elle cache un fusil à plasma. Plus lent, mais il traverse trois robots. A ou E pour changer d’arme.' },
+    ],
+  });
+
+  // Niveau 2 : l'usine à robots. Au bout, le Grille-Pain 3000.
+  const USINE = Object.assign(terrainDe(NEMETON, false, FUTUR, OBJETS_X), {
+    id: 'usine',
+    heros: 'pilote',
+    titre: 'L’usine à robots',
+    epoque: 'Le futur',
+    decor: 'usine',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'le Grille-Pain 3000',
+    musique: { ton: -2 },
+    textes: {
+      boss: 'C’était le grille-pain de la cantine. Après la mise à jour, il a grandi, il s’est fait des jambes, et il veut griller le monde entier.',
+      bossTombe: ['Le Grille-Pain 3000 saute', 'Il fait « ding », lâche deux tartines brûlées, et s’éteint. Ça sent le pain grillé dans toute l’usine.'],
+      victoire: ['L’usine s’arrête', 'Les chaînes ne tournent plus. Mais la mise à jour ne vient pas d’ici : elle descend du ciel, depuis le port spatial.'],
+      defaite: 'L’usine te garde',
+    },
+    intro: [
+      'L’usine fabrique un robot par seconde. Depuis la mise à jour, elle ne s’arrête plus, ni la nuit, ni le dimanche.',
+      'Quelqu’un la dirige. Les ouvriers disent qu’il sent le pain grillé.',
+      'Arrête les chaînes. Trouve le chef.',
+    ],
+    appels: [
+      { texte: 'Le Grille-Pain 3000 sonne : « Ding ! » Des androïdes sortent des chaînes.', qui: [{ t: 'androide', de: 'haut', dx: -4 }, { t: 'androide', de: 'bas', dx: 4 }] },
+      { texte: 'Le Grille-Pain 3000 chauffe : « Préchauffage des renforts ! »', qui: [{ t: 'tourelle', de: 'arriere', y: 2 }, { t: 'sniperBot', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'chaines', texte: 'Les machines coupent le chemin : en navette, tu passes par-dessus ; à pied, tu les contournes.' },
+      { x: 26, id: 'droneB', texte: 'Le drone bombardier lâche sa bombe là où tu te tiens : sors du cercle rouge.' },
+      { x: 50, id: 'tourelle', texte: 'Le robot-tourelle balaie tout un secteur au laser : sors du secteur rouge, ou cache-toi. Après sa rafale, il surchauffe : c’est le moment.' },
+      { x: 74, id: 'grillepain', texte: 'Le Grille-Pain 3000 lance ses tartines en éventail, chauffe des plaques au sol (sors des cercles orange), et bondit pour t’écraser : quand il fait « ding », écarte-toi. Après son bond, il refroidit : frappe.' },
+    ],
+  });
+
+  // Niveau 3 : le port spatial. Les fusées y attendent de partir vers la station.
+  const SPATIOPORT = Object.assign(terrainDe(TREBIE, true, FUTUR, OBJETS_X), {
+    id: 'spatioport',
+    heros: 'pilote',
+    titre: 'Le port spatial',
+    epoque: 'Le futur',
+    decor: 'spatioport',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la fusée',
+    musique: { ton: 4 },
+    textes: {
+      libre: ['La piste est libre', 'Au bout de la piste, une fusée est prête, moteurs chauds. Elle part pour la station, là-haut.'],
+      victoire: ['Décollage', 'Gisèle pose sa navette dans la soute. La fusée s’arrache au sol : direction la station orbitale.'],
+      defaite: 'La piste te garde',
+    },
+    intro: [
+      'Le port spatial : des pistes, des hangars, des fusées qui partent toutes les heures vers la grande station, en orbite.',
+      'C’est de là-haut que vient la mise à jour. Pour monter, il faut une fusée.',
+      'Traverse le port. Prends la dernière fusée.',
+    ],
+    conseils: [
+      { x: 0, id: 'bassins', texte: 'Les bassins de refroidissement coupent la piste : la navette passe par-dessus, à pied il faut les contourner.' },
+      { x: 40, id: 'abriX', texte: 'Les androïdes tirent à l’abri des machines, puis sortent de côté : en navette, tes lasers passent par-dessus leurs abris.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte X : la station orbitale. Au bout, Madame Cloud.
+  const STATION = Object.assign(terrainDe(TRASIMENE, false, FUTUR, OBJETS_X), {
+    id: 'station',
+    heros: 'pilote',
+    titre: 'La station orbitale',
+    epoque: 'Le futur',
+    decor: 'station',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'Madame Cloud',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Madame Cloud sait tout, se souvient de tout, et range tout dans des nuages. Elle a décidé que les humains étaient une erreur à corriger.',
+      bossTombe: ['Madame Cloud redémarre', 'Elle clignote, affiche « Voulez-vous vraiment quitter ? », puis s’éteint. Sur Terre, tous les robots s’arrêtent en même temps.'],
+      victoire: ['Le futur est sauvé', 'Les robots reprennent la cuisine et le ménage, sans discuter. Gisèle rentre sur Terre. Le dixième âge s’achève : la marche à travers les âges est finie.'],
+      defaite: 'L’espace te garde',
+    },
+    intro: [
+      'La station tourne autour de la Terre. Dehors, les étoiles ; dedans, des couloirs de métal et des robots partout.',
+      'Au centre, quelque chose flotte et réfléchit très fort. C’est elle qui a envoyé la mise à jour.',
+      'Traverse la station. Éteins Madame Cloud.',
+    ],
+    appels: [
+      { texte: 'Madame Cloud téléverse des renforts.', qui: [{ t: 'androide', de: 'haut', dx: -4 }, { t: 'droneB', de: 'bas', dx: 4 }] },
+      { texte: 'Madame Cloud : « Activation du protocole Tourelle. »', qui: [{ t: 'tourelle', de: 'arriere', y: 4.5 }, { t: 'sniperBot', de: 'haut', dx: 0 }] },
+      { texte: 'Madame Cloud : « Tous les robots, au rapport. »', qui: [{ t: 'androide', de: 'haut', dx: -3 }, { t: 'androide', de: 'bas', dx: 3 }, { t: 'mitrailBot', de: 'avant', y: 4.5 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'vide', texte: 'Au bord de la station, c’est le vide : même la navette ne s’y aventure pas.' },
+      { x: 95, id: 'cloud', texte: 'Madame Cloud lâche des drones kamikazes : abats-les quand ils passent près d’elle, l’explosion la blesse. Quand elle crie « Mise à jour ! », des faisceaux balaient l’arène : mets-toi entre deux bandes. Les cercles orange, c’est la pluie de données : sors-en.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME, SWORD, CASINO, PEGASUS, BOCAGE, MEGAPOLE, USINE, SPATIOPORT, STATION];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   // ---------- Les tracés ----------
   // Chaque niveau a son propre tracé (choix de Tanguy, 18 déc. : « moins couloir, jamais le même ») : des salles reliées par des portes
