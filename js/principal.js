@@ -495,7 +495,8 @@
     const moi = OA.ORDRE.indexOf(save.heros), prochain = suivant();
     OA.FRISE.forEach((f, i) => {
       const id = OA.ORDRE[i], connu = id && (estOuvert(id) || id === prochain);
-      h += '<div class="' + (i === moi ? 'actif' : id && id === prochain ? 'prochain' : '') + '"><b>' + f.epoque + '</b>' + (connu || i <= 1 ? f.nom : '?') + '</div>';
+      h += '<div class="' + (i === moi ? 'actif' : id && id === prochain ? 'prochain' : '') + '"><b>' + f.epoque + '</b>' + (connu || i <= 1 ? f.nom : '?')
+        + (id && estOuvert(id) && OA.PERSOS[id] ? trophees(id) : '') + '</div>';
     });
     h += '</div>';
     const autres = OA.ORDRE.filter((id) => id !== save.heros && estOuvert(id) && OA.PERSOS[id]);
@@ -523,6 +524,29 @@
     montrer('camp', h, 'large');
   }
   let outilsOuverts = false;
+
+  // ---------- Les trophées de la frise (second audit GPT) ----------
+  // Sous chaque combattant ouvert : ses deux boss (battus ou non), ses armes trouvées, son meilleur temps sur l'âge, sa médaille.
+  // Bronze : les quatre niveaux terminés ; argent : et les trois armes de l'âge ; or : et les quatre niveaux gagnés en Difficile.
+  function trophees(id) {
+    const niv = NIVEAUX.filter((n) => n.heros === id), recs = niv.map(record);
+    const armes = (id === save.heros ? save.armes : (save.banc[id] || {}).armes) || [OA.PERSOS[id].arme];
+    const toutes = Object.keys(OA.ARMES).filter((k) => (OA.ARMES[k].heros || 'cro') === id);
+    const nArmes = toutes.filter((k) => armes.includes(k)).length;
+    const finis = recs.filter((r) => r.victoires > 0).length, tous = finis === niv.length && niv.length > 0;
+    const medaille = !tous ? '' : nArmes < toutes.length ? 'bronze' : recs.every((r) => r.difficile) ? 'or' : 'argent';
+    const NOMS = { bronze: 'Médaille de bronze', argent: 'Médaille d’argent', or: 'Médaille d’or' };
+    const boss = niv.filter((n, k) => k % 2 === 1).map((n) => {
+      const r = record(n), court = n.bout.split(',')[0].replace(/^(le |la |l’|les )/, ''), lettre = court.replace(/^(Lord |Jean |Madame |Messire )/, '')[0].toUpperCase();
+      return '<i class="trophee' + (r.victoires ? ' gagne' : '') + '" title="' + (r.victoires ? 'Trophée : ' + n.bout + ', battu' : 'Pas encore battu : ' + n.bout) + '">' + (r.victoires ? lettre : '?') + '</i>';
+    }).join('');
+    const temps = tous ? recs.reduce((t, r) => t + (r.meilleurTemps || 0), 0) : 0;
+    const manque = !tous ? 'Termine les 4 niveaux pour le bronze.' : medaille === 'bronze' ? 'Trouve les ' + toutes.length + ' armes pour l’argent.' : medaille === 'argent' ? 'Gagne les 4 niveaux en Difficile pour l’or.' : 'Tout est gagné.';
+    return '<span class="troph">' + boss + '</span>'
+      + '<span class="armes-f" title="Armes trouvées">' + toutes.map((k) => '<i class="' + (armes.includes(k) ? 'oui' : '') + '" title="' + (armes.includes(k) ? OA.ARMES[k].nom : 'Arme pas encore trouvée') + '"></i>').join('') + '</span>'
+      + '<small>' + finis + '/' + niv.length + ' niveaux' + (temps ? '<br>' + Math.floor(temps / 60) + ' min ' + String(Math.floor(temps % 60)).padStart(2, '0') : '') + '</small>'
+      + (medaille ? '<em class="medaille ' + medaille + '" title="' + NOMS[medaille] + ' — ' + manque + '">' + ({ bronze: 'Bronze', argent: 'Argent', or: 'Or' })[medaille] + '</em>' : '<em class="medaille vide" title="' + manque + '">—</em>');
+  }
 
   // ---------- Code secret : tout débloquer, puis choisir n'importe quel niveau ----------
   function activerCode() {

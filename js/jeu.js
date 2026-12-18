@@ -296,6 +296,8 @@
       const r = s.niveaux[P.N.id] || (s.niveaux[P.N.id] = { victoires: 0, meilleurTemps: null });
       r.victoires++;
       if (!r.meilleurTemps || P.t < r.meilleurTemps) r.meilleurTemps = P.t;
+      // La médaille d'or de la frise demande les quatre niveaux de l'âge gagnés en Difficile.
+      if (s.difficulte === 'difficile') r.difficile = true;
       evt(P, 'victoire');
     }
   }
