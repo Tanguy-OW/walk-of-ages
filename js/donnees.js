@@ -130,7 +130,7 @@ globalThis.OA = globalThis.OA || {};
     carabine: { heros: 'empire', nom: 'Carabine de voltigeur', degats: 53, portee: 10, arc: 0.25, cadence: 1, recul: 2.6, fort: true,
       tir: { vitesse: 28, prep: 0.4, recharge: 1.8, perce: 3 },
       baionnette: { degats: 11, portee: 1.7, arc: 0.75, cadence: 0.85, recul: 1.1, critique: 0.1 },
-      texte: 'Le canon rayé des tireurs d’élite : la balle porte très loin et traverse trois ennemis. Elle recharge lentement ; la baïonnette est courte.', origine: 'Dans un coffre, au bord des étangs' },
+      texte: 'Le canon rayé des tireurs d’élite : la balle porte très loin et traverse trois ennemis. Elle recharge lentement ; la baïonnette est courte.', origine: 'Dans un coffre, au bivouac' },
     sabrePistolet: { heros: 'empire', nom: 'Sabre et pistolet', degats: 25, portee: 5.5, arc: 0.4, cadence: 1, recul: 1.2,
       tir: { vitesse: 20, prep: 0.1, recharge: 1.0, perce: 1 },
       baionnette: { degats: 16, portee: 1.6, arc: 1.15, cadence: 0.75, recul: 1.4, critique: 0.15 },
@@ -414,10 +414,10 @@ globalThis.OA = globalThis.OA || {};
     // lourd : les coups simples ne le font ni reculer ni broncher ; seuls le 3e coup, la spéciale et la parade l'arrêtent.
     briseur: { nom: 'Briseur d’os', pv: 120, vitesse: 1.7, degats: 20, xp: 3, or: [3, 7], rayon: 0.52,
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.45, lourd: true },
-    ours: { nom: 'Split Lip, l’ours qui ronfle', boss: true, pv: 900, vitesse: 1.9, degats: 22, xp: 15, or: [35, 35], rayon: 1.0,
+    ours: { nom: 'Split Lip, l’ours qui ronfle', boss: true, pv: 1300, vitesse: 1.9, degats: 22, xp: 15, or: [35, 35], rayon: 1.0,
       recup: 0.9, arme: 'hache' },
     // fragile : dégâts multipliés quand il est sonné.
-    mammouth: { nom: 'Vieux-Père, le mammouth égoïste', boss: true, pv: 1500, vitesse: 1.7, degats: 24, xp: 25, or: [60, 60], rayon: 1.45,
+    mammouth: { nom: 'Vieux-Père, le mammouth égoïste', boss: true, pv: 2250, vitesse: 1.7, degats: 24, xp: 25, or: [60, 60], rayon: 1.45,
       recup: 0.9, fragile: 1.5 },
     // Acte II. ia : la façon de se battre, reprise d'un ennemi du premier acte.
     molosse: { nom: 'Molosse de guerre', ia: 'loup', pv: 26, vitesse: 3.6, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
@@ -455,7 +455,7 @@ globalThis.OA = globalThis.OA || {};
     libyen: { nom: 'Lancier libyen', ia: 'piquier', pv: 95, vitesse: 2.0, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.7, larg: 0.9 },
     // Hannibal sur Surus, son dernier éléphant. L'éléphant charge, balaie de la trompe et piétine ; Hannibal, borgne, lance ses javelots d'en haut.
-    hannibal: { nom: 'Hannibal et Troicenbal', boss: true, pv: 1600, vitesse: 1.8, degats: 24, xp: 30, or: [70, 70], rayon: 1.45,
+    hannibal: { nom: 'Hannibal et Troicenbal', boss: true, pv: 3200, vitesse: 1.8, degats: 24, xp: 30, or: [70, 70], rayon: 1.45,
       recup: 0.9, arme: 'falcata', fragile: 1.5 },
     // Acte III : les Danois de Sigfred devant Paris, 885.
     // Le pillard : hache et bouclier rond peint, il frappe vite et revient à la charge.
@@ -475,10 +475,10 @@ globalThis.OA = globalThis.OA || {};
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.5, rayonCoup: 1.5, lourd: true },
     // Rollon le Marcheur : si grand qu'aucun cheval ne pouvait le porter. Il balaie de sa francisque, fonce épaule en avant,
     // abat sa hache au sol quand il est blessé, et rameute ses hommes.
-    rollon: { nom: 'Félicien Maudit-Rouquin', boss: true, pv: 920, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.75,
+    rollon: { nom: 'Félicien Maudit-Rouquin', boss: true, pv: 1750, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.75,
       recup: 0.95, arme: 'francisque' },
     // Sigfred, roi de mer des Danois : grande hache, mur de boucliers, haches de jet ; il appelle ses équipages.
-    sigfred: { nom: 'Humide Jack', boss: true, pv: 1500, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
+    sigfred: { nom: 'Humide Jack', boss: true, pv: 3600, vitesse: 2.1, degats: 23, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.95, fragile: 1.4 },
     // Acte IV : les Anglais devant Orléans, 1429. Tabards blancs à croix rouge, bassinets d'acier.
     // Le coutilier : épée courte et bouclier rond ; il frappe vite et revient à la charge.
@@ -498,7 +498,7 @@ globalThis.OA = globalThis.OA || {};
       prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
     // Melvil Mac Fluffy (nom choisi par Tanguy, d'après le capitaine anglais Talbot) : sa masse, les volées de ses archers,
     // ses chats noirs, et l'heure du thé (voir jeu.js).
-    talbot: { nom: 'Melvil Mac Fluffy', boss: true, pv: 1400, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
+    talbot: { nom: 'Melvil Mac Fluffy', boss: true, pv: 1750, vitesse: 2.0, degats: 21, xp: 16, or: [38, 38], rayon: 0.7,
       recup: 0.95, arme: 'masse', fragile: 1.4 },
     // Archi-Brune de Sainte Bertil, une femme (nom choisi par Tanguy ; le rôle de Glasdale, capitaine des Tourelles) :
     // enchaînement à l'épée, bombarde, poix (voir jeu.js).
@@ -633,7 +633,7 @@ globalThis.OA = globalThis.OA || {};
       prep: 1.0, recup: 1.0, pause: 1.6, appelle: 'androide', cri: 'RENFORTS EN TÉLÉCHARGEMENT' },
     // Boss inventés par Claude, à valider par Tanguy.
     // Le Grille-Pain 3000 : les tartines en éventail, les plaques chauffantes, le bond qui écrase.
-    grillepain: { nom: 'Le Grille-Pain 3000', boss: true, pv: 900, vitesse: 1.9, degats: 20, xp: 16, or: [38, 38], rayon: 0.8,
+    grillepain: { nom: 'Le Grille-Pain 3000', boss: true, pv: 1300, vitesse: 1.9, degats: 20, xp: 16, or: [38, 38], rayon: 0.8,
       recup: 1.0, arme: 'spatule', fragile: 1.4, lourd: true },
     // Madame Cloud, l'intelligence qui flotte sur la station : ses drones, le faisceau, la pluie de données.
     cloud: { nom: 'Madame Cloud', boss: true, pv: 1400, vitesse: 1.8, degats: 20, xp: 30, or: [70, 70], rayon: 0.9,
@@ -667,7 +667,7 @@ globalThis.OA = globalThis.OA || {};
       prep: 0.7, recup: 0.8, pause: 1.0, portee: 1.8, arc: 0.9 },
     // Boss inventés par Claude, à valider par Tanguy.
     // L'hetman Vodkarov : chef cosaque ; charge à travers l'arène (puis s'embourbe), bouteilles de vodka en feu, sabre.
-    vodkarov: { nom: 'L’hetman Vodkarov', boss: true, pv: 1100, vitesse: 2.2, degats: 20, xp: 16, or: [38, 38], rayon: 0.75,
+    vodkarov: { nom: 'L’hetman Vodkarov', boss: true, pv: 1650, vitesse: 2.2, degats: 20, xp: 16, or: [38, 38], rayon: 0.75,
       recup: 0.95, arme: 'sabrePistolet', fragile: 1.4 },
     // Le feld-maréchal von Strudel : forme le carré (invulnérable tant qu'un grenadier tient), canonnade, glace qui craque.
     strudel: { nom: 'Le feld-maréchal von Strudel', boss: true, pv: 1450, vitesse: 1.9, degats: 21, xp: 30, or: [70, 70], rayon: 0.7,
@@ -676,7 +676,7 @@ globalThis.OA = globalThis.OA || {};
     bouquinquant: { nom: 'Lord Bouquinquant', boss: true, pv: 1050, vitesse: 2.2, degats: 17, xp: 16, or: [38, 38], rayon: 0.7,
       recup: 0.95, arme: 'mousqueton', fragile: 1.4 },
     // Le second (nom inventé, d'après Jean Guiton, maire de La Rochelle) : barils de poudre, bond à la dague (voir jeu.js).
-    guiton: { nom: 'Jean Guiton-Grignote', boss: true, pv: 1550, vitesse: 2.1, degats: 21, xp: 30, or: [70, 70], rayon: 0.7,
+    guiton: { nom: 'Jean Guiton-Grignote', boss: true, pv: 3100, vitesse: 2.1, degats: 21, xp: 30, or: [70, 70], rayon: 0.7,
       recup: 0.9, fragile: 1.4 },
     // Les chats noirs de Melvil : petits, très rapides, ils bondissent sans arrêt.
     chat: { nom: 'Chat noir', ia: 'loup', pv: 16, vitesse: 4.4, degats: 7, xp: 1, or: [0, 1], rayon: 0.3,
@@ -1310,7 +1310,7 @@ globalThis.OA = globalThis.OA || {};
     intro: [
       'Novembre 885. Les Danois remontent la Seine : sept cents navires, des milliers d’hommes.',
       'Ils veulent passer Paris pour piller la Bourgogne. Le comte Eudes a fermé le fleuve et tient la Cité.',
-      'Tu es Michel Saint-Michel, cavalier de sa garde. Ton cheval est tombé. Rejoins Paris par la rive.',
+      'Tu es Michel Saint-Michel, cavalier de sa garde. Ton cheval est blessé : laisse-le à l’abri et rejoins Paris à pied, par la rive.',
     ],
     zones: [
       { x: 9, x0: 4, x1: 20, vagues: [

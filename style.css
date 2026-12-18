@@ -326,3 +326,7 @@ input.code:focus { border-color: var(--ocre-vif); }
 .selection .liste { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 .selection .liste button { text-align: left; }
 body.tactile input.code { -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+/* Second audit GPT : texte clair sur le bouton cramoisi de la Renaissance ; bouton de départ en haut du camp. */
+body[data-age="renais"] button.principal { color: #fbefe2; text-shadow: 0 1px 0 rgb(0 0 0 / .35); }
+body[data-age="renais"] .choix button.principal span { color: #f1dcc8; }
+.boutons.haut { margin: 4px 0 14px; justify-content: flex-start; }

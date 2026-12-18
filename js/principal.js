@@ -347,23 +347,20 @@
   }
 
   // ---------- Écrans ----------
-  const TOUCHES = '<div class="touches">'
-    + '<span>Se déplacer</span><span>Flèches ou ZQSD</span>'
-    + '<span>Frapper</span><span>J ou X</span>'
-    + '<span>Parade (niveau 2)</span><span>L ou V, en maintenant</span>'
-    + '<span>Attaque spéciale (niveau 3)</span><span>K ou C</span>'
-    + '<span>Boire une potion</span><span>I ou B</span>'
-    + '<span>Changer d’arme</span><span>A (précédente) ou E (suivante)</span>'
-    + '<span>Pause</span><span>Échap</span></div>';
-  const TOUCHES_TACTILES = '<div class="touches">'
-    + '<span>Se déplacer</span><span>Pouce gauche, n’importe où à gauche</span>'
-    + '<span>Frapper</span><span>Le grand bouton</span>'
-    + '<span>Parade (niveau 2)</span><span>Maintenir « Parade »</span>'
-    + '<span>Attaque spéciale (niveau 3)</span><span>« Spéciale »</span>'
-    + '<span>Boire une potion</span><span>« Potion »</span>'
-    + '<span>Changer d’arme</span><span>Toucher le nom de l’arme</span>'
-    + '<span>Pause</span><span>Bouton en haut à droite</span></div>';
-  const aide = () => (tactile ? TOUCHES_TACTILES : TOUCHES);
+  // L'aide suit le héros (second audit GPT) : la navette de Gisèle prend V, les grenades de Firmin sont là dès le départ.
+  const aide = () => {
+    const H = OA.HEROS || {}, nav = !!H.navette, gre = !!H.grenades;
+    const l = (a, b) => '<span>' + a + '</span><span>' + b + '</span>';
+    return '<div class="touches">' + (tactile
+      ? l('Se déplacer', 'Pouce gauche, n’importe où à gauche') + l('Frapper', 'Le grand bouton') + l('Parade (niveau 2)', 'Maintenir « Parade »')
+        + (gre ? l('Grenades (dès le départ)', 'Le bouton des grenades') : l('Attaque spéciale (niveau 3)', '« Spéciale »'))
+        + (nav ? l('Navette : monter, descendre, l’appeler', '« Navette »') : '')
+        + l('Boire une potion', '« Potion »') + l('Changer d’arme', 'Toucher le nom de l’arme') + l('Pause', 'Bouton en haut à droite')
+      : l('Se déplacer', 'Flèches ou ZQSD') + l('Frapper', 'J ou X') + l('Parade (niveau 2)', nav ? 'L, en maintenant' : 'L ou V, en maintenant')
+        + (gre ? l('Grenades (dès le départ)', 'K ou C') : l('Attaque spéciale (niveau 3)', 'K ou C'))
+        + (nav ? l('Navette : monter, descendre, l’appeler', 'N ou V') : '')
+        + l('Boire une potion', 'I ou B') + l('Changer d’arme', 'A (précédente) ou E (suivante)') + l('Pause', 'Échap')) + '</div>';
+  };
 
   function montrer(nom, html, cl) {
     const haut = ecran === nom ? $('panneau').scrollTop : 0; // on reste où l'on était quand l'écran se redessine (un achat au camp)
@@ -411,7 +408,11 @@
   function ecranCamp() {
     decor();
     const niv = niveauDe(save.xp), x = xpTexte(), S = OA.SEUILS_XP, bo = OA.jeu.bonus(save);
-    let h = '<h1>Le camp</h1><p class="doux">Entre deux combats : dépense tes ' + OA.epoque().monnaie + ' pour devenir plus fort, choisis ton arme, puis repars.</p><div class="camp">';
+    let h = '<h1>Le camp</h1><p class="doux">Entre deux combats : dépense tes ' + OA.epoque().monnaie + ' pour devenir plus fort, choisis ton arme, puis repars.</p>';
+    // Second audit GPT : le bouton pour repartir, visible dès l'arrivée au camp.
+    const prochainNiv = NIVEAUX[save.niveau];
+    if (prochainNiv && ouvert(save.niveau)) h += '<div class="boutons haut"><button class="principal" data-a="partir" data-v="' + save.niveau + '">Partir au combat : ' + prochainNiv.titre + '</button></div>';
+    h += '<div class="camp">';
 
     h += '<div class="carte"><h2>' + OA.HEROS.nom + '</h2><p>' + OA.HEROS.titre[0].toUpperCase() + OA.HEROS.titre.slice(1) + '.</p>'
       + '<div><b>Niveau ' + niv + '</b> sur 5</div>'
