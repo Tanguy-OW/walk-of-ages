@@ -2605,6 +2605,8 @@
   }
   // ---------- Les lieux marquants (second audit GPT, 18 déc.) ----------
   // Un grand monument par âge, au bord du chemin, dans le premier niveau : on reconnaît l'époque d'un coup d'œil.
+  // Les trois plus hauts (campanile, phare, tour du futur) sont posés plus petits : sinon leur sommet sort de l'écran.
+  const LIEU_HAUT = new Set(['lombardie', 'sword', 'megapole']);
   const LIEUX = {
     // I. La grande hutte en os de mammouth (comme à Mejyritch, il y a 15 000 ans) : un dôme de peaux, cerclé d'os et de mâchoires,
     // l'entrée sous une arche de deux défenses, la fumée du foyer.
@@ -6120,7 +6122,7 @@
         case 'parabole': poserDecor('parabole', it.x, it.y, it.z, () => dParabole(), true); break;
         case 'blockhaus': poserDecor('blockhaus', it.x, it.y, it.z, () => dBlockhaus(), true); break;
         case 'moulin': poserDecor('moulin', it.x, it.y, it.z, () => dMoulin(), true); break;
-        case 'lieu': poserDecor('lieu-' + it.v, it.x, it.y, it.z, () => ech(0.78, () => LIEUX[it.v]()), true); break;
+        case 'lieu': poserDecor('lieu-' + it.v, it.x, it.y, it.z, () => ech(LIEU_HAUT.has(it.v) ? 0.56 : 0.78, () => LIEUX[it.v]()), true); break;
         case 'tasSel': { const s0 = it.s; poserDecor('tasSel' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMeule(s0 * 1.1, true), true); break; }
         case 'meule': { const s0 = it.s; poserDecor('meule' + Math.round(s0 * 12), it.x, it.y, it.z, () => dMeule(s0 * 1.3), true); break; }
         case 'olivier': { const s0 = it.s; poserDecor('olivier' + Math.round(s0 * 12), it.x, it.y, it.z, () => dOlivier(0, 0, s0 * 1.5), true); break; }
