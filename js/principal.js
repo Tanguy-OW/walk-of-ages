@@ -28,7 +28,10 @@
     delete save.banc[id];
     save.heros = id;
     OA.HEROS = OA.PERSOS[id];
+    habiller();
   }
+  // Les menus et la fiche du héros prennent l'habillage de son âge (style.css, body[data-age]).
+  function habiller() { if (save && document.body.dataset.age !== save.heros) document.body.dataset.age = save.heros; }
   function charger() {
     try {
       const s = JSON.parse(localStorage.getItem(CLE));
@@ -219,6 +222,7 @@
   }
 
   function majHud(dt) {
+    habiller();
     const j = P.joueur, niv = niveauDe(save.xp);
     txt('h-niveau', 'Niveau ' + niv);
     // En navette, la barre de vie montre la coque (en bleu).
@@ -352,6 +356,7 @@
   function montrer(nom, html, cl) {
     const haut = ecran === nom ? $('panneau').scrollTop : 0; // on reste où l'on était quand l'écran se redessine (un achat au camp)
     ecran = nom;
+    habiller();
     $('panneau').className = 'panneau' + (cl ? ' ' + cl : '');
     $('panneau').innerHTML = html;
     $('panneau').scrollTop = haut;
