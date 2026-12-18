@@ -3,6 +3,8 @@
 (function (OA) {
   // Avec « ?essai » au bout de l'adresse, le jeu range sa sauvegarde à part : les tests ne touchent jamais à la vraie partie.
   const ESSAI = /[?&]essai\b/.test(location.search) ? '.essai' : '';
+  // Les outils de test (camp, pause, « ?epoque=N ») ne servent qu'avec « ?essai » : la version publique ne les montre pas.
+  const OUTILS = !!ESSAI;
   const CLE = 'os-et-acier.sauvegarde.v1' + ESSAI, CLE_REGLAGES = 'os-et-acier.reglages.v1';
   const NIVEAUX = OA.NIVEAUX;
   const $ = (id) => document.getElementById(id);
@@ -515,12 +517,12 @@
     h += '</div></div>';
 
     h += '<div class="boutons"><button data-a="titre">Écran-titre</button>' + (save.toutOuvert ? '<button data-a="selection">Choisir un niveau</button>' : '<button class="mini" data-a="code">Code secret</button>') + '</div>'
-      + '<details class="outils"' + (outilsOuverts ? ' open' : '') + '><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
+      + (!OUTILS ? '' : '<details class="outils"' + (outilsOuverts ? ' open' : '') + '><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
       + '<button class="mini" data-a="testNiveau">Monter d’un niveau</button><button class="mini" data-a="testOr">+ 200 or</button>'
       + '<button class="mini" data-a="testOuvrir">Ouvrir tous les niveaux</button>'
       + (suivant() ? '<button class="mini" data-a="testRome">Débloquer l’époque suivante</button>' : '')
       + '<button class="mini" data-a="testDiff">Difficulté : ' + OA.DIFFICULTES[save.difficulte || 'normal'].nom + ' (changer)</button>'
-      + '<button class="mini" data-a="testEffacer">Effacer la sauvegarde</button></div></details>';
+      + '<button class="mini" data-a="testEffacer">Effacer la sauvegarde</button></div></details>');
     montrer('camp', h, 'large');
   }
   let outilsOuverts = false;
@@ -580,8 +582,8 @@
     if (ecran !== 'jeu') return;
     montrer('pause', '<h1>Pause</h1>' + aide()
       + '<div class="boutons"><button class="principal" data-a="reprendre">Reprendre</button><button data-a="partir">Recommencer le niveau</button><button data-a="camp">Quitter vers le camp</button></div>'
-      + '<details class="outils"><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
-      + '<button class="mini" data-a="testNiveauJeu">Monter d’un niveau</button><button class="mini" data-a="testSoin">Soin complet</button></div></details>');
+      + (!OUTILS ? '' : '<details class="outils"><summary>Outils de test (pour toi, pas pour le joueur)</summary><div class="boutons">'
+      + '<button class="mini" data-a="testNiveauJeu">Monter d’un niveau</button><button class="mini" data-a="testSoin">Soin complet</button></div></details>'));
   }
 
   const duree = (s) => Math.floor(s / 60) + ' min ' + String(Math.floor(s % 60)).padStart(2, '0') + ' s';
@@ -741,7 +743,7 @@
   // et la partie démarre à son niveau en cours (le premier de Rome s'il n'a jamais joué).
   // « ?epoque=3 » fait de même pour l'acte III (et ouvre aussi le légionnaire).
   const ep = (location.search.match(/[?&]epoque=(\d+)\b/) || [])[1], idEp = ep && OA.ORDRE[ep - 1];
-  if (idEp && OA.PERSOS[idEp]) {
+  if (OUTILS && idEp && OA.PERSOS[idEp]) {
     if (!save.difficulte) save.difficulte = 'normal';
     for (const id of OA.ORDRE.slice(1, OA.ORDRE.indexOf(idEp) + 1)) ouvrirHeros(id);
     changerHeros(idEp); N = NIVEAUX[save.niveau]; sauver(); lancer();
@@ -749,5 +751,6 @@
   requestAnimationFrame(boucle);
 
   // Accès pour les tests.
+  if (!OUTILS) for (const k of Object.keys(ACTIONS)) if (/^test/.test(k)) ACTIONS[k] = () => {};
   globalThis.__OA = { get P() { return P; }, get save() { return save; }, get ecran() { return ecran; }, get N() { return N; }, touches, appuis, ACTIONS };
 })(globalThis.OA);
