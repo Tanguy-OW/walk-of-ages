@@ -71,6 +71,8 @@
     tison: () => { bruit(0.28, 900, 0.5, 0.6); ton(260, 90, 0.2, 'triangle', 0.3); },
     // La détonation d'une arme à feu : un claquement sec, puis le grondement de la poudre.
     tir: () => { bruit(0.08, 2600, 0.7, 1.2); bruit(0.35, 260, 0.6, 0.8); ton(150, 50, 0.25, 'sine', 0.35); },
+    // La rafale : un claquement court et sec à chaque balle.
+    rafale: () => { bruit(0.05, 2200, 0.45, 1.3); ton(120, 60, 0.06, 'square', 0.12); },
     achat: () => { ton(880, 880, 0.09, 'triangle', 0.2); ton(1320, 1320, 0.2, 'triangle', 0.2, 0.08); },
   };
 

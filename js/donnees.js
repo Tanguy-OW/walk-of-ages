@@ -35,9 +35,13 @@ globalThis.OA = globalThis.OA || {};
     // Il lance des grenades (choix de Tanguy) : la touche de l'attaque spéciale les lance, dès le niveau 1.
     guerre: { id: 'guerre', nom: 'Firmin Gratte-Boue', titre: 'poilu du 151e régiment d’infanterie', pv: 100, vitesse: 4.5, arme: 'lebel',
       acte: 'Acte VIII — Grande Guerre', special: 'Les Grenades', parure: 'Couleurs de la capote', coffre: 'coffre', grenades: true },
+    // Acte IX : un commando français du débarquement en Normandie (6 juin 1944). Nom inventé par Claude, Tanguy l'a laissé choisir.
+    // Sa mitraillette tire en rafale tant qu'on garde le bouton enfoncé, et chauffe (choix de Tanguy).
+    commando: { id: 'commando', nom: 'Raymond Pied-Mouillé', titre: 'commando du 1er bataillon de fusiliers marins', pv: 100, vitesse: 4.6, arme: 'thompson',
+      acte: 'Acte IX — Seconde Guerre mondiale', special: 'Le Plongeon', parure: 'Couleurs du béret', coffre: 'coffre' },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire', 'guerre'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire', 'guerre', 'commando'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -135,6 +139,16 @@ globalThis.OA = globalThis.OA || {};
       texte: 'Le fusil-mitrailleur : il crache les balles l’une après l’autre, sans presque recharger. Chaque balle frappe moins fort.', origine: 'Dans un coffre, au fond du bois des Caures' },
     pelle: { heros: 'guerre', nom: 'Pelle-bêche', degats: 17, portee: 1.55, arc: 1.2, cadence: 0.8, recul: 1.6, critique: 0.18, fort: true,
       texte: 'La petite pelle du fantassin, affûtée sur le côté : on creuse avec, et dans la tranchée, on se bat avec. Large et rapide.', origine: 'Sur le Hauptmann Kartoffel' },
+    // Les armes de Raymond. rafale : elles tirent tant qu'on garde le bouton enfoncé ; chaque balle les chauffe (chauffe),
+    // elles refroidissent quand on lâche (refroidit, par seconde) ; la jauge pleine, l'arme se bloque jusqu'à refroidir.
+    thompson: { heros: 'commando', nom: 'Mitraillette Thompson', degats: 6, portee: 6.5, arc: 0.3, cadence: 1, recul: 0.5,
+      tir: { vitesse: 24, prep: 0.05, recharge: 0.1, perce: 1, rafale: true, chauffe: 0.045, refroidit: 0.65, disperse: 0.14, marche: 0.8 },
+      texte: 'La mitraillette des commandos : garde le bouton enfoncé, elle tire en rafale. Mais elle chauffe : quand la jauge est pleine, elle se bloque le temps de refroidir.' },
+    bren: { heros: 'commando', nom: 'Fusil-mitrailleur Bren', degats: 11, portee: 8.5, arc: 0.3, cadence: 1, recul: 1.0,
+      tir: { vitesse: 27, prep: 0.05, recharge: 0.17, perce: 2, rafale: true, chauffe: 0.07, refroidit: 0.5, disperse: 0.06, marche: 0.5 },
+      texte: 'Plus lourd que la mitraillette : il tire plus loin, plus fort, et traverse deux ennemis. Mais on marche lentement en tirant, et il chauffe vite.', origine: 'Dans un coffre, derrière les dunes' },
+    poignard: { heros: 'commando', nom: 'Poignard de commando', degats: 15, portee: 1.4, arc: 1.0, cadence: 0.6, recul: 1.1, critique: 0.3,
+      texte: 'Le poignard des commandos, long et fin : de près, il frappe très vite, et souvent là où ça fait mal. Il ne chauffe jamais.', origine: 'Sur le baron von Roulette' },
   };
 
 
@@ -173,6 +187,9 @@ globalThis.OA = globalThis.OA || {};
     grappa: { heros: 'renais', nom: 'Grappa', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Grappa : l’eau-de-vie des paysans lombards ; tu cours un tiers plus vite pendant 20 secondes.' },
     singe: { heros: 'guerre', nom: 'Boîte de singe', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Boîte de singe : le bœuf en conserve des tranchées ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     adrian: { heros: 'guerre', nom: 'Casque Adrian', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Casque Adrian : le casque d’acier bleu horizon ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    camembert: { heros: 'commando', nom: 'Camembert', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Camembert : offert par une fermière normande, bien coulant ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    beretVert: { heros: 'commando', nom: 'Béret vert', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Béret vert : celui des commandos ; il ne protège de rien, mais on se bat comme si. Il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    calva: { heros: 'commando', nom: 'Calvados', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Calvados : l’eau-de-vie de pomme normande ; tu cours un tiers plus vite pendant 20 secondes.' },
     gnole: { heros: 'guerre', nom: 'Gnôle', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Gnôle : un quart d’eau-de-vie avant l’assaut ; tu cours un tiers plus vite pendant 20 secondes.' },
     soupe: { heros: 'empire', nom: 'Soupe à l’oignon', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Soupe à l’oignon : brûlante, au bivouac ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     capote: { heros: 'empire', nom: 'Capote', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Capote : l’épais manteau de laine du grognard ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
@@ -533,6 +550,30 @@ globalThis.OA = globalThis.OA || {};
     // Le colonel Bretzel dans son char, le Mastodonte : blindé de face, il tourne lentement ; canon, mitrailleuse, écrasement.
     bretzel: { nom: 'Le colonel Bretzel et son Mastodonte', boss: true, pv: 1150, vitesse: 1.5, degats: 18, xp: 30, or: [70, 70], rayon: 1.15,
       recup: 0.9, fragile: 1.3, lourd: true },
+    // Acte IX : la Normandie, 6 juin 1944. Les soldats allemands du mur de l'Atlantique.
+    berger: { nom: 'Berger allemand', ia: 'loup', pv: 34, vitesse: 3.8, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
+      prep: 0.55, recup: 0.75, pause: 1.3 },
+    landser: { nom: 'Fantassin allemand', ia: 'chasseur', pv: 80, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.6, recup: 0.7, pause: 0.85, portee: 1.6, arc: 1.0 },
+    // Le tireur d'élite : il vise longtemps, sa balle part très vite ; la ligne rouge prévient.
+    tireur44: { nom: 'Tireur d’élite', ia: 'lanceur', pv: 32, vitesse: 2.3, degats: 16, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.1, recup: 0.7, pause: 2.4, tireur: true, balle: true },
+    // Le servant de mortier : l'obus tombe là où tu te tiens.
+    mortier: { nom: 'Servant de mortier', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.2, recup: 0.8, pause: 2.5, rayonCoup: 1.5, tireur: true },
+    // Le gros feldwebel : il ne bronche pas sous les coups simples ; il frappe à la crosse.
+    feldwebel: { nom: 'Gros feldwebel', ia: 'briseur', pv: 170, vitesse: 1.8, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
+    // Le Goliath : une petite chenillette pleine d'explosif, filoguidée. Elle roule vers toi et saute ; une rafale la fait sauter
+    // là où elle est, et l'explosion blesse tout ce qui est autour, le général compris.
+    goliath: { nom: 'Goliath', ia: 'goliath', pv: 26, vitesse: 2.5, degats: 24, xp: 1, or: [0, 0], rayon: 0.42, invoque: true },
+    // Boss inventés par Claude, à valider par Tanguy.
+    // Le baron von Roulette tient le casino de Ouistreham : la roulette (le sol rouge ou noir saute), les jetons en éventail, le râteau.
+    roulette: { nom: 'Le baron von Roulette', boss: true, pv: 1150, vitesse: 2.1, degats: 18, xp: 16, or: [38, 38], rayon: 0.7,
+      recup: 0.95, arme: 'poignard', fragile: 1.4 },
+    // Le général Choucroute : ses Goliath, le tir de barrage, son pistolet.
+    choucroute: { nom: 'Le général Choucroute', boss: true, pv: 1400, vitesse: 1.8, degats: 20, xp: 30, or: [70, 70], rayon: 0.72,
+      recup: 0.9, fragile: 1.4 },
     // Acte VII : Austerlitz, les Russes et les Autrichiens.
     fantassinR: { nom: 'Fantassin russe', ia: 'chasseur', pv: 66, vitesse: 2.5, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
       prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.8, arc: 0.9 },
@@ -2103,7 +2144,132 @@ globalThis.OA = globalThis.OA || {};
     ],
   });
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME];
+  // ---------- Acte IX : la Seconde Guerre mondiale, le débarquement en Normandie (6 juin 1944) ----------
+  // Choix de Tanguy (18 déc.) : la Normandie, la mitraillette. Terrains de l'acte I, retournés autrement que ceux de l'acte VI.
+  const NORMANDS = { loup: 'berger', cavalier: 'berger', chasseur: 'landser', lanceur: 'tireur44', braise: 'mortier', briseur: 'feldwebel',
+    ours: 'roulette', mammouth: 'choucroute' };
+  const OBJETS_IX = { lance: 'bren', hache: 'bren', viande: 'camembert', peau: 'beretVert', herbe: 'calva' };
+
+  // Niveau 1 : Sword Beach, 6 juin 1944 au matin. Les 177 commandos français du commandant Kieffer débarquent à Colleville.
+  const SWORD = Object.assign(terrainDe(VALLEE, false, NORMANDS, OBJETS_IX), {
+    id: 'sword',
+    heros: 'commando',
+    titre: 'Sword Beach',
+    epoque: 'Seconde Guerre mondiale',
+    decor: 'sword',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'la route de Ouistreham',
+    musique: { ton: 1 },
+    textes: {
+      libre: ['La plage est à nous', 'Derrière les dunes, la route file vers Ouistreham. Les Allemands ont fait d’un casino une forteresse.'],
+      victoire: ['Les dunes sont passées', 'Il est huit heures et demie. Les commandos français sont à terre, les premiers de leur pays à revenir en France.'],
+      defaite: 'Le sable te garde',
+    },
+    intro: [
+      '6 juin 1944, sept heures et demie du matin. Des milliers de bateaux arrivent sur les plages de Normandie : c’est le débarquement.',
+      'Parmi eux, 177 commandos français. Ils ont quitté la France il y a quatre ans. Ils rentrent chez eux, par la mer.',
+      'Tu es Raymond Pied-Mouillé, commando. Garde le bouton de frappe enfoncé : ta mitraillette tire en rafale. Mais attention, elle chauffe.',
+    ],
+    conseils: [
+      { x: 0, id: 'bougerIX', texte: 'Flèches ou ZQSD : va vers la droite. Garde J (ou X) enfoncé : ta mitraillette tire en rafale, et tu peux marcher en tirant.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Garde « Frapper » enfoncé : ta mitraillette tire en rafale.' },
+      { x: 8, id: 'chauffe', texte: 'La jauge au-dessus de ta tête, c’est la chaleur de ta mitraillette. Pleine, elle se bloque un moment : tire par courtes rafales.' },
+      { x: 30, id: 'tireur44', texte: 'Le tireur d’élite vise longtemps avant de tirer : sors de la ligne rouge, ou mets un obstacle entre lui et toi.' },
+      { x: 52, id: 'bren', texte: 'Un coffre, derrière les dunes : il cache un fusil-mitrailleur Bren. Plus lourd, plus fort, il tire plus loin. A ou E pour changer d’arme.' },
+    ],
+  });
+
+  // Niveau 2 : le casino de Ouistreham. Les Allemands en ont fait un blockhaus. Au bout, le baron von Roulette.
+  const CASINO = Object.assign(terrainDe(GROTTE, true, NORMANDS, OBJETS_IX), {
+    id: 'casino',
+    heros: 'commando',
+    titre: 'Le casino de Ouistreham',
+    epoque: 'Seconde Guerre mondiale',
+    decor: 'casino',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'le baron von Roulette',
+    musique: { ton: -2 },
+    textes: {
+      boss: 'Avant la guerre, il était croupier. Il a gardé son nœud papillon, sa roulette et son râteau. Il dit que la banque gagne toujours.',
+      bossTombe: ['Le baron von Roulette ferme la table', 'Il range ses jetons, salue bien bas, et annonce que le casino est fermé pour travaux.'],
+      victoire: ['Le casino est pris', 'Le blockhaus du casino est tombé. Les commandos repartent aussitôt : des parachutistes les attendent, plus loin, sur un pont.'],
+      defaite: 'La banque te garde',
+    },
+    intro: [
+      'Ouistreham, le même matin. Sur le front de mer, les Allemands ont rasé le casino et coulé à sa place un blockhaus de béton.',
+      'C’est la mission des commandos français : le prendre. Un char vient les aider à défoncer les murs.',
+      'Entre dans le casino. Trouve celui qui tient la banque.',
+    ],
+    appels: [
+      { texte: 'Le baron von Roulette agite sa clochette : ses croupiers sortent des tranchées.', qui: [{ t: 'landser', de: 'haut', dx: -4 }, { t: 'landser', de: 'bas', dx: 4 }] },
+      { texte: 'Le baron von Roulette claque des doigts : « Messieurs, à vos postes ! »', qui: [{ t: 'feldwebel', de: 'arriere', y: 2 }, { t: 'tireur44', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'blockhaus', texte: 'Les murs de béton coupent le chemin : passe par les brèches. Tes balles ne traversent pas le béton.' },
+      { x: 26, id: 'mortier', texte: 'Le servant de mortier vise là où tu te tiens : sors du cercle rouge avant que l’obus tombe.' },
+      { x: 50, id: 'feldwebel', texte: 'Le gros feldwebel ne bronche pas sous tes balles. Recule en tirant, sors de son cercle rouge.' },
+      { x: 72, id: 'roulette', texte: 'Quand le baron lance sa roulette, le sol se couvre de cases rouges ou noires : celles de la couleur annoncée vont sauter, mets-toi sur l’autre. Ses jetons volent en éventail, et son râteau te tire vers lui : pare-le.' },
+    ],
+  });
+
+  // Niveau 3 : le pont de Bénouville, midi. Les parachutistes anglais le tiennent depuis la nuit ; les commandos arrivent au son de la cornemuse.
+  const PEGASUS = Object.assign(terrainDe(FLEUVE, false, NORMANDS, OBJETS_IX), {
+    id: 'pegasus',
+    heros: 'commando',
+    titre: 'Le pont de Bénouville',
+    epoque: 'Seconde Guerre mondiale',
+    decor: 'pegasus',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le pont',
+    musique: { ton: 4 },
+    textes: {
+      libre: ['Le pont tient', 'Les parachutistes vous accueillent en criant. Le joueur de cornemuse n’a pas cessé de jouer.'],
+      victoire: ['La jonction est faite', 'Ceux qui sont venus par la mer ont rejoint ceux qui sont tombés du ciel. Plus loin, dans le bocage, les Allemands se regroupent.'],
+      defaite: 'Le canal te garde',
+    },
+    intro: [
+      'Midi. Cette nuit, des parachutistes anglais ont pris par surprise le pont de Bénouville, sur le canal de Caen. Depuis, ils le tiennent.',
+      'Les commandos marchent pour les rejoindre. Devant eux, un joueur de cornemuse joue sans s’arrêter, sous les balles.',
+      'Rejoins le pont avant que les Allemands ne le reprennent.',
+    ],
+    conseils: [
+      { x: 0, id: 'canal', texte: 'Le canal coupe la plaine : suis la berge. Tes balles volent par-dessus l’eau.' },
+      { x: 40, id: 'berger', texte: 'Les bergers allemands courent vite et en meute : une rafale avant qu’ils arrivent, puis recule.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte IX : le bocage. Au bout, le général Choucroute et ses Goliath.
+  const BOCAGE = Object.assign(terrainDe(STEPPE, true, NORMANDS, OBJETS_IX), {
+    id: 'bocage',
+    heros: 'commando',
+    titre: 'Le bocage',
+    epoque: 'Seconde Guerre mondiale',
+    decor: 'bocage',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'le général Choucroute',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Le général Choucroute a inventé une arme secrète : de petites chenillettes pleines d’explosif, qu’il guide avec un fil. Il les appelle ses Goliath. Elles l’adorent.',
+      bossTombe: ['Le général Choucroute se rend', 'Il lâche ses fils, lève les bras, et demande s’il peut garder un Goliath comme animal de compagnie.'],
+      victoire: ['La Normandie est libre', 'Août 1944. Les Allemands reculent ; Paris est libérée le 25. Raymond, lui, a enfin les pieds secs. Le neuvième âge s’achève.'],
+      defaite: 'Le bocage te garde',
+    },
+    intro: [
+      'Juin 1944. Derrière les plages, la Normandie est un labyrinthe : des champs minuscules, bordés de haies épaisses comme des murs.',
+      'Les Allemands se cachent derrière chaque haie. Leur général a une arme nouvelle, qu’il a hâte d’essayer.',
+      'Traverse le bocage. Arrête le général Choucroute.',
+    ],
+    appels: [
+      { texte: 'Le général Choucroute siffle : ses fantassins sortent des haies.', qui: [{ t: 'landser', de: 'haut', dx: -4 }, { t: 'mortier', de: 'bas', dx: 4 }] },
+      { texte: 'Le général Choucroute tape du pied : « Les feldwebels ! »', qui: [{ t: 'feldwebel', de: 'arriere', y: 4.5 }, { t: 'tireur44', de: 'haut', dx: 0 }] },
+      { texte: 'Le général Choucroute hurle : tout le monde dehors.', qui: [{ t: 'landser', de: 'haut', dx: -3 }, { t: 'landser', de: 'bas', dx: 3 }, { t: 'berger', de: 'avant', y: 4.5 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'haies', texte: 'Les haies coupent le chemin : contourne-les, les Allemands attendent derrière.' },
+      { x: 95, id: 'choucroute', texte: 'Les Goliath roulent vers toi et sautent : tire dessus quand ils passent près du général, l’explosion le blesse. Quand il crie « Feuer frei ! », les obus tombent dans les cercles orange : sors-en.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME, SWORD, CASINO, PEGASUS, BOCAGE];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   const VIRAGES = {
     vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
@@ -2113,6 +2279,7 @@ globalThis.OA = globalThis.OA || {};
     re: [3, 40, 0], saintmartin: [3, 36, 0, 72], marais: [4, 44, 0], digue: [3, 40, 0, 94],
     bivouac: [4, 40, 0], sokolnitz: [5, 44, 0, 90], pratzen: [4, 42, 0, 86], etangs: [4, 46, 0, 93],
     caures: [4, 42, 0], douaumont: [5, 46, 0.5, 91], voie: [4, 40, 0, 86], morthomme: [4, 44, 0, 93],
+    sword: [3, 40, 0.5], casino: [3, 36, 0.5, 72], pegasus: [4, 44, 0.5], bocage: [3, 40, 0.5, 94],
   };
   // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
   // qui avance dans l'eau. Un coffre attend au fond de chacun.
@@ -2124,6 +2291,7 @@ globalThis.OA = globalThis.OA || {};
     re: [67, 44], saintmartin: [19, 39], marais: [70, 46], digue: [68, 43],
     bivouac: [25, 44], sokolnitz: [28, 47], pratzen: [26.5, 86], etangs: [28, 71],
     caures: [26, 46], douaumont: [5, 46, 0.5, 91], voie: [26.5, 85], morthomme: [28, 70],
+    sword: [67, 44], casino: [19, 39], pegasus: [70, 46], bocage: [68, 43],
   };
   for (const N of OA.NIVEAUX) {
     const rc = RECOINS[N.id];

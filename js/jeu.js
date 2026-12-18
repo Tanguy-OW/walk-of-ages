@@ -58,6 +58,14 @@
   const KARTOFFEL = { terre: 4.6, cadence: 1.5, rayonLance: 1.4, degLance: 11, rayonGaz: 1.7, gaz: 6, dpsGaz: 5, vitGaz: 0.8, porteeMasse: 2.3, arcMasse: 1.1, grenadeX: 1.6 };
   const PREP_BRETZEL = { canon: 1.15, ecrase: 0.7 };
   const BRETZEL = { pivot: 0.75, blinde: 0.3, front: 0.45, lonCanon: 11, largCanon: 1.3, degCanon: 20, arrose: 2.0, cadenceMG: 0.22, degMG: 5, vitMG: 14, lonEcrase: 3.6, grenadeX: 1.3 };
+  // Le baron von Roulette (acte IX) : la roulette (des cases rouges ou noires couvrent l'arène ; celles de la couleur annoncée sautent),
+  // les jetons lancés en éventail, le râteau de croupier qui tire le héros vers lui.
+  const PREP_ROULETTE = { roulette: 1.9, rateau: 0.7 };
+  const ROULETTE = { pas: 2.3, rayon: 1.0, degCase: 18, jetons: 5, ecart: 0.85, vitJeton: 11, degJeton: 8, porteeRateau: 2.8, arcRateau: 0.8, tire: 9 };
+  // Le général Choucroute : ses Goliath (des chenillettes explosives qui roulent vers le héros), le tir de barrage, le pistolet.
+  const PREP_CHOUCROUTE = { canne: 0.6 };
+  const CHOUCROUTE = { goliathMax: 3, obus: 5, rayonObus: 1.5, degObus: 18, prepObus: 1.4, pasObus: 0.3, tirs: 3, cadenceTir: 0.3, vitBalle: 13, degBalle: 10,
+    rayonGoliath: 1.9, degGoliath: 22, degGoliathBoss: 110, degGoliathEnnemi: 60, bip: 0.9, vieGoliath: 8, porteeCanne: 2.0, arcCanne: 1.0 };
   const PREP_GLACIDAS = { combo: 0.6, suite: 0.34, poix: 0.9 };
   const GLACIDAS = { porteeEpee: 2.4, arcEpee: 1.0, bande: 2.4, degBombarde: 22, rayonPoix: 1.3, feu: 8, dpsFeu: 7, feuxMax: 6 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
@@ -313,6 +321,8 @@
     // Un ennemi qui a lancé son attaque ne s'arrête que sur un coup fort (3e coup, spéciale), sauf en Facile.
     // Un ennemi lourd ne bronche pas sous les coups simples.
     if (e.d.lourd && !fort) { e.kx += nx * recul * 0.15; e.ky += ny * recul * 0.15; return; }
+    // Une balle de rafale pique sans arrêter : sinon la mitraillette clouerait tout le monde sur place.
+    if (P.parRafale) { e.kx += nx * recul * 0.25; e.ky += ny * recul * 0.25; return; }
     const lance = e.etat === 'prep' || e.etat === 'frappe';
     if (lance && !fort && !P.diff.interrompt && !e.d.tireur) { e.kx += nx * recul * 0.3; e.ky += ny * recul * 0.3; return; }
     e.kx += nx * recul; e.ky += ny * recul;
@@ -329,6 +339,7 @@
 
   function tuer(P, e, nx, ny) {
     e.etat = 'mort'; e.t = 0; e.jeton = false; e.pv = 0; e.z = 0;
+    if (e.d.ia === 'goliath') exploserGoliath(P, e);
     e.kx = (nx || 0) * 6; e.ky = (ny || 0) * 6;
     const lieu = { x: borne(e.x, 0.6, P.N.longueur - 1.2), y: 0 };
     lieu.y = borne(e.y, OA.yMin(P.N, lieu.x, 0.6), OA.yMax(P.N, lieu.x, 0.6));
@@ -398,13 +409,22 @@
   }
   // Les armes à feu : une balle part dans la direction visée. Elle traverse jusqu'à perce ennemis ; puis il faut recharger.
   function tirer(P) {
-    const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir, n = t.plombs || 1, a0 = Math.atan2(j.fy, j.fx);
+    const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir, n = t.plombs || 1, a0 = Math.atan2(j.fy, j.fx) + (t.disperse ? (R() - 0.5) * t.disperse : 0);
     for (let k = 0; k < n; k++) {
       const a = a0 + (n > 1 ? (k / (n - 1) - 0.5) * t.ecart : 0), ux = Math.cos(a), uy = Math.sin(a), v = t.vitesse * (n > 1 ? 0.92 + R() * 0.16 : 1);
       P.projectiles.push({ x: j.x + ux * 0.7, y: j.y + uy * 0.7, z: 1.15, vx: ux * v, vy: uy * v, t: 0, vie: (arme.portee + 0.6) / v,
-        degats: degatsJoueur(P), ami: true, balle: true, plomb: n > 1, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort });
+        degats: degatsJoueur(P), ami: true, balle: true, plomb: n > 1, perce: t.perce, vus: [], recul: 4 * (arme.recul || 1), fort: !!arme.fort, rafale: !!t.rafale });
     }
     j.rechargeTir = t.recharge;
+    if (t.rafale) {
+      // La rafale : un petit recul, une flamme courte, un claquement sec à chaque balle.
+      j.kx -= j.fx * 0.25; j.ky -= j.fy * 0.25;
+      P.effets.push({ type: 'tir', x: j.x + j.fx * 0.9, y: j.y + j.fy * 0.9, z: 1.15, ang: Math.atan2(j.fy, j.fx), t: 0, vie: 0.12, gros: false });
+      P.secousse = Math.max(P.secousse, 1.2);
+      P.stats.coups++;
+      evt(P, 'rafale');
+      return;
+    }
     j.kx -= j.fx * 1.2; j.ky -= j.fy * 1.2;
     P.effets.push({ type: 'tir', x: j.x + j.fx * 0.9, y: j.y + j.fy * 0.9, z: 1.15, ang: Math.atan2(j.fy, j.fx), t: 0, vie: 0.5, gros: t.vitesse > 22 });
     P.secousse = Math.max(P.secousse, arme.fort ? 5 : 2.5);
@@ -544,6 +564,11 @@
     j.cdSpecial = Math.max(0, j.cdSpecial - dt);
     j.cdGrenade = Math.max(0, (j.cdGrenade || 0) - dt);
     j.rechargeTir = Math.max(0, (j.rechargeTir || 0) - dt);
+    // La mitraillette chauffe en tirant, et refroidit dès qu'on lâche la détente.
+    const A0 = OA.ARMES[P.save.arme];
+    j.tirant = Math.max(0, (j.tirant || 0) - dt);
+    if (j.chaleur > 0 && j.tirant <= 0) j.chaleur = Math.max(0, j.chaleur - ((A0.tir && A0.tir.refroidit) || 0.6) * dt);
+    if (j.surchauffe && j.chaleur <= 0.3) { j.surchauffe = false; texte(P, j.x, j.y, 2.3, 'Refroidie', '#d8d0bc', false); }
     for (const k in j.effets) j.effets[k] = Math.max(0, j.effets[k] - dt);
     j.x += j.kx * dt; j.y += j.ky * dt;
     const fr = Math.exp(-9 * dt);
@@ -586,6 +611,17 @@
 
     switch (j.etat) {
       case 'libre':
+        if (A0.tir && A0.tir.rafale && (inp.attaque || inp.tient)) {
+          // La rafale : on tire tant que le bouton reste enfoncé, en marchant (moins vite) ; la jauge pleine, l'arme se bloque.
+          if (j.surchauffe) { if (inp.attaque) texte(P, j.x, j.y, 2.3, 'Trop chaude !', '#ffb347', false); marcher(1); break; }
+          marcher(A0.tir.marche || 0.8);
+          if (j.rechargeTir <= 0) {
+            viserAuto(P); tirer(P);
+            j.chaleur = (j.chaleur || 0) + A0.tir.chauffe; j.tirant = 0.2;
+            if (j.chaleur >= 1) { j.chaleur = 1; j.surchauffe = true; texte(P, j.x, j.y, 2.5, 'Surchauffe !', '#ff8a5a', true); evt(P, 'choc'); }
+          }
+          break;
+        }
         if (inp.attaque && OA.ARMES[P.save.arme].baionnette) { j.estoc = j.rechargeTir > 0; demarrerAttaque(P, 0, inp); }
         else if (inp.attaque && OA.ARMES[P.save.arme].tir && j.rechargeTir > 0) { if (!j.avertiTir) { j.avertiTir = true; texte(P, j.x, j.y, 2.3, 'Rechargement…', '#d8d0bc', false); } marcher(1); }
         else if (inp.attaque) demarrerAttaque(P, 0, inp);
@@ -693,6 +729,8 @@
         else if (g.effet === 'pendule') { poussiere(P, g.x, g.y, 6); etincelles(P, g.x, g.y, 0.6, 12, '#ffd27a'); texte(P, g.x, g.y, 1.6, 'COUCOU !', '#ffe6a8', true); P.secousse = Math.max(P.secousse, 7); evt(P, 'ecrase'); }
         else if (g.effet === 'salve') { for (let x = g.x0; x < g.x1; x += 1.2) etincelles(P, x, g.y, 1, 1, '#e8e2d0'); P.secousse = Math.max(P.secousse, 6); evt(P, 'tir', { gros: true }); }
         else if (g.effet === 'fromage') { etincelles(P, g.x, g.y, 0.3, 10, '#f2d36a'); evt(P, 'tison'); }
+        else if (g.effet === 'roulette') { etincelles(P, g.x, g.y, 0.3, 6, g.coul === 'rouge' ? '#e04a3a' : '#2a2626'); etincelles(P, g.x, g.y, 0.6, 4, '#ffd27a'); P.secousse = Math.max(P.secousse, 7); if (!P.tBoumRoulette || P.t - P.tBoumRoulette > 0.2) { P.tBoumRoulette = P.t; evt(P, 'ecrase'); } }
+        else if (g.effet === 'obus') { poussiere(P, g.x, g.y, 8); etincelles(P, g.x, g.y, 0.4, 12, '#ffb14a'); P.effets.push({ type: 'tir', x: g.x, y: g.y, z: 0.4, ang: 0, t: 0, vie: 0.5, gros: true, boum: true }); P.secousse = Math.max(P.secousse, 9); evt(P, 'ecrase'); }
         else if (g.effet === 'glace') { etincelles(P, g.x, g.y, 0.3, 14, '#dff4ff'); texte(P, g.x, g.y, 1.4, 'CRAC !', '#dff4ff', true); P.secousse = Math.max(P.secousse, 6); evt(P, 'ecrase'); }
         else { etincelles(P, g.x, g.y, 0.2, 5, '#e6dcc0'); }
         if (sol && dansDanger(g, j.x, j.y, j.rayon * 0.4)) blesserJoueur(P, g.deg, g.k === 'bande' ? { x: g.x, y: j.y } : g.k === 'rang' ? { x: j.x, y: g.y } : g, null, { nonParable: true, imparable: true, recul: g.effet === 'boulet' ? 10 : 5 });
@@ -737,6 +775,22 @@
       if (e.etat === 'mort' || hyp(e.x - p.x, e.y - p.y) > r + e.rayon) continue;
       const dx = e.x - p.x, dy = e.y - p.y, m = hyp(dx, dy) || 1;
       blesserEnnemi(P, e, e.boss ? GUITON.degBarilBoss : GUITON.degBarilEnnemi, 8, dx / m, dy / m, true);
+    }
+  }
+  // Un Goliath saute : il blesse tout ce qui est autour, le général compris (et fait sauter les autres Goliath).
+  function exploserGoliath(P, g) {
+    const j = P.joueur, r = CHOUCROUTE.rayonGoliath;
+    poussiere(P, g.x, g.y, 12); etincelles(P, g.x, g.y, 0.5, 18, '#ffb14a'); etincelles(P, g.x, g.y, 1, 10, '#fff0b0');
+    P.effets.push({ type: 'tir', x: g.x, y: g.y, z: 0.5, ang: 0, t: 0, vie: 0.6, gros: true, boum: true });
+    P.secousse = Math.max(P.secousse, 12); evt(P, 'ecrase');
+    texte(P, g.x, g.y, 1.8, 'BOUM !', '#ffb347', true);
+    if (P.bossMort) return;
+    if (j.z < 0.6 && hyp(j.x - g.x, j.y - g.y) < r + j.rayon) blesserJoueur(P, CHOUCROUTE.degGoliath, g, null, { nonParable: true, imparable: true, recul: 9 });
+    for (const e of P.ennemis) {
+      if (e === g || e.etat === 'mort' || e.etat === 'entre' || hyp(e.x - g.x, e.y - g.y) > r + e.rayon) continue;
+      const dx = e.x - g.x, dy = e.y - g.y, m = hyp(dx, dy) || 1;
+      if (e.boss) texte(P, e.x, e.y, 3.0, 'MEIN GOLIATH !', '#ffffff', true);
+      blesserEnnemi(P, e, e.boss ? CHOUCROUTE.degGoliathBoss : e.d.ia === 'goliath' ? 99 : CHOUCROUTE.degGoliathEnnemi, 8, dx / m, dy / m, true);
     }
   }
   // Une flaque de fondue : elle colle et brûle un peu ; au-delà de flaquesMax, la plus ancienne refroidit.
@@ -2149,6 +2203,181 @@
       }
     },
 
+    // Le baron von Roulette, croupier du casino de Ouistreham. « Faites vos jeux ! » : des cases rouges et noires couvrent l'arène ;
+    // « Rien ne va plus ! » : celles de la couleur sortie sautent (on se met sur l'autre couleur). Il lance ses jetons en éventail
+    // (des balles, qui se parent), et de près, son râteau de croupier frappe et tire le héros vers lui (parable).
+    roulette(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 1) {
+              // La roulette : les cases de la couleur sortie, sur toute l'arène.
+              const coul = R() < 0.5 ? 'rouge' : 'noir', x0 = zd.x0 + 0.6, x1 = zd.x1 - 0.6;
+              for (let i = 0; x0 + i * ROULETTE.pas <= x1; i++) {
+                const x = x0 + i * ROULETTE.pas, y0 = OA.yMin(P.N, x, 0.3), y1 = OA.yMax(P.N, x, 0.3);
+                for (let k = 0; y0 + k * ROULETTE.pas <= y1 + 0.4; k++) {
+                  if (((i + k) % 2 === 0) !== (coul === 'rouge')) continue;
+                  danger(P, { k: 'cercle', x, y: y0 + k * ROULETTE.pas, r: ROULETTE.rayon, dur: PREP_ROULETTE.roulette, deg: ROULETTE.degCase, effet: 'roulette', coul });
+                }
+              }
+              e.etat = 'ordre'; e.t = 0; e.dur = PREP_ROULETTE.roulette;
+              texte(P, e.x, e.y, 3.3, 'FAITES VOS JEUX… ' + (coul === 'rouge' ? 'ROUGE !' : 'NOIR !'), coul === 'rouge' ? '#ff7a66' : '#e8e2d0', true); evt(P, 'grogne');
+              break;
+            }
+            if (e.nAtt % 3 === 2 || dist > 3) {
+              // Les jetons : un éventail de cinq, lancés d'un revers de main.
+              const a0 = Math.atan2(dy, dx), n = ROULETTE.jetons;
+              for (let k = 0; k < n; k++) {
+                const a = a0 + (k / (n - 1) - 0.5) * ROULETTE.ecart, ux = Math.cos(a), uy = Math.sin(a);
+                P.projectiles.push({ x: e.x + ux * 0.8, y: e.y + uy * 0.8, z: 1, vx: ux * ROULETTE.vitJeton, vy: uy * ROULETTE.vitJeton, t: 0, vie: 9 / ROULETTE.vitJeton, degats: ROULETTE.degJeton, ami: false, src: e, jeton: k % 2 ? 'rouge' : 'noir' });
+              }
+              e.etat = 'ordre'; e.t = 0; e.dur = 0.6;
+              texte(P, e.x, e.y, 3.1, 'MISEZ !', '#ffd27a', true); evt(P, 'lancer');
+              break;
+            }
+            annoncer(e, 'rateau', PREP_ROULETTE.rateau, { k: 'secteur', r: ROULETTE.porteeRateau, arc: ROULETTE.arcRateau, parable: true }, dx, dy, dist);
+            evt(P, 'grogne'); break;
+          }
+          if (dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= e.dur) { e.etat = 'recup'; e.t = 0; if (e.dur > 1) texte(P, e.x, e.y, 3.1, 'RIEN NE VA PLUS !', '#ffffff', true); }
+          break;
+        case 'prep':
+          e.t += dt;
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= ROULETTE.porteeRateau && (dx * e.ax + dy * e.ay) / dist >= Math.cos(ROULETTE.arcRateau)) {
+              // Le râteau : il ramasse le héros comme une mise perdue.
+              const r = blesserJoueur(P, d.degats, e, e, { recul: 2 });
+              if (r !== 'parade' && r !== 'rien') { j.kx = -(dx / dist) * ROULETTE.tire; j.ky = -(dy / dist) * ROULETTE.tire; texte(P, j.x, j.y, 2.6, 'RAMASSÉ !', '#ffd27a', true); }
+            }
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Le général Choucroute. Il garde ses distances et lâche ses Goliath, de petites chenillettes pleines d'explosif qui roulent
+    // vers le héros et sautent ; une rafale les fait sauter là où elles sont, et l'explosion le blesse s'il est à côté.
+    // « Feuer frei ! » : des obus tombent les uns après les autres autour du héros. Il tire aussi au pistolet ; de près, il frappe de sa canne.
+    choucroute(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (dist < 2.4) {
+              annoncer(e, 'canne', PREP_CHOUCROUTE.canne, { k: 'secteur', r: CHOUCROUTE.porteeCanne, arc: CHOUCROUTE.arcCanne, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            const nG = P.ennemis.filter((o) => o.d.ia === 'goliath' && o.etat !== 'mort').length;
+            if (e.nAtt % 3 === 1 && nG < CHOUCROUTE.goliathMax) {
+              for (let k = 0; k < Math.min(2, CHOUCROUTE.goliathMax - nG); k++) {
+                const g = apparaitre(P, 'goliath', { de: 'avant', y: e.y }, e.zone);
+                const a = Math.atan2(dy, dx) + (k ? 0.9 : -0.9);
+                g.x = g.ex = borne(e.x + Math.cos(a) * 1.3, zd.x0 + 0.8, zd.x1 - 0.8); g.y = g.ey = borne(e.y + Math.sin(a) * 1.3, OA.yMin(P.N, g.x, 0.5), OA.yMax(P.N, g.x, 0.5));
+                g.etat = 'approche'; g.z = 0; g.vie = 0;
+              }
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'LOS, GOLIATH !', '#ffb347', true); evt(P, 'lancer');
+              break;
+            }
+            if (e.nAtt % 3 === 2) {
+              // Le tir de barrage : un obus là où tu te tiens, les autres autour, l'un après l'autre.
+              for (let k = 0; k < CHOUCROUTE.obus; k++) {
+                const a = R() * 6.283, rr = k ? 1.6 + R() * 2.2 : 0, x = borne(j.x + Math.cos(a) * rr, zd.x0 + 0.5, zd.x1 - 0.5);
+                const y = borne(j.y + Math.sin(a) * rr, OA.yMin(P.N, x, 0.2), OA.yMax(P.N, x, 0.2));
+                danger(P, { k: 'cercle', x, y, r: CHOUCROUTE.rayonObus, dur: CHOUCROUTE.prepObus + k * CHOUCROUTE.pasObus, deg: CHOUCROUTE.degObus, effet: 'obus' });
+              }
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'FEUER FREI !', '#ffb347', true); evt(P, 'grogne');
+              break;
+            }
+            e.etat = 'pistolet'; e.t = 0; e.tTir = 0.35; e.nTirs = 0;
+            break;
+          }
+          // Il garde ses distances : il recule si on l'approche, avance si on s'éloigne.
+          if (dist < 3.5) avancer(e, -dx / dist, -dy / dist, d.vitesse * 0.8, dt);
+          else if (dist > 6.5) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'pistolet':
+          // Trois balles, visées l'une après l'autre.
+          viser(e, dx, dy, dist);
+          e.t += dt; e.tTir -= dt;
+          if (e.tTir <= 0 && e.nTirs < CHOUCROUTE.tirs) {
+            e.tTir = CHOUCROUTE.cadenceTir; e.nTirs++;
+            const ux = dx / dist, uy = dy / dist;
+            P.projectiles.push({ x: e.x + ux * 0.8, y: e.y + uy * 0.8, z: 1.1, vx: ux * CHOUCROUTE.vitBalle, vy: uy * CHOUCROUTE.vitBalle, t: 0, vie: 10 / CHOUCROUTE.vitBalle, degats: CHOUCROUTE.degBalle, ami: false, src: e, balle: true });
+            P.effets.push({ type: 'tir', x: e.x + ux * 0.9, y: e.y + uy * 0.9, z: 1.15, ang: Math.atan2(uy, ux), t: 0, vie: 0.3, gros: false });
+            evt(P, 'tir', { gros: false });
+          }
+          if (e.nTirs >= CHOUCROUTE.tirs && e.tTir <= 0) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= CHOUCROUTE.porteeCanne && (dx * e.ax + dy * e.ay) / dist >= Math.cos(CHOUCROUTE.arcCanne)) blesserJoueur(P, d.degats, e, e, { recul: 7 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.6 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Le Goliath : il roule droit sur le héros ; arrivé tout près (ou au bout de sa batterie), il bipe, puis saute.
+    goliath(P, e, dt, dx, dy, dist) {
+      const d = e.d;
+      e.vie = (e.vie || 0) + dt;
+      if (e.etat === 'approche') {
+        viser(e, dx, dy, dist);
+        avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+        if (dist < 1.15 || e.vie > CHOUCROUTE.vieGoliath) { e.etat = 'bip'; e.t = 0; texte(P, e.x, e.y, 1.6, 'BIP BIP', '#ff6a4a', true); }
+      } else if (e.etat === 'bip') {
+        e.t += dt;
+        if (e.t >= CHOUCROUTE.bip) { e.pv = 0; tuer(P, e, 0, 0); }
+      } else e.etat = 'approche';
+    },
+
     // Le Hauptmann Kartoffel. Il se terre dans son trou d'obus : tes balles et ta baïonnette passent au-dessus, seule une grenade
     // l'atteint au fond (et lui fait plus mal) ; de là, il lance des grenades à manche là où tu te tiens. Il ouvre une bouteille
     // de gaz : un nuage vert qui dérive lentement vers toi. Hors de son trou, il frappe à la masse de tranchée (parable).
@@ -2529,8 +2758,10 @@
           if (e.etat === 'mort' || e.etat === 'cache' || Math.abs(e.z) > 0.9 || p.vus.includes(e)) continue;
           if (hyp(p.x - e.x, p.y - e.y) < e.rayon + 0.3) {
             p.vus.push(e);
+            P.parRafale = !!p.rafale;
             blesserEnnemi(P, e, p.degats, p.recul, p.vx / m, p.vy / m, p.fort);
-            P.gel = Math.max(P.gel, 0.04); P.secousse = Math.max(P.secousse, 3);
+            P.parRafale = false;
+            if (!p.rafale) { P.gel = Math.max(P.gel, 0.04); P.secousse = Math.max(P.secousse, 3); }
             if (--p.perce <= 0) { fini = true; break; }
           }
         }
@@ -2644,5 +2875,5 @@
     }
   }
 
-  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, GRENADE, KARTOFFEL, BRETZEL, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, GRENADE, KARTOFFEL, BRETZEL, ROULETTE, CHOUCROUTE, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
 })(globalThis.OA);

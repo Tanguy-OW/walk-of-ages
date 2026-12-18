@@ -181,12 +181,13 @@
   function lire() {
     const t = (c) => !!touches[c], a = (c) => !!appuis[c];
     if (stick.id !== null && (stick.mx || stick.my)) {
-      return { mx: stick.mx, my: stick.my, attaque: a('KeyJ'), special: a('KeyK'), garde: t('KeyL'), potion: a('KeyI'), arme: a('KeyE') ? 1 : 0 };
+      return { mx: stick.mx, my: stick.my, attaque: a('KeyJ'), tient: t('KeyJ'), special: a('KeyK'), garde: t('KeyL'), potion: a('KeyI'), arme: a('KeyE') ? 1 : 0 };
     }
     return {
       mx: (t('ArrowRight') || t('KeyD') ? 1 : 0) - (t('ArrowLeft') || t('KeyA') ? 1 : 0),
       my: (t('ArrowDown') || t('KeyS') ? 1 : 0) - (t('ArrowUp') || t('KeyW') ? 1 : 0),
       attaque: a('KeyJ') || a('KeyX'),
+      tient: t('KeyJ') || t('KeyX'), // la mitraillette tire tant qu'on garde le bouton enfoncé
       special: a('KeyK') || a('KeyC'),
       garde: t('KeyL') || t('KeyV'),
       potion: a('KeyI') || a('KeyB'),
