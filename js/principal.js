@@ -223,8 +223,8 @@
     larg('h-pv', j.pv / j.pvMax); txt('h-pv-txt', Math.ceil(j.pv) + ' / ' + j.pvMax);
     const x = xpTexte();
     larg('h-xp', x.r); txt('h-xp-txt', x.t);
-    txt('h-vies', '♥'.repeat(Math.max(0, P.vies)) + '♡'.repeat(Math.max(0, P.diff.vies - P.vies)));
-    txt('h-or', save.or + ' or');
+    $('h-vies').hidden = true;
+    txt('h-or', save.or + ' ' + OA.epoque().monnaie);
     let ef = '';
     for (const k in j.effets) if (j.effets[k] > 0) ef += '<span>' + OA.nomEffet(save.heros, k) + ' ' + Math.ceil(j.effets[k]) + ' s</span>';
     if (cache.ef !== ef) { cache.ef = ef; $('h-effets').innerHTML = ef; }
@@ -248,7 +248,7 @@
     if (cache.tG !== tG) { cache.tG = tG; aG.querySelector('em').textContent = tG; }
     const hr = Math.round((gre ? j.cdGrenade / OA.jeu.GRENADE.cd : niv >= 3 ? j.cdSpecial / P.recharge : 0) * 100) + '%';
     if (cache.hr !== hr) { cache.hr = hr; aS.querySelector('.recharge').style.height = hr; }
-    txt('h-potions', '× ' + j.potions);
+    txt('h-potions', '× ' + j.potions); txt('h-nompotion', OA.epoque().nomPotion.split(' ')[0]);
     const aA = $('a-arme'), nA = OA.ARMES[save.arme].nom.split(' ')[0], nb = save.armes.length;
     if (cache.nA !== nA + nb) { cache.nA = nA + nb; aA.querySelector('span').textContent = nA; aA.querySelector('em').textContent = nb > 1 ? (tactile ? 'Toucher : changer' : 'A / E pour changer') : 'Une seule arme'; classe(aA, 'vide', nb < 2); }
     for (const k of ['avance', 'annonce', 'conseil', 'intro']) {
@@ -292,7 +292,6 @@
         case 'feu': annonce('Feu allumé', 'Si tu tombes, tu repartiras d’ici.', 3.5); OA.son.jouer('feu'); break;
         case 'mort':
           OA.son.jouer('mort'); sale = true;
-          if (e.vies > 0) annonce('Tu tombes', 'Il te reste ' + e.vies + (e.vies > 1 ? ' vies' : ' vie') + '. Tu repars du dernier feu.', 2.4);
           break;
         case 'arme': {
           const a = OA.ARMES[e.id];
@@ -304,7 +303,7 @@
         case 'objet': annonce(OA.OBJETS[e.id].nom, OA.OBJETS[e.id].texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + ' Le cercle à tes pieds dure autant que l’effet.', 5.5); OA.son.jouer('objet'); break;
         case 'potionPrise':
           OA.son.jouer('potionPrise');
-          if (!save.conseils.potion) { save.conseils.potion = true; conseil('Potion ramassée. ' + (tactile ? 'Touche « Potion »' : 'I (ou B)') + ' pour la boire et te soigner.', 7); sale = true; }
+          if (!save.conseils.potion) { save.conseils.potion = true; conseil(OA.epoque().nomPotion + ' ramassée. ' + (tactile ? 'Touche « ' + OA.epoque().nomPotion.split(' ')[0] + ' »' : 'I (ou B)') + ' pour te soigner.', 7); sale = true; }
           break;
         case 'victoire':
           OA.son.jouer('victoire'); sale = true;
@@ -366,12 +365,12 @@
       + (suite ? '<button class="principal" data-a="continuer">Continuer — ' + nom() + ', niveau ' + niveauDe(save.xp) + '</button><button data-a="nouvelle">Nouvelle partie</button>'
         : '<button class="principal" data-a="nouvelle">Nouvelle partie</button>')
       + '</div>' + aide()
-      + '<p class="note">Acte I jouable : la Préhistoire, en quatre niveaux. Acte II jouable : Rome, en quatre niveaux. Acte III jouable : les Vikings à Paris, en quatre niveaux.</p>', 'nu');
+      + '<p class="note">Neuf époques jouables, de la Préhistoire à la Normandie de 1944 : quatre niveaux chacune.</p>', 'nu');
   }
 
   function ecranDifficulte() {
     let h = '<h1>Choisis ta difficulté</h1>'
-      + '<p class="doux">Une vie perdue : tu repars du dernier feu de camp. Toutes perdues : retour au début du niveau. L’expérience et l’or gagnés te restent.</p>'
+      + '<p class="doux">Si tu tombes, le niveau recommence depuis le début. L’expérience et l’argent gagnés te restent.</p>'
       + '<div class="choix">';
     for (const k in OA.DIFFICULTES) { const d = OA.DIFFICULTES[k]; h += '<button data-a="diff" data-v="' + k + '"' + (k === 'normal' ? ' class="principal"' : '') + '><b>' + d.nom + '</b><span>' + d.texte + '</span></button>'; }
     h += '</div>';
@@ -383,12 +382,12 @@
   function ecranCamp() {
     decor();
     const niv = niveauDe(save.xp), x = xpTexte(), S = OA.SEUILS_XP, bo = OA.jeu.bonus(save);
-    let h = '<h1>Le camp</h1><p class="doux">Entre deux combats : dépense ton or pour devenir plus fort, choisis ton arme, puis repars.</p><div class="camp">';
+    let h = '<h1>Le camp</h1><p class="doux">Entre deux combats : dépense tes ' + OA.epoque().monnaie + ' pour devenir plus fort, choisis ton arme, puis repars.</p><div class="camp">';
 
     h += '<div class="carte"><h2>' + OA.HEROS.nom + '</h2><p>' + OA.HEROS.titre[0].toUpperCase() + OA.HEROS.titre.slice(1) + '.</p>'
       + '<div><b>Niveau ' + niv + '</b> sur 5</div>'
       + '<div class="barre xp"><i style="width:' + Math.round(x.r * 100) + '%"></i><span>' + x.t + '</span></div>'
-      + '<div class="or">' + save.or + ' or</div>'
+      + '<div class="or">' + save.or + ' ' + OA.epoque().monnaie + '</div>'
       + '<p class="note" style="margin-top:8px">' + (OA.HEROS.pv + bo.pv) + ' points de vie'
       + '<br>Difficulté : ' + OA.DIFFICULTES[save.difficulte || 'normal'].nom + '</p></div>';
 
@@ -412,13 +411,13 @@
     }
     h += '</div>';
 
-    h += '<div class="carte deux"><h2>Améliorations <span class="bourse or">' + save.or + ' or</span></h2>'
-      + '<p class="note">Ce que ton or achète, pour de bon. Chaque rang coûte plus cher que le précédent.</p>';
+    h += '<div class="carte deux"><h2>Améliorations <span class="bourse or">' + save.or + ' ' + OA.epoque().monnaie + '</span></h2>'
+      + '<p class="note">Ce que tes ' + OA.epoque().monnaie + ' achètent, pour de bon. Chaque rang coûte plus cher que le précédent.</p>';
     for (const id in OA.AMELIORATIONS) {
       const a = OA.AMELIORATIONS[id], r = save.ameliorations[id] || 0, max = a.prix.length;
       h += '<div class="ligne"><div><b>' + a.nom + '</b><span class="rangs">' + '●'.repeat(r) + '○'.repeat(max - r) + '</span><small>' + a.texte + '</small></div>'
         + (r >= max ? '<span class="etat">Au maximum</span>'
-          : '<button class="mini" data-a="ameliorer" data-v="' + id + '"' + (save.or < a.prix[r] ? ' disabled' : '') + '>' + a.prix[r] + ' or</button>') + '</div>';
+          : '<button class="mini" data-a="ameliorer" data-v="' + id + '"' + (save.or < a.prix[r] ? ' disabled' : '') + '>' + a.prix[r] + ' ' + OA.epoque().monnaie + '</button>') + '</div>';
     }
     h += '</div>';
 
@@ -428,13 +427,13 @@
       h += '<div class="ligne"><div><i class="pastille" style="background:' + p.couleur + '"></i>' + p.nom + '</div>'
         + (save.peinture === id ? '<span class="etat">Portée</span>'
           : a ? '<button class="mini" data-a="peinture" data-v="' + id + '">Porter</button>'
-            : '<button class="mini" data-a="peinture" data-v="' + id + '"' + (save.or < p.prix ? ' disabled' : '') + '>' + p.prix + ' or</button>') + '</div>';
+            : '<button class="mini" data-a="peinture" data-v="' + id + '"' + (save.or < p.prix ? ' disabled' : '') + '>' + p.prix + ' ' + OA.epoque().monnaie + '</button>') + '</div>';
     }
     h += '</div>';
 
-    h += '<div class="carte"><h2>Trouvé en chemin</h2><p class="note">Ce que laissent les ennemis et les ' + ({ amphore: 'amphores', coffre: 'coffres' }[OA.HEROS.coffre] || 'ballots de peaux') + '.</p>'
-      + '<div class="ligne"><div><b>Potion</b><small>Se garde (' + OA.POTIONS_MAX + ' au plus). Bue, elle rend ' + OA.SOIN_POTION + ' points de vie.</small></div></div>'
-      + '<div class="ligne"><div><b>Gigot</b><small>Laissé par les colosses. Rend ' + OA.SOIN_GIGOT + ' points de vie tout de suite.</small></div></div>';
+    h += '<div class="carte"><h2>Trouvé en chemin</h2><p class="note">Ce que laissent les ennemis et les ' + OA.epoque().coffres + '.</p>'
+      + '<div class="ligne"><div><b>' + OA.epoque().nomPotion + '</b><small>Se garde (' + OA.POTIONS_MAX + ' au plus). Bue, elle rend ' + OA.SOIN_POTION + ' points de vie.</small></div></div>'
+      + '<div class="ligne"><div><b>' + OA.epoque().nomSoin + '</b><small>Laissé par les colosses. Rend ' + OA.SOIN_GIGOT + ' points de vie tout de suite.</small></div></div>';
     for (const id of OA.objetsDu(save.heros)) { const o = OA.OBJETS[id]; h += '<div class="ligne"><div><b>' + o.nom + '</b><small>' + o.texte.replace(/^[^:]+: /, '').replace(/^./, (c) => c.toUpperCase()) + '</small></div></div>'; }
     h += '</div>';
 
@@ -504,14 +503,13 @@
     if (gagne) h += '<span>Temps</span><span>' + duree(P.t) + '</span>';
     h += '<span>Expérience gagnée</span><span>+ ' + P.xpGagne + '</span>'
       + '<span>' + nom() + '</span><span>Niveau ' + niv + ' · ' + x.t + '</span>'
-      + '<span>Or ramassé</span><span class="or">+ ' + P.orGagne + '</span>'
-      + '<span>Ta bourse</span><span class="or">' + save.or + ' or</span>';
-    if (gagne) h += '<span>Vies restantes</span><span>' + P.vies + ' sur ' + P.diff.vies + '</span>';
+      + '<span>' + OA.epoque().monnaie[0].toUpperCase() + OA.epoque().monnaie.slice(1) + ' ramassés</span><span class="or">+ ' + P.orGagne + '</span>'
+      + '<span>Ta bourse</span><span class="or">' + save.or + ' ' + OA.epoque().monnaie + '</span>';
     for (const id of P.armesTrouvees) h += '<span>Arme trouvée</span><span>' + OA.ARMES[id].nom + '</span>';
     h += '</div>';
     if (gagne && suivant && record(N).victoires === 1) h += '<p><b>Nouveau niveau ouvert : ' + suivant.titre + '.</b></p>';
-    h += '<p class="note">' + (gagne ? 'Au camp, ton or achète de la vie, de la force et des potions.'
-      : 'Au camp, ton or achète de la vie, de la force et des potions : de quoi revenir plus fort.') + '</p>';
+    h += '<p class="note">' + (gagne ? 'Au camp, tes ' + OA.epoque().monnaie + ' achètent de la vie, de la force et des soins.'
+      : 'Au camp, tes ' + OA.epoque().monnaie + ' achètent de la vie, de la force et des soins : de quoi revenir plus fort.') + '</p>';
     h += '<div class="boutons">' + (gagne
       ? '<button class="principal" data-a="camp">Retour au camp</button><button data-a="partir">Rejouer le niveau</button>'
       : '<button class="principal" data-a="partir">Recommencer le niveau</button><button data-a="camp">Retour au camp</button>') + '</div>';
@@ -616,7 +614,10 @@
       OA.jeu.maj(P, dt, lire());
       traiter();
       majHud(dt);
-      if (P.etat === 'gameover') ecranFin(false);
+      if (P.etat === 'gameover') {
+        // Une seule vie : on tombe, le niveau recommence aussitôt depuis le début (l'expérience et l'or gagnés restent).
+        lancer(); annonce('Tu es tombé', 'Le niveau recommence depuis le début.', 3);
+      }
       else if (P.etat === 'victoire') { tFin += dt; if (tFin > 1.4) ecranFin(true); }
     }
     for (const k in appuis) delete appuis[k];

@@ -329,7 +329,7 @@
   // Vieux-Père d'après la planche de Tanguy (graphisme/references/boss-mammouth.webp) : toison rousse en longues mèches qui pendent
   // jusqu'aux genoux, trompe gris-brun ridée, petite oreille, crâne en dôme, défenses crème recourbées, ongles clairs.
   const PAL_MAMMOUTH = { corps: '#7c4528', clair: '#a8683a', sombre: '#4e2814', patte: '#6e3a20', trompe: '#7a5e4c', ivoire: '#efe2c4', ivoire2: '#cfc0a0', ongle: '#d8c8a8' };
-  const HAUTEUR = { roulette: 146, choucroute: 146, feldwebel: 96, berger: 40, goliath: 40, kartoffel: 146, bretzel: 120, colosse: 96, rat: 22, vodkarov: 146, strudel: 140, grenadierR: 100, garde: 80, bouquinquant: 146, guiton: 140, portefaix: 96, dogue: 40, hans: 150, cardinal: 140, doppel: 96, enfant: 74, chat: 28, rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
+  const HAUTEUR = { mousse: 60, roulette: 146, choucroute: 146, feldwebel: 96, berger: 40, goliath: 40, kartoffel: 146, bretzel: 120, colosse: 96, rat: 22, vodkarov: 146, strudel: 140, grenadierR: 100, garde: 80, bouquinquant: 146, guiton: 140, portefaix: 96, dogue: 40, hans: 150, cardinal: 140, doppel: 96, enfant: 74, chat: 28, rollon: 150, talbot: 146, sigfred: 132, glacidas: 132, berserk: 96, chevalierA: 94, loup: 40, molosse: 40, cavalier: 78, sanglier: 40, briseur: 94, gesate: 94, ours: 136, mammouth: 150, hannibal: 178, druide: 124, corbeau: 62 }; // où poser la barre de vie et le « ! »
   // Le légionnaire : casque de bronze à cimier, cotte de mailles, tunique, grand bouclier ovale. La tunique et le bouclier prennent la couleur choisie au camp.
   const PAL_LEGION = { style: 'rome', sandale: true, sansCol: true, manches: true, maille: true, casque: '#c9a24a', botte: '#6b4a2c', cuir: '#5a3a22', peau: '#c98e62', jambe: '#c98e62',
     fourrure: '#8f979e', bord: '#c9a24a', tunique: '#a52a1f', cheveux: '#2a1c14', arme: '#5a3a22', pointe: '#d5dadd', peinture: null, boucle: '#c9a24a', bronze: '#c9a24a',
@@ -539,11 +539,11 @@
     hallebardier: [PAL_HALLEBARDIER, 'hallebarde', 0.98], fantassin: [PAL_FANTASSIN, 'glaive', 0.94], arbaletrier: [PAL_ARBALETRIER, 'arbalete', 0.94],
     arquebusier: [PAL_ARQUEBUSIER, 'arquebuse', 0.94], piquierS: [PAL_PIQUIER_S, 'pique', 1.0], doppel: [PAL_DOPPEL, 'grandeEpee', 1.18],
     couleuvrinier: [PAL_COULEUVRINIER, 'torche', 0.92], tambour: [PAL_TAMBOUR, 'tambour', 0.94], enfant: [PAL_ENFANT, 'glaive', 0.86],
-    matelot: [PAL_MATELOT, 'glaive', 0.95], mousquetaireA: [PAL_MOUSQUETAIRE_A, 'arquebuse', 0.95], piquierA: [PAL_PIQUIER_A, 'pique', 1.0],
+    matelot: [PAL_MATELOT, 'glaive', 0.95], mousse: [PAL_MATELOT, 'poignard', 0.8], mousquetaireA: [PAL_MOUSQUETAIRE_A, 'arquebuse', 0.95], piquierA: [PAL_PIQUIER_A, 'pique', 1.0],
     portefaix: [PAL_PORTEFAIX, 'masse', 1.18], grenadier: [PAL_GRENADIER, 'torche', 0.93],
-    feldgrau: [PAL_FELDGRAU, 'fusil', 0.95], stoss: [PAL_STOSS, 'masse', 0.95], tireurA: [PAL_TIREUR_A, 'fusil', 0.94], mitrailleur: [PAL_MITRAILLEUR, 'chauchat', 0.96],
-    flammes: [PAL_FLAMMES, 'lanceFlammes', 1.0], grenadierA: [PAL_GRENADIER_A, 'torche', 0.93], colosse: [PAL_COLOSSE, 'masse', 1.18], clairon: [PAL_CLAIRON, 'tambour', 0.93],
-    landser: [PAL_LANDSER, 'fusil', 0.95], tireur44: [PAL_TIREUR44, 'fusil', 0.94], mortier: [PAL_MORTIER, 'torche', 0.93], feldwebel: [PAL_FELDWEBEL, 'pelle', 1.18],
+    feldgrau: [PAL_FELDGRAU, 'fusil', 0.95], stoss: [PAL_STOSS, 'pistolets', 0.95], tireurA: [PAL_TIREUR_A, 'fusil', 0.94], mitrailleur: [PAL_MITRAILLEUR, 'chauchat', 0.96],
+    flammes: [PAL_FLAMMES, 'lanceFlammes', 1.0], grenadierA: [PAL_GRENADIER_A, 'torche', 0.93], colosse: [PAL_COLOSSE, 'bren', 1.18], clairon: [PAL_CLAIRON, 'tambour', 0.93],
+    landser: [PAL_LANDSER, 'thompson', 0.95], tireur44: [PAL_TIREUR44, 'fusil', 0.94], mortier: [PAL_MORTIER, 'torche', 0.93], feldwebel: [PAL_FELDWEBEL, 'bren', 1.18],
     fantassinR: [PAL_FANTASSIN_R, 'fusil', 0.95], tirailleur: [PAL_TIRAILLEUR, 'fusil', 0.94], uhlan: [PAL_UHLAN, 'lance', 1.0],
     artilleur: [PAL_ARTILLEUR, 'torche', 0.93], grenadierR: [PAL_GRENADIER_R, 'fusil', 1.18], cosaque: [PAL_COSAQUE, 'lance', 0.95], garde: [PAL_GARDE, 'fusil', 0.98] };
   const PAL_HEROS = { torseNu: true, botte: '#7a5232', cuir: '#5a3a22', peau: '#c47e4c', jambe: '#c47e4c', fourrure: '#6e4a2c', bord: '#e6cfa2', cheveux: '#1b1715', arme: '#7a4f2c', pointe: '#cfd3d6', peinture: '#c8281e', collier: '#f2ead8', bandeau: '#c8281e', boucle: '#efe6d0' };
@@ -2194,6 +2194,78 @@
       };
       amphore(x - 7, y + 1, 0.82, -0.28); amphore(x + 4, y + 3, 1, 0.1);
       etoile(x + 13, y - 30);
+      return;
+    }
+    if (style === 'tonneau') {
+      // Deux tonneaux de La Rochelle, cerclés de fer, l'un debout, l'autre couché ; ouverts, les douelles éclatées.
+      if (ouvert) {
+        ctx.fillStyle = '#5a3a20'; for (const [a, b, r] of [[-10, 2, 0.3], [-2, 6, -0.4], [7, 0, 0.9], [12, 6, 0.2], [-14, -3, 1.3]]) { ctx.save(); ctx.translate(x + a, y + b); ctx.rotate(r); ctx.fillRect(-7, -1.6, 14, 3.2); ctx.fillStyle = '#8a5a30'; ctx.fillRect(-7, -1.6, 14, 1.2); ctx.fillStyle = '#5a3a20'; ctx.restore(); }
+        ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y + 2, 10, 4, 0, 0, 6.283); ctx.stroke();
+        return;
+      }
+      const debout = (bx, by) => {
+        ctx.fillStyle = '#5a3a20'; ctx.fillRect(bx - 9, by - 22, 18, 22); ovale(bx, by, 9, 3.6);
+        ctx.fillStyle = '#8a5a30'; ctx.beginPath(); ctx.moveTo(bx - 9, by - 22); ctx.quadraticCurveTo(bx - 11.5, by - 11, bx - 9, by); ctx.lineTo(bx + 1, by + 3); ctx.lineTo(bx + 1, by - 19); ctx.fill();
+        ctx.fillStyle = '#a06c3a'; ctx.fillRect(bx - 5, by - 20, 3, 20);
+        ctx.fillStyle = '#6e4826'; ovale(bx, by - 22, 9, 3.6); ctx.fillStyle = '#4a2e1a'; ovale(bx, by - 22, 7, 2.6);
+        ctx.fillStyle = '#34343a'; for (const h of [-19, -11, -3]) ctx.fillRect(bx - 10, by + h, 20, 1.8);
+      };
+      debout(x - 7, y + 2);
+      // Le tonneau couché, devant.
+      ctx.fillStyle = '#5a3a20'; ovale(x + 8, y - 3, 10, 7.5); ctx.fillStyle = '#8a5a30'; ovale(x + 7, y - 4.5, 8.5, 5.5);
+      ctx.fillStyle = '#6e4826'; ovale(x + 16, y - 3, 3.6, 7.2); ctx.fillStyle = '#4a2e1a'; ovale(x + 16.5, y - 3, 2.4, 5.4);
+      ctx.fillStyle = '#34343a'; ctx.fillRect(x + 1, y - 10, 1.8, 14); ctx.fillRect(x + 10, y - 10.5, 1.8, 15);
+      etoile(x + 14, y - 30);
+      return;
+    }
+    if (style === 'conteneur') {
+      // Un conteneur largué de nuit : un cylindre vert olive, son parachute blanc affaissé à côté ; ouvert, les cellules sorties.
+      ctx.fillStyle = '#e8e4d8'; poly([x - 20, y + 2, x - 14, y - 6, x - 6, y - 3, x - 2, y + 5, x - 12, y + 8]);
+      ctx.fillStyle = '#c8c2b0'; poly([x - 20, y + 2, x - 14, y - 2, x - 10, y + 6]);
+      ctx.strokeStyle = '#d8d4c8'; ctx.lineWidth = 0.8; for (const k of [-6, -3, 0]) ligne(x - 6, y + k, x + 4, y - 4);
+      if (ouvert) {
+        ctx.fillStyle = '#3e4a2e'; ovale(x + 4, y - 2, 12, 5); ctx.fillStyle = '#1e2418'; ovale(x + 4, y - 3, 10, 3.5);
+        ctx.fillStyle = '#56643e'; ctx.fillRect(x + 10, y + 2, 8, 6); ctx.fillRect(x - 2, y + 4, 7, 5);
+        return;
+      }
+      ctx.fillStyle = '#3e4a2e'; ctx.save(); ctx.translate(x + 4, y - 6); ctx.rotate(-0.42);
+      ctx.fillRect(-14, -6, 28, 12); ctx.fillStyle = '#56643e'; ctx.fillRect(-14, -6, 28, 5);
+      ctx.fillStyle = '#2a3220'; for (const u of [-8, 0, 8]) ctx.fillRect(u, -6, 1.4, 12);
+      ctx.fillStyle = '#2a3220'; ovale(14, 0, 3, 6); ctx.fillStyle = '#e8e4d8'; ctx.fillRect(-5, -2, 8, 3.2);
+      ctx.restore();
+      etoile(x + 16, y - 26);
+      return;
+    }
+    // Les caisses et coffres « à l'ancienne » : un bloc de bois, et ce qui le distingue.
+    const CAISSES = {
+      bahut: ['#3e2a1a', '#6a4426', '#7e5430', '#2a2a2e', '#c9a24a', 0.55],
+      cassone: ['#5a1e18', '#8a2e22', '#a03a2a', '#d8b040', '#d8b040', 0.5],
+      caisse: ['#26324a', '#34466a', '#3e5280', '#d8b040', '#e8e2d0', 0.45],
+      munitions: ['#4a4630', '#6a6444', '#7a7450', '#2a2a24', '#e8e2c8', 0.4],
+    };
+    if (CAISSES[style]) {
+      const [cg, cd, ch, ferr, deco, h] = CAISSES[style];
+      ctx.save(); ctx.translate(x, y);
+      bloc(-0.34, 0.34, -0.22, 0.22, 0, h, cg, cd, ouvert ? '#1a120a' : ch);
+      ctx.fillStyle = ferr; for (const u of [-0.24, 0.2]) poly([...Pi(u, 0.22, 0), ...Pi(u + 0.06, 0.22, 0), ...Pi(u + 0.06, 0.22, h), ...Pi(u, 0.22, h)]);
+      if (ouvert) {
+        ctx.fillStyle = cd; poly([...Pi(-0.34, -0.22, h), ...Pi(0.34, -0.22, h), ...Pi(0.34, -0.3, h + 0.5), ...Pi(-0.34, -0.3, h + 0.5)]);
+        ctx.restore(); return;
+      }
+      if (style === 'bahut') { ctx.fillStyle = deco; const q = Pi(0, 0.22, h * 0.7); ctx.fillRect(q[0] - 2, q[1] - 2, 4, 4); }
+      else if (style === 'cassone') {
+        // Le coffre peint de la Renaissance : un cartouche doré au flanc.
+        const q = Pi(0, 0.22, h * 0.5); ctx.strokeStyle = deco; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(q[0], q[1], 6, 3.6, 0, 0, 6.283); ctx.stroke();
+        ctx.fillStyle = deco; disque(q[0], q[1], 1.6);
+      } else if (style === 'caisse') {
+        // La caisse du régiment : bleue, l'aigle peint en blanc.
+        const q = Pi(0, 0.22, h * 0.5); ctx.fillStyle = deco; poly([q[0] - 5, q[1] - 2, q[0], q[1] - 4, q[0] + 5, q[1] - 2, q[0] + 2, q[1] + 2, q[0] - 2, q[1] + 2]);
+      } else if (style === 'munitions') {
+        // La caisse de munitions : des lettres au pochoir, des poignées de corde.
+        const q = Pi(0, 0.22, h * 0.5); ctx.fillStyle = deco; for (let k = -2; k <= 2; k++) ctx.fillRect(q[0] + k * 3 - 1, q[1] - 2 - k * 0.6, 2, 3.4);
+      }
+      ctx.restore();
+      etoile(x + 14, y - 24);
       return;
     }
     if (style === 'coffre') {
@@ -4735,6 +4807,7 @@
       // Les Danois : chacun à sa façon de se battre (voir donnees.js), chacun son arme.
       const [pal, arme, s0] = PAL_VIKINGS[e.type];
       if (ia === 'lanceur' && e.etat === 'prep') pose = 'viser';
+      if ((ia === 'abri' || ia === 'nid') && (e.etat === 'prep' || e.etat === 'frappe')) pose = 'viser';
       if (ia === 'briseur' && e.etat === 'recup') pp = Math.max(0, (e.t / e.d.recup - 0.65) / 0.35);
       let a = arme;
       if (ia === 'braise') {
@@ -5008,17 +5081,66 @@
   function dButin(b, tps) {
     const p = proj(b.x, b.y, b.z), fl = Math.sin(tps * 4 + b.x * 3) * 2.5 - 6;
     const x = p[0], y = p[1] + (b.z > 0 ? 0 : fl);
+    const EP = OA.epoque();
     if (b.k === 'or') {
-      ctx.fillStyle = '#b8861d'; poly([x - 5, y, x, y - 6, x + 5, y, x, y + 4]);
-      ctx.fillStyle = '#ffd95a'; poly([x - 5, y, x, y - 6, x + 2, y - 1, x - 1, y + 1]);
+      if (EP.piece === 'coquillage') {
+        ctx.fillStyle = '#c8b494'; poly([x - 5, y + 1, x - 3, y - 5, x + 3, y - 5, x + 5, y + 1, x, y + 3]);
+        ctx.fillStyle = '#f0e2c4'; poly([x - 3, y, x - 2, y - 4, x + 2, y - 4, x + 3, y]);
+        ctx.strokeStyle = '#a08868'; ctx.lineWidth = 0.7; ligne(x, y + 2, x - 2, y - 4); ligne(x, y + 2, x + 2, y - 4);
+      } else if (EP.piece === 'billet') {
+        ctx.fillStyle = '#5a7a5a'; poly([x - 7, y - 2, x + 1, y - 6, x + 7, y - 2, x - 1, y + 2]);
+        ctx.fillStyle = '#b8d0a8'; poly([x - 5, y - 2, x + 1, y - 5, x + 5, y - 2, x - 1, y + 1]);
+        ctx.fillStyle = '#5a7a5a'; disque(x, y - 2, 1.4);
+      } else {
+        const [c1, c2] = EP.piece === 'bronze' ? ['#8a5a26', '#d09a5a'] : EP.piece === 'argent' ? ['#8a8a92', '#e4e4ea'] : ['#b8861d', '#ffd95a'];
+        ctx.fillStyle = c1; ovale(x, y - 1, 5, 3.6); ctx.fillRect(x - 5, y - 1, 10, 1.6); ovale(x, y + 0.6, 5, 3.6);
+        ctx.fillStyle = c2; ovale(x, y - 1.4, 4, 2.7); ctx.fillStyle = c1; ovale(x + 0.4, y - 1.4, 1.8, 1.2);
+      }
     } else if (b.k === 'grenade') {
       ctx.fillStyle = 'rgba(220,220,180,.25)'; disque(x, y - 4, 10);
       ctx.fillStyle = '#3e4434'; disque(x, y - 4, 5); ctx.fillStyle = '#5e6650'; disque(x - 1.5, y - 5.5, 2.2);
       ctx.strokeStyle = '#2a2e22'; ctx.lineWidth = 0.8; ligne(x - 5, y - 4, x + 5, y - 4); ligne(x, y - 9, x, y + 1);
       ctx.fillStyle = '#9a9a8a'; ctx.fillRect(x - 1.2, y - 11, 2.4, 3);
     } else if (b.k === 'potion') {
-      ctx.fillStyle = '#7a4a2e'; ovale(x, y - 4, 7.5, 8.5); ctx.fillRect(x - 2.5, y - 17, 5, 6);
-      ctx.fillStyle = '#d6452f'; ovale(x, y - 3, 4.6, 5); ctx.fillStyle = '#e9e3d2'; ctx.fillRect(x - 3.5, y - 18.5, 7, 2.5);
+      const pt = EP.potion;
+      if (pt === 'trousse') {
+        // Une trousse de secours : boîte blanche, croix rouge.
+        ctx.fillStyle = '#a8a494'; poly([x - 7, y - 3, x - 7, y - 12, x + 7, y - 12, x + 7, y - 3, x, y + 1]);
+        ctx.fillStyle = '#ece8dc'; ctx.fillRect(x - 7, y - 14, 14, 10);
+        ctx.fillStyle = '#c8322a'; ctx.fillRect(x - 1.5, y - 12.5, 3, 7); ctx.fillRect(x - 3.5, y - 10.5, 7, 3);
+      } else if (pt === 'fiole' || pt === 'flacon') {
+        // Une fiole de verre (ronde) ou un flacon (carré), le bouchon de liège, le remède rouge dedans.
+        ctx.fillStyle = 'rgba(200,230,240,.55)'; if (pt === 'fiole') ovale(x, y - 5, 6.5, 6.5); else ctx.fillRect(x - 5.5, y - 13, 11, 13);
+        ctx.fillRect(x - 2, y - 17, 4, 6);
+        ctx.fillStyle = pt === 'fiole' ? '#b02a5a' : '#c8402a'; if (pt === 'fiole') ovale(x, y - 3.5, 5, 4.6); else ctx.fillRect(x - 4.5, y - 8, 9, 7.5);
+        ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x - 3.5, y - 10, 1.4, 4);
+        ctx.fillStyle = '#a07a4a'; ctx.fillRect(x - 2.4, y - 19.5, 4.8, 3);
+      } else if (pt === 'corne') {
+        // Une corne à boire, cerclée de bronze.
+        ctx.fillStyle = '#d8c8a0'; poly([x - 8, y - 14, x - 3, y - 15, x + 6, y - 2, x + 8, y + 1, x + 4, y + 1]);
+        ctx.fillStyle = '#a88a5a'; poly([x - 3, y - 15, x + 6, y - 2, x + 8, y + 1, x + 7, y - 4]);
+        ctx.fillStyle = '#c9a24a'; poly([x - 8.5, y - 15, x - 2.5, y - 16, x - 2, y - 13.5, x - 8, y - 12.5]);
+      } else if (pt === 'pot') {
+        // Un pot de baume en terre cuite, fermé d'un linge.
+        ctx.fillStyle = '#8a4a2a'; ovale(x, y - 5, 7, 6.5); ctx.fillStyle = '#b5633a'; ovale(x - 1, y - 6, 5.5, 5);
+        ctx.fillStyle = '#e8e0cc'; ovale(x, y - 11, 6, 2.6); ctx.fillStyle = '#c8322a'; ctx.fillRect(x - 6, y - 10.5, 12, 1.4);
+      } else {
+        ctx.fillStyle = '#7a4a2e'; ovale(x, y - 4, 7.5, 8.5); ctx.fillRect(x - 2.5, y - 17, 5, 6);
+        ctx.fillStyle = '#d6452f'; ovale(x, y - 3, 4.6, 5); ctx.fillStyle = '#e9e3d2'; ctx.fillRect(x - 3.5, y - 18.5, 7, 2.5);
+      }
+    } else if (b.k === 'soin' && EP.soin === 'pain') {
+      // Une miche de pain et de quoi l'accompagner, sur un linge.
+      ctx.fillStyle = '#d8ccb0'; poly([x - 11, y - 2, x + 2, y - 7, x + 12, y - 2, x - 1, y + 3]);
+      ctx.fillStyle = '#8a5a26'; ovale(x - 2, y - 6, 7.5, 5.5); ctx.fillStyle = '#c0843c'; ovale(x - 3, y - 7.5, 5.5, 3.5);
+      ctx.fillStyle = '#b84a3a'; ovale(x + 6, y - 3, 4, 2.6); ctx.fillStyle = '#e8b0a0'; ovale(x + 6, y - 3.6, 2.4, 1.4);
+      lumiere(x, y - 4, 50, 0.35, 0.5);
+    } else if (b.k === 'soin' && EP.soin === 'boite') {
+      // Une boîte de conserve ouverte, et un biscuit.
+      ctx.fillStyle = '#6a6a5a'; ctx.fillRect(x - 6, y - 10, 12, 10); ovale(x, y, 6, 2.4);
+      ctx.fillStyle = '#9a9a88'; ovale(x, y - 10, 6, 2.4); ctx.fillStyle = '#a0583a'; ovale(x, y - 10, 4.6, 1.6);
+      ctx.fillStyle = '#5a7a4a'; ctx.fillRect(x - 6, y - 7, 12, 3);
+      ctx.fillStyle = '#d8b47a'; ctx.fillRect(x + 6, y - 4, 7, 5); ctx.fillStyle = '#a8844a'; for (const k of [0, 3]) disque(x + 8 + k, y - 1.5, 0.7);
+      lumiere(x, y - 4, 50, 0.35, 0.5);
     } else if (b.k === 'soin') {
       // Un gigot rôti, os blanc et viande dorée.
       ctx.fillStyle = '#efe7d2'; ctx.fillRect(x + 3, y - 6, 8, 3); ctx.fillRect(x + 10, y - 8, 3, 3); ctx.fillRect(x + 10, y - 3, 3, 3);
@@ -5304,7 +5426,7 @@
 
     // Tout ce qui est debout, trié de l'arrière vers l'avant.
     const liste = [], ech = (k, f) => { ctx.save(); ctx.scale(k, k); f(); ctx.restore(); };
-    const styleCoffre = (OA.PERSOS[N.heros] || OA.PERSOS.cro).coffre;
+    const styleCoffre = (OA.EPOQUE[N.heros] || OA.EPOQUE.cro).coffre;
     const bMin = vue.bMin - 3, bMax = vue.bMax + 19; // les éléments hauts dépassent vers le haut de l'écran
     for (const p of props) {
       if (p.b < bMin || p.b > bMax) continue;

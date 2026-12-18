@@ -55,12 +55,13 @@ globalThis.OA = globalThis.OA || {};
   // interrompt : si vrai, n'importe quel coup coupe l'attaque d'un ennemi ; sinon seul le 3e coup ou l'attaque spéciale le fait.
   // 17 déc. : Tanguy trouvait le jeu 10 % trop difficile : dégâts et points de vie des ennemis baissés de 10 % partout.
   OA.DIFFICULTES = {
-    facile: { nom: 'Facile', vies: 5, degats: 0.54, pv: 0.72, attaquants: 1, potions: 2, potion: 0.1, interrompt: true,
-      texte: 'Cinq vies. Les ennemis frappent moins fort, un seul à la fois, et tes coups interrompent presque toutes leurs attaques.' },
-    normal: { nom: 'Normal', vies: 3, degats: 0.9, pv: 0.9, attaquants: 2, potions: 1, potion: 0.06, interrompt: false,
-      texte: 'Trois vies. Deux ennemis peuvent t’attaquer en même temps. Une attaque lancée ne s’arrête qu’au troisième coup de ton enchaînement.' },
-    difficile: { nom: 'Difficile', vies: 3, degats: 1.22, pv: 1.12, attaquants: 3, potions: 1, potion: 0.04, interrompt: false,
-      texte: 'Trois vies. Les ennemis sont plus solides, frappent plus fort et attaquent à trois.' },
+    // Une seule vie partout (choix de Tanguy, 18 déc.) : on tombe, le niveau recommence depuis le début.
+    facile: { nom: 'Facile', vies: 1, degats: 0.54, pv: 0.72, attaquants: 1, potions: 2, potion: 0.1, interrompt: true,
+      texte: 'Les ennemis frappent moins fort, un seul à la fois, et tes coups interrompent presque toutes leurs attaques.' },
+    normal: { nom: 'Normal', vies: 1, degats: 0.9, pv: 0.9, attaquants: 2, potions: 1, potion: 0.06, interrompt: false,
+      texte: 'Deux ennemis peuvent t’attaquer en même temps. Une attaque lancée ne s’arrête qu’au troisième coup de ton enchaînement.' },
+    difficile: { nom: 'Difficile', vies: 1, degats: 1.22, pv: 1.12, attaquants: 3, potions: 1, potion: 0.04, interrompt: false,
+      texte: 'Les ennemis sont plus solides, frappent plus fort et attaquent à trois.' },
   };
 
   // portee : en cases. arc : demi-angle du coup, en radians. cadence : plus c'est grand, plus c'est lent.
@@ -205,6 +206,20 @@ globalThis.OA = globalThis.OA || {};
   OA.nomEffet = (heros, effet) => { const k = OA.objetsDu(heros).find((id) => OA.OBJETS[id].effet === effet); return k ? OA.OBJETS[k].nom.split(' ')[0] + ' : ' + OA.OBJETS[k].court.toLowerCase() : OA.NOMS_EFFETS[effet]; };
   OA.NOMS_EFFETS = { force: 'Viande : force', peau: 'Peau d’ours : protection', vif: 'Herbe : vitesse' };
   OA.SOIN_POTION = 45;
+  // Ce qu'on trouve en chemin change avec l'époque (choix de Tanguy, 18 déc.) : le coffre, la potion, la monnaie, ce que laissent les colosses.
+  // coffre / potion / piece / soin : la façon de les dessiner.
+  OA.EPOQUE = {
+    cro: { coffre: 'ballot', coffres: 'ballots de peaux', potion: 'gourde', nomPotion: 'Gourde de tisane', monnaie: 'coquillages', piece: 'coquillage', soin: 'gigot', nomSoin: 'Gigot' },
+    rome: { coffre: 'amphore', coffres: 'amphores', potion: 'pot', nomPotion: 'Pot de baume', monnaie: 'sesterces', piece: 'bronze', soin: 'pain', nomSoin: 'Pain et lard' },
+    franc: { coffre: 'coffre', coffres: 'coffres', potion: 'corne', nomPotion: 'Corne d’hydromel', monnaie: 'deniers', piece: 'argent', soin: 'gigot', nomSoin: 'Jambon' },
+    moyen: { coffre: 'bahut', coffres: 'bahuts ferrés', potion: 'fiole', nomPotion: 'Fiole d’élixir', monnaie: 'écus', piece: 'or', soin: 'pain', nomSoin: 'Miche et fromage' },
+    renais: { coffre: 'cassone', coffres: 'coffres peints', potion: 'fiole', nomPotion: 'Fiole de thériaque', monnaie: 'ducats', piece: 'or', soin: 'pain', nomSoin: 'Pain et saucisson' },
+    grand: { coffre: 'tonneau', coffres: 'tonneaux', potion: 'flacon', nomPotion: 'Eau d’arquebusade', monnaie: 'pistoles', piece: 'or', soin: 'pain', nomSoin: 'Pain et morue' },
+    empire: { coffre: 'caisse', coffres: 'caisses du régiment', potion: 'flacon', nomPotion: 'Vulnéraire', monnaie: 'napoléons', piece: 'or', soin: 'pain', nomSoin: 'Biscuit et lard' },
+    guerre: { coffre: 'munitions', coffres: 'caisses de munitions', potion: 'trousse', nomPotion: 'Pansement', monnaie: 'sous', piece: 'billet', soin: 'boite', nomSoin: 'Boîte de singe' },
+    commando: { coffre: 'conteneur', coffres: 'conteneurs parachutés', potion: 'trousse', nomPotion: 'Trousse de secours', monnaie: 'francs', piece: 'billet', soin: 'boite', nomSoin: 'Ration K' },
+  };
+  OA.epoque = () => OA.EPOQUE[(OA.HEROS && OA.HEROS.id) || 'cro'] || OA.EPOQUE.cro;
   OA.SOIN_GIGOT = 30;
 
   // Les bords du chemin sont des courbes. Un relief ou une rive ({ x0, x1, h }) est une bosse aux bouts arrondis :
@@ -281,6 +296,7 @@ globalThis.OA = globalThis.OA || {};
   // le chemin se divise, les tirs s'y brisent, et les ennemis les contournent.
   OA.dansMassif = (N, x, y, m) => { const M = N.massifs; if (M) for (const s of M) if (x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < s.y1 + m) return s; return null; };
   // Le segment a-b traverse-t-il le rectangle ?
+  OA.coupe = (...a) => coupe(...a);
   function coupe(ax, ay, bx, by, x0, x1, y0, y1) {
     let t0 = 0, t1 = 1;
     const dx = bx - ax, dy = by - ay;
@@ -310,7 +326,13 @@ globalThis.OA = globalThis.OA || {};
     });
     return (N._blocs = [...B.values()]);
   };
-  OA.detour = (N, ax, ay, bx, by, m) => {
+  // Le point à viser : si le chemin vers le coin choisi est lui-même barré par un autre massif, on contourne d'abord celui-là.
+  OA.detour = (N, ax, ay, bx, by, m, prof = 0) => {
+    const w = detour1(N, ax, ay, bx, by, m);
+    if (!w || prof >= 2) return w;
+    return OA.detour(N, ax, ay, w[0], w[1], m, prof + 1) || w;
+  };
+  const detour1 = (N, ax, ay, bx, by, m) => {
     const M = OA.blocs(N);
     if (!M) return null;
     const d = (px, py, qx, qy) => Math.hypot(px - qx, py - qy);
@@ -511,6 +533,9 @@ globalThis.OA = globalThis.OA || {};
     // Le grenadier : il lance une grenade (une boule de fer pleine de poudre) là où tu te tiens.
     grenadier: { nom: 'Lanceur de grenades', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
       prep: 1.15, recup: 0.8, pause: 2.5, rayonCoup: 1.4, tireur: true },
+    // Le mousse : un gamin des quais, un couteau à la main ; il bondit comme un loup (il remplace les dogues : plus de chiens après l'âge 5).
+    mousse: { nom: 'Mousse au couteau', ia: 'loup', pv: 26, vitesse: 3.6, degats: 9, xp: 1, or: [0, 2], rayon: 0.36,
+      prep: 0.55, recup: 0.75, pause: 1.3 },
     // Le dogue des quais : il bondit comme un loup.
     dogue: { nom: 'Dogue des quais', ia: 'loup', pv: 26, vitesse: 3.7, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
       prep: 0.55, recup: 0.75, pause: 1.3 },
@@ -518,26 +543,26 @@ globalThis.OA = globalThis.OA || {};
     piquierA: { nom: 'Piquier anglais', ia: 'piquier', pv: 94, vitesse: 2.0, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.9, larg: 0.9 },
     // Acte VIII : Verdun, l'armée allemande en 1916 (feldgrau, casque d'acier).
-    feldgrau: { nom: 'Fantassin allemand', ia: 'chasseur', pv: 66, vitesse: 2.5, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
-      prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.8, arc: 0.9 },
-    // Le Stosstrupp : troupe d'assaut, une masse de tranchée ; il frappe vite.
-    stoss: { nom: 'Soldat d’assaut', ia: 'chasseur', pv: 58, vitesse: 2.8, degats: 14, xp: 1, or: [1, 4], rayon: 0.4,
-      prep: 0.55, recup: 0.65, pause: 0.8, portee: 1.6, arc: 1.0 },
-    tireurA: { nom: 'Tireur allemand', ia: 'lanceur', pv: 32, vitesse: 2.3, degats: 15, xp: 2, or: [1, 5], rayon: 0.38,
-      prep: 1.0, recup: 0.7, pause: 2.3, tireur: true, balle: true },
+    feldgrau: { nom: 'Fantassin allemand', ia: 'abri', couvert: true, pv: 52, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.75, recup: 0.5, pause: 1.7, salve: 1, portee: 11, vitBalle: 18 },
+    // Le Stosstrupp : troupe d'assaut, au pistolet ; il avance d'abri en abri, par bonds.
+    stoss: { nom: 'Soldat d’assaut', ia: 'abri', couvert: true, pv: 48, vitesse: 3.0, degats: 8, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.55, recup: 0.5, pause: 1.4, salve: 2, cadence: 0.25, disperse: 0.06, portee: 9, bond: 0.7 },
+    tireurA: { nom: 'Tireur allemand', ia: 'abri', couvert: true, loin: true, pv: 32, vitesse: 2.3, degats: 18, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.1, recup: 0.7, pause: 2.4, salve: 1, portee: 13, vitBalle: 22, bond: 0.15 },
     // Le mitrailleur : sa balle part encore plus souvent.
-    mitrailleur: { nom: 'Mitrailleur', ia: 'lanceur', pv: 40, vitesse: 1.9, degats: 13, xp: 2, or: [2, 5], rayon: 0.42,
-      prep: 0.8, recup: 0.4, pause: 1.3, tireur: true, balle: true },
+    mitrailleur: { nom: 'Mitrailleur', ia: 'abri', couvert: true, pv: 44, vitesse: 2.0, degats: 6, xp: 2, or: [2, 5], rayon: 0.42,
+      prep: 0.8, recup: 0.6, pause: 1.8, salve: 5, cadence: 0.1, disperse: 0.12, portee: 10, bond: 0.25 },
     // Le lance-flammes brûle en ligne droite, comme une lance très longue.
     flammes: { nom: 'Lance-flammes', ia: 'piquier', pv: 90, vitesse: 1.9, degats: 18, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.9, recup: 1.0, pause: 1.3, portee: 3.2, larg: 1.0 },
     // Le grenadier allemand lance une grenade à manche là où tu te tiens.
     grenadierA: { nom: 'Grenadier allemand', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
       prep: 1.15, recup: 0.8, pause: 2.5, rayonCoup: 1.4, tireur: true },
-    // Le colosse : cuirasse de tranchée et masse ; il ne bronche pas sous les coups simples.
-    colosse: { nom: 'Colosse cuirassé', ia: 'briseur', pv: 140, vitesse: 1.7, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
-      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
-    // Les rats des tranchées : petits, rapides, ils mordent les mollets.
+    // Le colosse : cuirasse de tranchée et mitrailleuse lourde ; il balaie un secteur, puis elle s'enraye. Il ne bronche pas sous les coups simples.
+    colosse: { nom: 'Colosse à la mitrailleuse', ia: 'nid', couvert: true, pv: 150, vitesse: 1.3, degats: 6, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 2.4, pause: 1.0, salve: 10, cadence: 0.1, balayage: 0.9, portee: 10, enraye: 'ENRAYÉE !', lourd: true },
+    // Les rats des tranchées (plus utilisés : à l'âge 8, on ne se bat plus au corps à corps).
     rat: { nom: 'Rat des tranchées', ia: 'loup', pv: 14, vitesse: 4.2, degats: 6, xp: 1, or: [0, 1], rayon: 0.28,
       prep: 0.4, recup: 0.55, pause: 0.8 },
     // Le clairon : il appelle des renforts.
@@ -553,17 +578,17 @@ globalThis.OA = globalThis.OA || {};
     // Acte IX : la Normandie, 6 juin 1944. Les soldats allemands du mur de l'Atlantique.
     berger: { nom: 'Berger allemand', ia: 'loup', pv: 34, vitesse: 3.8, degats: 9, xp: 1, or: [0, 2], rayon: 0.38,
       prep: 0.55, recup: 0.75, pause: 1.3 },
-    landser: { nom: 'Fantassin allemand', ia: 'chasseur', pv: 80, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
-      prep: 0.6, recup: 0.7, pause: 0.85, portee: 1.6, arc: 1.0 },
+    landser: { nom: 'Fantassin allemand', ia: 'abri', couvert: true, pv: 62, vitesse: 2.7, degats: 6, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.6, recup: 0.5, pause: 1.5, salve: 3, cadence: 0.09, disperse: 0.09, portee: 10, bond: 0.5 },
     // Le tireur d'élite : il vise longtemps, sa balle part très vite ; la ligne rouge prévient.
-    tireur44: { nom: 'Tireur d’élite', ia: 'lanceur', pv: 32, vitesse: 2.3, degats: 16, xp: 2, or: [1, 5], rayon: 0.38,
-      prep: 1.1, recup: 0.7, pause: 2.4, tireur: true, balle: true },
+    tireur44: { nom: 'Tireur d’élite', ia: 'abri', couvert: true, loin: true, pv: 32, vitesse: 2.3, degats: 18, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.1, recup: 0.7, pause: 2.4, salve: 1, portee: 13, vitBalle: 22, bond: 0.15 },
     // Le servant de mortier : l'obus tombe là où tu te tiens.
     mortier: { nom: 'Servant de mortier', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
       prep: 1.2, recup: 0.8, pause: 2.5, rayonCoup: 1.5, tireur: true },
-    // Le gros feldwebel : il ne bronche pas sous les coups simples ; il frappe à la crosse.
-    feldwebel: { nom: 'Gros feldwebel', ia: 'briseur', pv: 170, vitesse: 1.8, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
-      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
+    // Le gros feldwebel et sa mitrailleuse : il s'installe à l'abri et balaie un secteur, puis le canon chauffe. Il ne bronche pas sous les coups simples.
+    feldwebel: { nom: 'Gros feldwebel', ia: 'nid', couvert: true, pv: 175, vitesse: 1.3, degats: 5, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 0.9, recup: 2.2, pause: 0.9, salve: 14, cadence: 0.065, balayage: 1.0, portee: 11, enraye: 'CANON CHAUD !', lourd: true },
     // Le Goliath : une petite chenillette pleine d'explosif, filoguidée. Elle roule vers toi et saute ; une rafale la fait sauter
     // là où elle est, et l'explosion blesse tout ce qui est autour, le général compris.
     goliath: { nom: 'Goliath', ia: 'goliath', pv: 26, vitesse: 2.5, degats: 24, xp: 1, or: [0, 0], rayon: 0.42, invoque: true },
@@ -1502,9 +1527,14 @@ globalThis.OA = globalThis.OA || {};
     const W = src.largeur, c = JSON.parse(JSON.stringify(src));
     const vy = (y) => (retourne ? W - y : y);
     const de = (d) => (!retourne ? d : d === 'haut' ? 'bas' : d === 'bas' ? 'haut' : d);
-    const qui = (q) => { q.t = gens[q.t] || q.t; if (q.y !== undefined) q.y = vy(q.y); q.de = de(q.de); return q; };
-    for (const z of c.zones) for (const v of z.vagues) v.forEach(qui);
-    for (const ap of c.appels || []) ap.qui.forEach(qui);
+    // Une liste dans la table : on prend chacun à son tour ; null : celui-là n'est pas remplacé, on l'enlève.
+    const tour = {};
+    const qui = (q) => { const g = gens[q.t]; q.t = Array.isArray(g) ? g[(tour[q.t] = (tour[q.t] || 0) + 1) % g.length] : g || q.t; if (q.y !== undefined) q.y = vy(q.y); q.de = de(q.de); return q; };
+    for (const z of c.zones) for (let i = 0; i < z.vagues.length; i++) {
+      const v = z.vagues[i].map(qui), garde = v.filter((q) => q.t);
+      z.vagues[i] = garde.length ? garde : [v[0]].map((q) => ({ ...q, t: Object.values(gens).flat().find((t) => t) }));
+    }
+    for (const ap of c.appels || []) { ap.qui.forEach(qui); ap.qui = ap.qui.filter((q) => q.t); }
     for (const k of c.coffres) {
       if (k.y > 0 && k.y < W) k.y = vy(k.y);
       for (const it of k.contenu) if (it.id) it.id = objets[it.id] || it.id;
@@ -1773,7 +1803,7 @@ globalThis.OA = globalThis.OA || {};
   // ---------- Acte VI : le Grand Siècle, le siège de La Rochelle (1627-1628) ----------
   // Choix de Tanguy (17 déc.) : La Rochelle, et un héros qui ne se bat qu'au mousquet.
   // Les quatre terrains reprennent le dessin des niveaux de l'acte I.
-  const ROCHELAIS = { loup: 'dogue', cavalier: 'dogue', chasseur: 'matelot', lanceur: 'mousquetaireA', braise: 'grenadier', briseur: 'portefaix',
+  const ROCHELAIS = { loup: 'mousse', cavalier: 'mousse', chasseur: 'matelot', lanceur: 'mousquetaireA', braise: 'grenadier', briseur: 'portefaix',
     ours: 'bouquinquant', mammouth: 'guiton' };
   const OBJETS_VI = { lance: 'espingole', hache: 'mousqueton', viande: 'mouclade', peau: 'buffle', herbe: 'cognac' };
 
@@ -1799,7 +1829,7 @@ globalThis.OA = globalThis.OA || {};
     ],
     conseils: [
       { x: 0, id: 'bougerVI', texte: 'Flèches ou ZQSD : va vers la droite. Ton mousquet tire loin et traverse deux ennemis, mais il faut recharger : le petit cercle au-dessus de ta tête.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Ton mousquet tire loin, mais il faut recharger.' },
-      { x: 8, id: 'dogue', texte: 'Les dogues courent vite : tire avant qu’ils n’arrivent, ou recule en rechargeant.' },
+      { x: 8, id: 'mousse', texte: 'Les mousses des quais courent vite, le couteau à la main : tire avant qu’ils n’arrivent, ou recule en rechargeant.' },
       { x: 30, id: 'mousquetaireA', texte: 'Le mousquetaire anglais vise avant de tirer : sors de la ligne rouge, ou mets un rocher entre lui et toi.' },
       { x: 52, id: 'espingole', texte: 'Un coffre, au milieu du chemin : il cache une espingole. Cinq plombs en éventail : terrible de près.' },
     ],
@@ -1888,7 +1918,7 @@ globalThis.OA = globalThis.OA || {};
     appels: [
       { texte: 'Jean Guiton fait sonner le tocsin : les matelots sortent du port.', qui: [{ t: 'matelot', de: 'haut', dx: -4 }, { t: 'grenadier', de: 'bas', dx: 4 }] },
       { texte: 'Jean Guiton tape du poing : les portefaix accourent.', qui: [{ t: 'portefaix', de: 'arriere', y: 4.5 }, { t: 'mousquetaireA', de: 'haut', dx: 0 }] },
-      { texte: 'Jean Guiton jure sur sa dague : toute la ville sort.', qui: [{ t: 'matelot', de: 'haut', dx: -3 }, { t: 'matelot', de: 'bas', dx: 3 }, { t: 'dogue', de: 'avant', y: 4.5 }] },
+      { texte: 'Jean Guiton jure sur sa dague : toute la ville sort.', qui: [{ t: 'matelot', de: 'haut', dx: -3 }, { t: 'matelot', de: 'bas', dx: 3 }, { t: 'mousse', de: 'avant', y: 4.5 }] },
     ],
     conseils: [
       { x: 0, id: 'digueC', texte: 'La digue avance dans la mer. Les Rochelais tiennent les rochers : avance de rocher en rocher.' },
@@ -2022,7 +2052,7 @@ globalThis.OA = globalThis.OA || {};
 
   // ---------- Acte VIII : la Grande Guerre, Verdun (1916) ----------
   // Choix de Tanguy (18 déc.) : Verdun, les grenades. Terrains de l'acte II, retournés autrement que ceux de l'acte V.
-  const ALLEMANDS = { molosse: 'rat', gaulois: 'stoss', ibere: 'feldgrau', frondeur: 'tireurA', baleare: 'tireurA', numide: 'mitrailleur', libyen: 'flammes', gesate: 'colosse',
+  const ALLEMANDS = { molosse: ['stoss', null], gaulois: 'stoss', ibere: 'feldgrau', frondeur: 'tireurA', baleare: 'tireurA', numide: 'mitrailleur', libyen: 'flammes', gesate: 'colosse',
     eubage: 'grenadierA', sonneur: 'clairon', druide: 'kartoffel', hannibal: 'bretzel' };
   const OBJETS_VIII = { pilum: 'chauchat', falcata: 'chauchat', ration: 'singe', bouclier: 'adrian', posca: 'gnole' };
 
@@ -2050,7 +2080,7 @@ globalThis.OA = globalThis.OA || {};
       { x: 0, id: 'bougerVIII', texte: 'Flèches ou ZQSD : va vers la droite. Frappe : ton Lebel tire ; frappe pendant qu’il recharge : il pique. K (ou C) : une grenade, qui vole par-dessus les obstacles.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Frappe pour tirer ; « Grenades » en lance une, par-dessus les obstacles.' },
       { x: 9, id: 'grenades', texte: 'Tes grenades : quatre au début de chaque niveau. Lance-les sur un groupe, ou derrière un abri. Les ennemis en laissent tomber.' },
       { x: 30, id: 'flammes', texte: 'Le lance-flammes brûle loin, en ligne droite : écarte-toi sur le côté, puis tire.' },
-      { x: 55, id: 'colosse', texte: 'Le colosse cuirassé ne bronche pas sous tes balles : sors de son cercle rouge, et garde une grenade pour lui.' },
+      { x: 55, id: 'colosse', texte: 'Le colosse cuirassé tient une mitrailleuse : quand le secteur rouge s’allume, sors-en ou mets un obstacle entre vous. Après sa rafale, elle s’enraye : fonce, ou lance-lui une grenade.' },
     ],
   });
 
@@ -2081,7 +2111,7 @@ globalThis.OA = globalThis.OA || {};
     ],
     conseils: [
       { x: 0, id: 'trous', texte: 'Les trous d’obus coupent le chemin : contourne-les. Tes grenades, elles, passent par-dessus.' },
-      { x: 26, id: 'mitrailleur', texte: 'Le mitrailleur tire souvent : sors de sa ligne rouge, ou lance-lui une grenade.' },
+      { x: 26, id: 'mitrailleur', texte: 'Les Allemands tirent à l’abri des trous d’obus et sortent de côté pour tirer : cueille-les quand ils se montrent, ou lance une grenade derrière leur abri.' },
       { x: 76, id: 'kartoffel', texte: 'Quand le Hauptmann Kartoffel se terre dans son trou, tes balles passent au-dessus : lance-lui une grenade. Quand il ouvre son gaz, un nuage vert avance vers toi : sors-en.' },
     ],
   });
@@ -2146,7 +2176,7 @@ globalThis.OA = globalThis.OA || {};
 
   // ---------- Acte IX : la Seconde Guerre mondiale, le débarquement en Normandie (6 juin 1944) ----------
   // Choix de Tanguy (18 déc.) : la Normandie, la mitraillette. Terrains de l'acte I, retournés autrement que ceux de l'acte VI.
-  const NORMANDS = { loup: 'berger', cavalier: 'berger', chasseur: 'landser', lanceur: 'tireur44', braise: 'mortier', briseur: 'feldwebel',
+  const NORMANDS = { loup: ['landser', null], cavalier: ['landser', null], chasseur: 'landser', lanceur: 'tireur44', braise: 'mortier', briseur: 'feldwebel',
     ours: 'roulette', mammouth: 'choucroute' };
   const OBJETS_IX = { lance: 'bren', hache: 'bren', viande: 'camembert', peau: 'beretVert', herbe: 'calva' };
 
@@ -2206,7 +2236,7 @@ globalThis.OA = globalThis.OA || {};
     conseils: [
       { x: 0, id: 'blockhaus', texte: 'Les murs de béton coupent le chemin : passe par les brèches. Tes balles ne traversent pas le béton.' },
       { x: 26, id: 'mortier', texte: 'Le servant de mortier vise là où tu te tiens : sors du cercle rouge avant que l’obus tombe.' },
-      { x: 50, id: 'feldwebel', texte: 'Le gros feldwebel ne bronche pas sous tes balles. Recule en tirant, sors de son cercle rouge.' },
+      { x: 50, id: 'feldwebel', texte: 'Le gros feldwebel tient une mitrailleuse : quand le secteur rouge s’allume, sors-en ou cache-toi derrière le béton. Après sa rafale, il doit changer le canon : c’est le moment.' },
       { x: 72, id: 'roulette', texte: 'Quand le baron lance sa roulette, le sol se couvre de cases rouges ou noires : celles de la couleur annoncée vont sauter, mets-toi sur l’autre. Ses jetons volent en éventail, et son râteau te tire vers lui : pare-le.' },
     ],
   });
@@ -2233,7 +2263,7 @@ globalThis.OA = globalThis.OA || {};
     ],
     conseils: [
       { x: 0, id: 'canal', texte: 'Le canal coupe la plaine : suis la berge. Tes balles volent par-dessus l’eau.' },
-      { x: 40, id: 'berger', texte: 'Les bergers allemands courent vite et en meute : une rafale avant qu’ils arrivent, puis recule.' },
+      { x: 40, id: 'abri', texte: 'Les Allemands tirent à l’abri des obstacles, puis sortent de côté pour une salve : cueille-les quand ils se montrent, ou contourne leur abri.' },
     ],
   });
 
@@ -2261,7 +2291,7 @@ globalThis.OA = globalThis.OA || {};
     appels: [
       { texte: 'Le général Choucroute siffle : ses fantassins sortent des haies.', qui: [{ t: 'landser', de: 'haut', dx: -4 }, { t: 'mortier', de: 'bas', dx: 4 }] },
       { texte: 'Le général Choucroute tape du pied : « Les feldwebels ! »', qui: [{ t: 'feldwebel', de: 'arriere', y: 4.5 }, { t: 'tireur44', de: 'haut', dx: 0 }] },
-      { texte: 'Le général Choucroute hurle : tout le monde dehors.', qui: [{ t: 'landser', de: 'haut', dx: -3 }, { t: 'landser', de: 'bas', dx: 3 }, { t: 'berger', de: 'avant', y: 4.5 }] },
+      { texte: 'Le général Choucroute hurle : tout le monde dehors.', qui: [{ t: 'landser', de: 'haut', dx: -3 }, { t: 'landser', de: 'bas', dx: 3 }, { t: 'landser', de: 'avant', y: 4.5 }] },
     ],
     conseils: [
       { x: 0, id: 'haies', texte: 'Les haies coupent le chemin : contourne-les, les Allemands attendent derrière.' },
@@ -2271,38 +2301,118 @@ globalThis.OA = globalThis.OA || {};
 
   OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME, SWORD, CASINO, PEGASUS, BOCAGE];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
-  const VIRAGES = {
-    vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
-    trebie: [4, 40, 0, 86], trasimene: [4, 44, 0, 93], seine: [4, 40, 0], abbaye: [5, 44, 0, 90], petitpont: [4, 42, 0, 86], cite: [4, 46, 0, 93],
-    loire: [4, 42, 0.5], bastille: [4, 40, 0.5, 90], augustins: [4, 46, 0.5, 86], tourelles: [4, 40, 0.5, 93],
-    lombardie: [4, 44, 0.5], marignan: [5, 46, 0, 91], nuit: [4, 44, 0.5, 86], zivido: [4, 40, 0.5, 93],
-    re: [3, 40, 0], saintmartin: [3, 36, 0, 72], marais: [4, 44, 0], digue: [3, 40, 0, 94],
-    bivouac: [4, 40, 0], sokolnitz: [5, 44, 0, 90], pratzen: [4, 42, 0, 86], etangs: [4, 46, 0, 93],
-    caures: [4, 42, 0], douaumont: [5, 46, 0.5, 91], voie: [4, 40, 0, 86], morthomme: [4, 44, 0, 93],
-    sword: [3, 40, 0.5], casino: [3, 36, 0.5, 72], pegasus: [4, 44, 0.5], bocage: [3, 40, 0.5, 94],
-  };
-  // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
-  // qui avance dans l'eau. Un coffre attend au fond de chacun.
-  const RECOINS = {
-    vallee: [67, 44], grotte: [19, 39], fleuve: [70, 46], steppe: [68, 43], boiens: [26, 46], nemeton: [26, 49],
-    trebie: [26.5, 85], trasimene: [28, 70], seine: [25, 44], abbaye: [28, 47], petitpont: [26.5, 86], cite: [28, 71],
-    loire: [31, 54], bastille: [28, 47], augustins: [34, 86], tourelles: [28, 71],
-    lombardie: [26, 46], marignan: [26, 49], nuit: [26.5, 85], zivido: [28, 70],
-    re: [67, 44], saintmartin: [19, 39], marais: [70, 46], digue: [68, 43],
-    bivouac: [25, 44], sokolnitz: [28, 47], pratzen: [26.5, 86], etangs: [28, 71],
-    caures: [26, 46], douaumont: [5, 46, 0.5, 91], voie: [26.5, 85], morthomme: [28, 70],
-    sword: [67, 44], casino: [19, 39], pegasus: [70, 46], bocage: [68, 43],
-  };
-  for (const N of OA.NIVEAUX) {
-    const rc = RECOINS[N.id];
-    if (rc && !N.vague) {
-      N.reliefs = (N.reliefs || []).concat([{ x0: rc[0], x1: rc[0] + 5, h: -4 }]);
-      N.rives = [{ x0: rc[1], x1: rc[1] + 6, h: 4 }];
-      N.coffres.push({ x: rc[0] + 2.5, y: -3, contenu: [{ k: 'or', n: 20 }, { k: 'soin' }] });
-      N.coffres.push({ x: rc[1] + 3, y: N.largeur + 2.6, contenu: [{ k: 'or', n: 30 }] });
+  // ---------- Les tracés ----------
+  // Chaque niveau a son propre tracé (choix de Tanguy, 18 déc. : « moins couloir, jamais le même ») : des salles reliées par des portes
+  // étroites ; dans les salles, une place qui s'évase, une fourche (un long obstacle, deux chemins), ou des îlots derrière lesquels s'abriter ;
+  // deux recoins avec un coffre au fond. Le tirage dépend du nom du niveau : le même niveau garde toujours le même tracé.
+  // L'arène du boss garde la forme qui a été réglée pour lui.
+  function hasard(graine) {
+    let h = 2166136261;
+    for (const c of graine) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function retracer(N) {
+    const R = hasard(N.id), W = N.largeur, L = N.longueur;
+    const entre = (a, b) => a + R() * (b - a), un = (t) => t[Math.floor(R() * t.length)];
+    const zb = N.zones.find((z) => z.boss), xb = zb ? zb.x0 - 1 : L - 6;
+    const garde = (o) => zb && o.x1 > zb.x0 - 1;
+    // Les obstacles gardent l'allure de ceux du niveau d'origine : rochers, eau, meules, menhirs.
+    const genres = (N.massifs || []).filter((m) => !garde(m)).map((m) => (m.eau ? 'eau' : m.meule ? 'meule' : m.menhir ? 'menhir' : ''));
+    const genre = () => (genres.length ? un(genres) : '');
+    const massifs = (N.massifs || []).filter(garde).map((m) => Object.assign(m, { garde: true })), reliefs = (N.reliefs || []).filter(garde), rives = (N.rives || []).filter(garde);
+    const coffres = N.coffres;
+    const ajoute = (x0, x1, y0, y1, g) => {
+      const m = { x0: Math.round(x0), x1: Math.round(x1), y0: Math.round(y0 * 2) / 2, y1: Math.round(y1 * 2) / 2 };
+      if (m.x1 - m.x0 < 1 || m.y1 - m.y0 < 1 || m.x1 > xb || m.x0 < 6) return;
+      if (coffres.some((c) => c.x > m.x0 - 1.6 && c.x < m.x1 + 1.6 && c.y > m.y0 - 1.6 && c.y < m.y1 + 1.6)) return;
+      if (Math.abs(N.depart.x - (m.x0 + m.x1) / 2) < 4) return;
+      const ecart = (o) => Math.max(o.x0 - m.x1, m.x0 - o.x1, o.y0 - m.y1, m.y0 - o.y1);
+      if (massifs.some((o) => ecart(o) < 1.6)) return;
+      if (g) m[g] = true;
+      massifs.push(m);
+    };
+    const haut = (x0, x1, h) => reliefs.push({ x0, x1, h }), bas = (x0, x1, h) => rives.push({ x0, x1, h });
+    const elargi = Math.max(0, Math.min(4, 19 - W));
+    // Les salles : les zones de combat ; entre deux, une porte.
+    const zs = N.zones.filter((z) => !z.boss).sort((a, b) => a.x0 - b.x0);
+    zs.forEach((z, k) => {
+      const a = z.x0, b = Math.min(z.x1, xb - 1), n = b - a;
+      if (n < 6) return;
+      const motif = un(['place', 'fourche', 'ilots', 'place', 'fourche']);
+      if (motif === 'place') {
+        // La place : le chemin s'évase des deux côtés ; quelques îlots au milieu.
+        const e = entre(1.6, 1.6 + elargi);
+        haut(a + 1, b - 1, -e * entre(0.5, 0.9)); bas(a + 1, b - 1, e * entre(0.6, 1));
+        const nb = 2 + Math.floor(R() * 3);
+        for (let i = 0; i < nb; i++) { const x = a + 2.5 + ((i + 0.5) / nb) * (n - 5) + entre(-1, 1), y = entre(1.5, W - 2.5); ajoute(x, x + entre(1, 2.2), y, y + entre(1, 1.8), genre()); }
+      } else if (motif === 'fourche') {
+        // La fourche : un long obstacle au milieu, deux chemins, chacun au moins aussi large que trois pas.
+        const e = entre(1.5, 1 + elargi), lon = n * entre(0.5, 0.72), x0 = a + (n - lon) / 2;
+        haut(x0 - 1, x0 + lon + 1, -e * 0.8); bas(x0 - 1, x0 + lon + 1, e);
+        const ep = entre(1.4, 2.6), yc = W / 2 + entre(-1, 1);
+        ajoute(x0, x0 + lon, yc - ep / 2, yc + ep / 2, genre());
+      } else {
+        // Les îlots : des blocs semés en quinconce, des rochers qui mordent sur le bord.
+        const nb = 3 + Math.floor(R() * 3);
+        for (let i = 0; i < nb; i++) { const x = a + 2 + ((i + 0.5) / nb) * (n - 4) + entre(-0.8, 0.8), y = i % 2 ? entre(1.2, W / 2 - 1.5) : entre(W / 2 + 0.5, W - 2.2); ajoute(x, x + entre(1, 2), y, y + entre(1, 1.6), genre()); }
+        haut(a + n * entre(0.2, 0.5), a + n * entre(0.6, 0.9), entre(1, 2));
+      }
+      // La porte vers la salle suivante : les deux bords se resserrent.
+      const suiv = zs[k + 1];
+      if (suiv) {
+        const xp = (z.x1 + suiv.x0) / 2, l = Math.max(3, suiv.x0 - z.x1 + 2);
+        const serre = Math.max(0, Math.min(W - 4.2, entre(2.5, 4.5)));
+        const hh = serre * entre(0.35, 0.65);
+        haut(xp - l / 2, xp + l / 2, hh); bas(xp - l / 2, xp + l / 2, -(serre - hh));
+      }
+    });
+    // Les coffres : ceux du bord vont au fond d'une anse ; ceux du chemin restent où ils sont.
+    for (const c of coffres) {
+      if (garde({ x1: c.x })) continue;
+      if (c.y < 0.5) { haut(c.x - 3, c.x + 3, -3.2); c.y = -1.5; }
+      else if (c.y > W - 0.5) { bas(c.x - 3, c.x + 3, 3.2); c.y = W + 1.5; }
     }
-    const v = VIRAGES[N.id];
-    if (v && !N.vague) N.vague = { A: v[0], P: v[1], ph: v[2], x0: 6, x1: v[3] === undefined ? N.longueur - 8 : v[3] };
+    // Deux recoins à explorer, un en haut, un en bas, dans des salles différentes.
+    const salles = zs.filter((z) => z.x1 < xb - 4);
+    if (salles.length >= 2) {
+      const s1 = salles[Math.floor(R() * salles.length)], s2 = salles.filter((z) => z !== s1)[Math.floor(R() * (salles.length - 1))];
+      const x1 = entre(s1.x0 + 1, s1.x1 - 6), x2 = entre(s2.x0 + 1, s2.x1 - 7);
+      haut(x1, x1 + 6, -4.2); coffres.push({ x: x1 + 3, y: -2.8, contenu: [{ k: 'or', n: 20 }, { k: 'soin' }] });
+      bas(x2, x2 + 6, 4.2); coffres.push({ x: x2 + 3, y: W + 2.8, contenu: [{ k: 'or', n: 30 }] });
+    }
+    N.massifs = massifs; N.reliefs = reliefs; N.rives = rives;
+    N.depart.y = W / 2;
+    // Le chemin serpente, plus ou moins selon le niveau.
+    N.vague = { A: entre(2, 4.5), P: entre(30, 52), ph: R(), x0: 6, x1: zb ? zb.x0 - 2 : L - 8 };
+  }
+  // Un obstacle qui ne laisserait plus passer (le bord a bougé) est retiré.
+  function deboucher(N) {
+    // Entre un obstacle et le bord, soit on passe à l'aise, soit pas du tout : pas de fente où l'on resterait coincé.
+    N.massifs = N.massifs.filter((m) => {
+      if (m.garde) return true;
+      let gh = 1e9, gb = 1e9, hMin = 1e9, bMax = -1e9;
+      for (let x = m.x0 - 0.5; x <= m.x1 + 0.5; x += 0.25) {
+        const h = OA.bordHaut(N, x), b = OA.bordBas(N, x);
+        gh = Math.min(gh, m.y0 - h); gb = Math.min(gb, b - m.y1); hMin = Math.min(hMin, h); bMax = Math.max(bMax, b);
+      }
+      if (gh < 1.6 && gb < 1.6) return false;
+      if (gh < 1.6) m.y0 = Math.min(m.y0, hMin - 2.5);
+      else if (gb < 1.6) m.y1 = Math.max(m.y1, bMax + 2.5);
+      return true;
+    });
+    // Un coffre que le bord a recouvert revient sur le chemin, hors des obstacles.
+    for (const c of N.coffres) {
+      const ok = (y) => y > OA.yMin(N, c.x, 0.5) && y < OA.yMax(N, c.x, 0.5) && !OA.dansMassif(N, c.x, y, 0.7);
+      if (ok(c.y)) continue;
+      const m = OA.milieu(N, c.x);
+      for (let d = 0; d < 8; d += 0.5) { if (ok(m - d)) { c.y = m - d; break; } if (ok(m + d)) { c.y = m + d; break; } }
+    }
+  }
+  for (const N of OA.NIVEAUX) {
+    // Plus de feux de camp (choix de Tanguy, 18 déc.) : quand on tombe, on recommence le niveau.
+    N.feux = []; N.conseils = N.conseils.filter((c) => c.id !== 'feu');
+    retracer(N);
     OA.redresser(N);
+    deboucher(N);
   }
 })(globalThis.OA);

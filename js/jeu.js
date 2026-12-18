@@ -410,6 +410,8 @@
   // Les armes à feu : une balle part dans la direction visée. Elle traverse jusqu'à perce ennemis ; puis il faut recharger.
   function tirer(P) {
     const j = P.joueur, arme = OA.ARMES[P.save.arme], t = arme.tir, n = t.plombs || 1, a0 = Math.atan2(j.fy, j.fx) + (t.disperse ? (R() - 0.5) * t.disperse : 0);
+    // Un coffre à bout portant, sous les pieds : le tir l'ouvre aussi.
+    for (const co of P.coffres) if (!co.ouvert && hyp(co.x - j.x, co.y - j.y) < 0.9) ouvrirCoffre(P, co);
     for (let k = 0; k < n; k++) {
       const a = a0 + (n > 1 ? (k / (n - 1) - 0.5) * t.ecart : 0), ux = Math.cos(a), uy = Math.sin(a), v = t.vitesse * (n > 1 ? 0.92 + R() * 0.16 : 1);
       P.projectiles.push({ x: j.x + ux * 0.7, y: j.y + uy * 0.7, z: 1.15, vx: ux * v, vy: uy * v, t: 0, vie: (arme.portee + 0.6) / v,
@@ -925,6 +927,74 @@
     return true;
   }
 
+
+  // ---------- Se battre à couvert (âges 8 et 9) ----------
+  // Les obstacles qui arrêtent les balles : les massifs, sauf l'eau.
+  const couverts = (N) => N._couverts || (N._couverts = (N.massifs || []).filter((m) => !m.eau));
+  // Rien ne coupe la ligne de tir entre a et b ?
+  const enVue = (N, ax, ay, bx, by) => !couverts(N).some((m) => OA.coupe(ax, ay, bx, by, m.x0, m.x1, m.y0, m.y1));
+  const posable = (P, e, x, y) => x > e.zone.def.x0 + 0.4 && x < e.zone.def.x1 - 0.4 && y > OA.yMin(P.N, x, 0.45) && y < OA.yMax(P.N, x, 0.45) && !OA.dansMassif(P.N, x, y, e.rayon + 0.05);
+  // Un abri : un point au pied d'un obstacle, caché du héros, ni trop près ni trop loin de lui, que personne d'autre n'a pris.
+  function chercherAbri(P, e, dMin, dMax) {
+    const j = P.joueur, zd = e.zone.def, m = e.rayon + 0.32;
+    let mieux = null, best = 1e9;
+    for (const b of couverts(P.N)) {
+      if (b.x1 < zd.x0 - 1 || b.x0 > zd.x1 + 1) continue;
+      const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+      const pts = [[b.x0 - m, cy], [b.x1 + m, cy], [cx, b.y0 - m], [cx, b.y1 + m], [b.x0 - m, b.y0 + 0.3], [b.x0 - m, b.y1 - 0.3], [b.x1 + m, b.y0 + 0.3], [b.x1 + m, b.y1 - 0.3]];
+      for (const [px, py] of pts) {
+        if (!posable(P, e, px, py)) continue;
+        const dj = hyp(px - j.x, py - j.y);
+        if (dj < dMin || dj > dMax || enVue(P.N, j.x, j.y, px, py)) continue;
+        if (P.ennemis.some((o) => o !== e && o.abri && hyp(o.abri[0] - px, o.abri[1] - py) < 1.0)) continue;
+        const c = hyp(px - e.x, py - e.y) + Math.abs(dj - (dMin + dMax) / 2) * 0.6;
+        if (c < best) { best = c; mieux = [px, py]; }
+      }
+    }
+    return mieux;
+  }
+  // D'où tirer : le point le plus proche de l'abri, en vue du héros.
+  function chercherSortie(P, e) {
+    const j = P.joueur, a = e.abri || [e.x, e.y];
+    let mieux = null, best = 1e9;
+    for (const r of [0.8, 1.4, 2.1]) for (let k = 0; k < 12; k++) {
+      const an = (k / 12) * Math.PI * 2, px = a[0] + Math.cos(an) * r, py = a[1] + Math.sin(an) * r;
+      if (!posable(P, e, px, py) || !enVue(P.N, px, py, j.x, j.y)) continue;
+      const c = r + hyp(px - j.x, py - j.y) * 0.05;
+      if (c < best) { best = c; mieux = [px, py]; }
+    }
+    return mieux;
+  }
+  // Aller vers un point en contournant les obstacles.
+  function allerVers(P, e, x, y, v, dt) {
+    const w = OA.detour(P.N, e.x, e.y, x, y, 0.37) || [x, y];
+    const wx = w[0] - e.x, wy = w[1] - e.y, wm = hyp(wx, wy) || 1;
+    avancer(e, wx / wm, wy / wm, Math.min(v, wm / dt), dt);
+    viser(e, wx, wy, wm);
+    return hyp(x - e.x, y - e.y);
+  }
+  // La salve : n balles, une toutes les « cadence » secondes ; le balayage les répartit sur un arc.
+  function tirerBalle(P, e, ang) {
+    const d = e.d, v = d.vitBalle || 17, ax = Math.cos(ang), ay = Math.sin(ang);
+    P.projectiles.push({ x: e.x + ax * 0.5, y: e.y + ay * 0.5, z: 1, vx: ax * v, vy: ay * v, t: 0, vie: (d.portee || 11) / v, degats: d.degats, ami: false, src: e, balle: true });
+    P.effets.push({ type: 'tir', x: e.x + ax * 0.8, y: e.y + ay * 0.8, z: 1.1, ang, t: 0, vie: 0.3, gros: false });
+    evt(P, 'lancer');
+  }
+  function salve(P, e, dt) {
+    const d = e.d;
+    e.tt -= dt;
+    if (e.tirs > 0 && e.tt <= 0) {
+      const n = d.salve || 1, i = n - e.tirs, base = Math.atan2(e.ay, e.ax);
+      const ang = d.balayage ? base + e.sensTir * (-d.balayage / 2 + (d.balayage * i) / Math.max(1, n - 1)) : base + (R() - 0.5) * 2 * (d.disperse || 0);
+      tirerBalle(P, e, ang);
+      e.tirs--; e.tt = d.cadence || 0.12;
+    }
+    if (e.tirs <= 0 && e.tt <= 0) {
+      e.etat = 'recup'; e.t = 0;
+      if (d.enraye) texte(P, e.x, e.y, 2.4, d.enraye, '#ffd27a');
+    }
+  }
+
   // Un ennemi annonce son coup. e.dur : durée de l'annonce. e.forme : la zone rouge dessinée au sol,
   // { k: 'secteur', r, arc } | { k: 'couloir', lon, larg } | { k: 'cercle', r, x, y }.
   // fige : part de l'annonce pendant laquelle la visée suit encore le héros. parable : la parade renverse l'attaquant.
@@ -1075,6 +1145,95 @@
         e.t += dt;
         if (e.t >= 0.5) { e.etat = 'recup'; e.t = 0; }
       } else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) finCoup(e);
+      }
+    },
+
+    // Le tireur à couvert : il court s'abriter derrière un obstacle (les balles s'y brisent), en sort de côté pour une courte salve,
+    // puis s'y remet. De temps en temps, il avance d'un bond vers un abri plus proche. On le prend à revers, ou on le cueille quand il se montre.
+    abri(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, N = P.N;
+      if (e.etat === 'approche') {
+        if (j.etat === 'mort') return;
+        e.reAbri = (e.reAbri || 0) - dt;
+        if (e.reAbri <= 0) {
+          e.reAbri = 0.8;
+          if (!e.abri || e.bond || enVue(N, j.x, j.y, e.abri[0], e.abri[1]) || hyp(e.abri[0] - j.x, e.abri[1] - j.y) < 3) {
+            const n = e.bond ? chercherAbri(P, e, 3.5, Math.max(4.5, dist - 2)) : null;
+            e.abri = n || chercherAbri(P, e, d.loin ? 6 : 4, d.loin ? 11 : 8.5);
+            e.bond = false;
+          }
+        }
+        if (e.abri && hyp(e.abri[0] - e.x, e.abri[1] - e.y) > 0.25) { allerVers(P, e, e.abri[0], e.abri[1], d.vitesse * 1.25, dt); e.court = true; return; }
+        e.court = false;
+        viser(e, dx, dy, dist);
+        if (!e.abri) {
+          // Pas d'abri : il garde ses distances, comme un tireur ordinaire.
+          if (dist < 3.6) avancer(e, -dx / dist, -dy / dist, d.vitesse, dt);
+          else if (dist > 8) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          else orbiter(e, dx, dy, dist, 6, d.vitesse * 0.5, dt);
+        }
+        if (e.cd > 0 || !prendreJeton(P, e)) return;
+        if (enVue(N, e.x, e.y, j.x, j.y) && dist < (d.portee || 11) - 1) annoncer(e, 'tir', d.prep, { k: 'couloir', lon: d.portee || 11, larg: d.balayage ? 0.5 : 0.25, fige: 0.7 }, dx, dy, dist);
+        else { e.sortie = chercherSortie(P, e); if (e.sortie) { e.etat = 'sort'; e.t = 0; } else { e.etat = 'contourne'; e.t = 0; } }
+      } else if (e.etat === 'contourne') {
+        // Aucun angle de tir : il fait le tour de l'obstacle vers le héros, puis cherche un nouvel abri.
+        e.t += dt;
+        allerVers(P, e, j.x, j.y, d.vitesse, dt);
+        if (e.t > 1.3 || enVue(N, e.x, e.y, j.x, j.y)) { finCoup(e); e.cd = 0.3; e.abri = null; e.reAbri = 0; }
+      } else if (e.etat === 'sort') {
+        e.t += dt;
+        const r = allerVers(P, e, e.sortie[0], e.sortie[1], d.vitesse * 1.4, dt);
+        if (r < 0.2 || e.t > 1.4) {
+          if (enVue(N, e.x, e.y, j.x, j.y)) annoncer(e, 'tir', d.prep, { k: 'couloir', lon: d.portee || 11, larg: d.balayage ? 0.5 : 0.25, fige: 0.7 }, dx, dy, dist);
+          else finCoup(e);
+        }
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        suivre(e, dx, dy, dist);
+        if (e.t >= e.dur) { e.etat = 'frappe'; e.t = 0; e.tirs = d.salve || 1; e.tt = 0; e.sensTir = R() < 0.5 ? 1 : -1; }
+      } else if (e.etat === 'frappe') salve(P, e, dt);
+      else if (e.etat === 'recup') {
+        e.t += dt;
+        if (e.t >= d.recup) { finCoup(e); if (R() < (d.bond || 0.35)) { e.bond = true; e.reAbri = 0; } else e.reAbri = Math.min(e.reAbri, 0.1); }
+      }
+    },
+
+    // La mitrailleuse lourde : son servant s'installe à l'abri et balaie tout un secteur d'une longue rafale, puis elle s'enraye
+    // ou il change le canon : c'est le moment de foncer sur lui ou de le prendre de flanc. Il ne bronche pas sous les coups simples.
+    nid(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, N = P.N;
+      if (e.etat === 'approche') {
+        if (j.etat === 'mort') return;
+        e.reAbri = (e.reAbri || 0) - dt;
+        if (!e.abri && e.reAbri <= 0) { e.reAbri = 1.5; e.abri = chercherAbri(P, e, 5, 10); }
+        if (e.abri && !e.pose && hyp(e.abri[0] - e.x, e.abri[1] - e.y) > 0.25 && (e.tPose = (e.tPose || 0) + dt) < 5) { allerVers(P, e, e.abri[0], e.abri[1], d.vitesse, dt); return; }
+        e.pose = true;
+        viser(e, dx, dy, dist);
+        // Collé à lui, on l'oblige à reculer pour reprendre sa place.
+        if (dist < 2.2) { avancer(e, -dx / dist, -dy / dist, d.vitesse * 0.6, dt); e.pose = false; e.abri = null; e.tPose = 0; }
+        if (e.cd > 0 || !prendreJeton(P, e)) return;
+        if (enVue(N, e.x, e.y, j.x, j.y)) annoncer(e, 'rafale', d.prep, { k: 'secteur', r: d.portee, arc: d.balayage + 0.25, fige: 0.6 }, dx, dy, dist);
+        else { e.sortie = chercherSortie(P, e); if (e.sortie) { e.etat = 'sort'; e.t = 0; } else { e.etat = 'contourne'; e.t = 0; e.abri = null; e.pose = false; e.tPose = 0; } }
+      } else if (e.etat === 'contourne') {
+        e.t += dt;
+        allerVers(P, e, j.x, j.y, d.vitesse, dt);
+        if (e.t > 2 || enVue(N, e.x, e.y, j.x, j.y)) { finCoup(e); e.cd = 0.2; e.abri = [e.x, e.y]; e.pose = true; }
+      } else if (e.etat === 'sort') {
+        e.t += dt;
+        const r = allerVers(P, e, e.sortie[0], e.sortie[1], d.vitesse, dt);
+        if (r < 0.2 || e.t > 2) {
+          e.abri = [e.x, e.y]; e.pose = true;
+          if (enVue(N, e.x, e.y, j.x, j.y)) annoncer(e, 'rafale', d.prep, { k: 'secteur', r: d.portee, arc: d.balayage + 0.25, fige: 0.6 }, dx, dy, dist);
+          else finCoup(e);
+        }
+      } else if (e.etat === 'prep') {
+        e.t += dt;
+        suivre(e, dx, dy, dist);
+        if (e.t >= e.dur) { e.etat = 'frappe'; e.t = 0; e.tirs = d.salve; e.tt = 0; e.sensTir = R() < 0.5 ? 1 : -1; }
+      } else if (e.etat === 'frappe') salve(P, e, dt);
+      else if (e.etat === 'recup') {
         e.t += dt;
         if (e.t >= d.recup) finCoup(e);
       }
@@ -2686,7 +2845,7 @@
     else if (e.etat === 'etourdi') { e.etourdi -= dt; if (e.etourdi <= 0) { e.etat = 'approche'; e.cd = Math.max(e.cd, 0.4); } }
     else {
       // Un massif sépare l'ennemi du héros : il le contourne avant de reprendre le combat.
-      const w = e.etat === 'approche' && !e.boss && j.etat !== 'mort' ? OA.detour(P.N, e.x, e.y, j.x, j.y, 0.37) : null;
+      const w = e.etat === 'approche' && !e.boss && !d.couvert && j.etat !== 'mort' ? OA.detour(P.N, e.x, e.y, j.x, j.y, 0.37) : null;
       if (w) { const wx = w[0] - e.x, wy = w[1] - e.y, wm = hyp(wx, wy) || 1; viser(e, wx, wy, wm); avancer(e, wx / wm, wy / wm, d.vitesse, dt); }
       else IA[d.ia || e.type](P, e, dt, dx, dy, dist);
     }
