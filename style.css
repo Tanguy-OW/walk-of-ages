@@ -31,11 +31,11 @@ button.mini { padding: 4px 10px; font-size: 13px; }
 /* ---------- Affichage pendant le jeu ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #hud button { pointer-events: auto; }
-.fiche { position: absolute; left: 16px; top: 14px; width: 250px; padding: 10px 12px 9px; background: var(--motif), rgb(var(--f) / .78);
+.fiche { position: absolute; left: 16px; top: 14px; width: 300px; padding: 10px 12px 9px; background: var(--motif), rgb(var(--f) / .78);
   border: var(--cadre) solid var(--trait); border-radius: var(--rayon); box-shadow: var(--ombre-cadre, none); }
 .fiche-nom { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
 .fiche-nom { gap: 8px; }
-.fiche-nom b { font: 700 19px var(--titre); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fiche-nom b { font: 700 17px var(--titre); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fiche-nom span { white-space: nowrap; }
 .fiche-nom span { font-size: 13px; color: var(--ocre-vif); font-weight: 600; }
 .barre { position: relative; height: 15px; background: var(--barre-fond); border-radius: var(--rayon-barre, 3px); overflow: hidden; margin-bottom: 5px; }
@@ -313,3 +313,4 @@ body[data-age="pilote"] button.principal { color: #04141c; }
 body.tactile[data-age="pilote"] .action { clip-path: none; }
 /* Les noms en capitales tiennent dans la fiche du héros. */
 body[data-age="rome"] .fiche-nom b, body[data-age="empire"] .fiche-nom b, body[data-age="commando"] .fiche-nom b, body[data-age="pilote"] .fiche-nom b { font-size: 15px; letter-spacing: .05em; }
+body[data-age="empire"] .fiche-nom b, body[data-age="commando"] .fiche-nom b { text-transform: none; }

@@ -37,6 +37,8 @@
       const s = JSON.parse(localStorage.getItem(CLE));
       if (s && typeof s === 'object') {
         const r = Object.assign(saveDefaut(), s);
+        // Une bourse ou une expérience illisible (« null ») repart de zéro au lieu de s'afficher telle quelle.
+        for (const p of [r, ...Object.values(r.banc || {})]) for (const k of ['or', 'xp']) if (p && !Number.isFinite(p[k])) p[k] = 0;
         // Les sauvegardes d'avant le niveau 2 ne connaissaient qu'un seul niveau.
         if (s.victoires && !s.niveaux) r.niveaux = { vallee: { victoires: s.victoires, meilleurTemps: s.meilleurTemps || null } };
         // Depuis que l'acte compte quatre niveaux, le camp propose le premier niveau ouvert qui n'est pas encore terminé.
@@ -650,7 +652,7 @@
   // et la partie démarre à son niveau en cours (le premier de Rome s'il n'a jamais joué).
   // « ?epoque=3 » fait de même pour l'acte III (et ouvre aussi le légionnaire).
   const ep = (location.search.match(/[?&]epoque=(\d+)\b/) || [])[1], idEp = ep && OA.ORDRE[ep - 1];
-  if (idEp && OA.PERSOS[idEp] && idEp !== 'cro') {
+  if (idEp && OA.PERSOS[idEp]) {
     if (!save.difficulte) save.difficulte = 'normal';
     for (const id of OA.ORDRE.slice(1, OA.ORDRE.indexOf(idEp) + 1)) ouvrirHeros(id);
     changerHeros(idEp); N = NIVEAUX[save.niveau]; sauver(); lancer();
