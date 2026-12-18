@@ -4,8 +4,9 @@ globalThis.OA = globalThis.OA || {};
 (function (OA) {
   OA.TITRE = 'Walk of Ages';
 
-  // Expérience : 1000 points = niveau 5 = personnage suivant débloqué.
-  OA.SEUILS_XP = [0, 75, 225, 550, 1000];
+  // Expérience (18 déc., audit GPT) : les paliers suivent une première traversée de l'époque.
+  // Parade pendant le niveau 1, attaque spéciale pendant le niveau 2, résistance au niveau 3, héros complet vers la fin du niveau 4.
+  OA.SEUILS_XP = [0, 35, 85, 155, 245];
 
   // Un héros par époque. Chacun repart de zéro : expérience, or, armes, améliorations.
   // OA.HEROS désigne toujours celui qui est en jeu.
@@ -72,7 +73,7 @@ globalThis.OA = globalThis.OA || {};
   // Chaque arme a son caractère : recul (multiplie le recul), fort (chaque coup interrompt et fait plier les lourds),
   // assomme (le 3e coup étourdit), critique (chance de dégâts doublés), saigne (dégâts par seconde pendant 3 s), fente (pas en avant).
   OA.ARMES = {
-    massue: { nom: 'Massue de chêne', degats: 10, portee: 1.4, arc: 1.3, cadence: 1, recul: 1.5, assomme: true,
+    massue: { nom: 'Massue de chêne', degats: 11, portee: 1.4, arc: 1.3, cadence: 1, recul: 1.5, assomme: true,
       texte: 'Balaie large et repousse. Le 3e coup assomme.' },
     lance: { nom: 'Lance à pointe de silex', degats: 12, portee: 2.5, arc: 0.5, cadence: 0.95, recul: 1.2, fente: 2.4,
       texte: 'Très longue portée, en ligne droite : tiens-les à distance. Le 3e coup est une fente.', origine: 'Dans un ballot de la vallée gelée' },
@@ -81,7 +82,7 @@ globalThis.OA = globalThis.OA || {};
     // Règle de Tanguy : trois armes par époque, pas une de plus (celle du départ, et deux à trouver).
     // Les lames de silex et l'épieu d'ivoire ont été retirés ; leur dessin reste dans dessin.js, au cas où.
     // Les armes du légionnaire (heros : à qui elles appartiennent ; sans rien, c'est Dominique).
-    glaive: { heros: 'rome', nom: 'Glaive', degats: 9, portee: 1.3, arc: 1.1, cadence: 0.8, recul: 1, critique: 0.15,
+    glaive: { heros: 'rome', nom: 'Glaive', degats: 10, portee: 1.3, arc: 1.1, cadence: 0.8, recul: 1, critique: 0.15,
       texte: 'Court et vif : il frappe vite, et un coup sur sept est critique.' },
     pilum: { heros: 'rome', nom: 'Pilum', degats: 13, portee: 2.5, arc: 0.45, cadence: 1, recul: 1.3, fente: 2.2,
       texte: 'Le javelot lourd des légions : très longue portée, en ligne droite. Le 3e coup est une fente.', origine: 'Dans une amphore de la forêt des Boïens' },
@@ -95,7 +96,7 @@ globalThis.OA = globalThis.OA || {};
     francisque: { heros: 'franc', nom: 'Francisque', degats: 18, portee: 1.35, arc: 1.15, cadence: 1.3, recul: 1.9, fort: true,
       texte: 'La hache des Francs, au fer recourbé : chaque coup brise les attaques et fait plier les colosses.', origine: 'Sur Félicien Maudit-Rouquin' },
     // Les armes de Sylvain, homme d'armes de 1429.
-    batarde: { heros: 'moyen', nom: 'Épée bâtarde', degats: 11, portee: 1.55, arc: 1.1, cadence: 0.9, recul: 1.15, critique: 0.12,
+    batarde: { heros: 'moyen', nom: 'Épée bâtarde', degats: 12, portee: 1.55, arc: 1.1, cadence: 0.9, recul: 1.15, critique: 0.12,
       texte: 'L’épée « à une main et demie » : longue lame d’acier, assez légère pour frapper vite. Un coup sur huit est critique.' },
     hallebarde: { heros: 'moyen', nom: 'Hallebarde', degats: 14, portee: 2.6, arc: 0.5, cadence: 1.05, recul: 1.4, fente: 2.3,
       texte: 'Une pique, une hache et un crochet au bout d’une longue hampe : très longue portée. Le 3e coup est une fente.', origine: 'Dans un coffre, sur la rive de la Loire' },
@@ -126,16 +127,16 @@ globalThis.OA = globalThis.OA || {};
       tir: { vitesse: 24, prep: 0.3, recharge: 1.4, perce: 2 },
       baionnette: { degats: 13, portee: 1.9, arc: 0.7, cadence: 0.9, recul: 1.3, critique: 0.1, fente: 1.6 },
       texte: 'Le fusil de l’infanterie : chargé, il tire loin et traverse deux ennemis. Pendant qu’il recharge, le même bouton pique à la baïonnette.' },
-    carabine: { heros: 'empire', nom: 'Carabine de voltigeur', degats: 48, portee: 10, arc: 0.25, cadence: 1, recul: 2.6, fort: true,
+    carabine: { heros: 'empire', nom: 'Carabine de voltigeur', degats: 53, portee: 10, arc: 0.25, cadence: 1, recul: 2.6, fort: true,
       tir: { vitesse: 28, prep: 0.4, recharge: 1.8, perce: 3 },
       baionnette: { degats: 11, portee: 1.7, arc: 0.75, cadence: 0.85, recul: 1.1, critique: 0.1 },
       texte: 'Le canon rayé des tireurs d’élite : la balle porte très loin et traverse trois ennemis. Elle recharge lentement ; la baïonnette est courte.', origine: 'Dans un coffre, au bord des étangs' },
-    sabrePistolet: { heros: 'empire', nom: 'Sabre et pistolet', degats: 22, portee: 5.5, arc: 0.4, cadence: 1, recul: 1.2,
+    sabrePistolet: { heros: 'empire', nom: 'Sabre et pistolet', degats: 25, portee: 5.5, arc: 0.4, cadence: 1, recul: 1.2,
       tir: { vitesse: 20, prep: 0.1, recharge: 1.0, perce: 1 },
       baionnette: { degats: 16, portee: 1.6, arc: 1.15, cadence: 0.75, recul: 1.4, critique: 0.15 },
       texte: 'Un pistolet dans une main, un sabre de hussard dans l’autre : un coup de feu, puis le sabre taille large et vite pendant la recharge.', origine: 'Sur l’hetman Vodkarov' },
     // Les armes de Firmin.
-    lebel: { heros: 'guerre', nom: 'Fusil Lebel', degats: 36, portee: 8.5, arc: 0.3, cadence: 1, recul: 2.2, fort: true,
+    lebel: { heros: 'guerre', nom: 'Fusil Lebel', degats: 40, portee: 8.5, arc: 0.3, cadence: 1, recul: 2.2, fort: true,
       tir: { vitesse: 26, prep: 0.28, recharge: 1.2, perce: 2 },
       baionnette: { degats: 13, portee: 2.0, arc: 0.65, cadence: 0.9, recul: 1.3, critique: 0.1, fente: 1.6 },
       texte: 'Le fusil du poilu et sa longue baïonnette, « Rosalie » : chargé, il tire loin et traverse deux ennemis ; pendant qu’il recharge, il pique.' },
@@ -394,7 +395,7 @@ globalThis.OA = globalThis.OA || {};
     return null;
   };
 
-  // xp : calculé pour qu'une traversée des quatre niveaux rapporte environ 270 XP, soit le niveau 5 en un peu moins de quatre traversées.
+  // xp : calculé pour qu'une traversée des quatre niveaux rapporte environ 270 XP, soit le niveau 5 (245 XP) à la fin de la première traversée.
   OA.ENNEMIS = {
     loup: { nom: 'Loup', pv: 22, vitesse: 3.7, degats: 8, xp: 1, or: [0, 2], rayon: 0.36,
       prep: 0.55, recup: 0.75, pause: 1.3 },
@@ -587,7 +588,7 @@ globalThis.OA = globalThis.OA || {};
       prep: 1.0, recup: 1.0, pause: 1.6, appelle: 'stoss', cri: 'Vorwärts !' },
     // Boss inventés par Claude, à valider par Tanguy.
     // Le Hauptmann Kartoffel : se terre dans son trou d'obus (seules les grenades l'y atteignent), gaz, masse de tranchée.
-    kartoffel: { nom: 'Le Hauptmann Kartoffel', boss: true, pv: 950, vitesse: 2.1, degats: 20, xp: 16, or: [38, 38], rayon: 0.72,
+    kartoffel: { nom: 'Le Hauptmann Kartoffel', boss: true, pv: 850, vitesse: 2.1, degats: 20, xp: 16, or: [38, 38], rayon: 0.72,
       recup: 0.95, arme: 'pelle', fragile: 1.4 },
     // Le colonel Bretzel dans son char, le Mastodonte : blindé de face, il tourne lentement ; canon, mitrailleuse, écrasement.
     bretzel: { nom: 'Le colonel Bretzel et son Mastodonte', boss: true, pv: 1150, vitesse: 1.5, degats: 18, xp: 30, or: [70, 70], rayon: 1.15,
@@ -2151,7 +2152,7 @@ globalThis.OA = globalThis.OA || {};
     ],
     appels: [
       { texte: 'Le Hauptmann Kartoffel siffle : ses soldats d’assaut sortent des trous.', qui: [{ t: 'stoss', de: 'haut', dx: -4 }, { t: 'stoss', de: 'bas', dx: 4 }] },
-      { texte: 'Le Hauptmann Kartoffel crie dans son porte-voix : les lance-flammes arrivent.', qui: [{ t: 'flammes', de: 'arriere', y: 2 }, { t: 'feldgrau', de: 'bas', dx: 0 }] },
+      { texte: 'Le Hauptmann Kartoffel crie dans son porte-voix : les lance-flammes arrivent.', qui: [{ t: 'flammes', de: 'arriere', y: 2 }] },
     ],
     conseils: [
       { x: 0, id: 'trous', texte: 'Les trous d’obus coupent le chemin : contourne-les. Tes grenades, elles, passent par-dessus.' },
@@ -2470,6 +2471,9 @@ globalThis.OA = globalThis.OA || {};
   });
 
   OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS, CAURES, DOUAUMONT, VOIE, MORTHOMME, SWORD, CASINO, PEGASUS, BOCAGE, MEGAPOLE, USINE, SPATIOPORT, STATION];
+  // Âge X (audit GPT, 18 déc.) : la navette ne doit pas tout faire. Dans chaque niveau, deux arènes sont des couloirs
+  // trop étroits pour elle : Gisèle y descend et se bat à pied, la navette l'attend à l'entrée.
+  for (const n of OA.NIVEAUX) if (n.heros === 'pilote') n.zones.forEach((z, i) => { if (!z.boss && (i === 1 || i === 3)) z.aPied = true; });
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   // ---------- Les tracés ----------
   // Chaque niveau a son propre tracé (choix de Tanguy, 18 déc. : « moins couloir, jamais le même ») : des salles reliées par des portes

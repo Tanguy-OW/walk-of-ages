@@ -14,7 +14,7 @@
   const FENETRE_PARADE = 0.3;
   const SPECIAL = { saut: 0.38, fin: 0.68, rayon: 2.6, mult: 2.2, recharge: 6 };
   const PREP_OURS = { patte: 0.8, charge: 1.1, ecrase: 1.2 };
-  const OURS = { porteePatte: 2.7, arcPatte: 1.15, rayonEcrase: 3.2, vitesseCharge: 10.5 };
+  const OURS = { somme: 8, dort: 2.6, dortX: 1.7, porteePatte: 2.7, arcPatte: 1.15, rayonEcrase: 3.2, vitesseCharge: 10.5 };
   const PREP_MAMMOUTH = { defenses: 0.9, charge: 1.2, pietine: 1.25, roc: 1.15 };
   const MAMMOUTH = { porteeDef: 3.7, arcDef: 1.1, rayonPietine: 3.9, vitesseCharge: 11.5, rayonRoc: 1.7 };
   const PREP_HANNIBAL = { trompe: 0.75, charge: 0.85, pietine: 1.05, javelots: 0.9 };
@@ -55,7 +55,7 @@
   // Le colonel Bretzel dans le Mastodonte : blindé de face (tes coups n'y font presque rien ; les grenades, si), il pivote lentement ;
   // canon en ligne droite, mitrailleuse qui arrose, écrasement.
   const PREP_KARTOFFEL = { masse: 0.6, lance: 0.9 };
-  const KARTOFFEL = { terre: 4.6, cadence: 1.5, rayonLance: 1.4, degLance: 11, rayonGaz: 1.7, gaz: 6, dpsGaz: 5, vitGaz: 0.8, porteeMasse: 2.3, arcMasse: 1.1, grenadeX: 1.6 };
+  const KARTOFFEL = { terre: 3.8, cadence: 1.8, rayonLance: 1.4, degLance: 11, rayonGaz: 1.7, gaz: 6, dpsGaz: 5, vitGaz: 0.8, porteeMasse: 2.3, arcMasse: 1.1, grenadeX: 1.6 };
   const PREP_BRETZEL = { canon: 1.15, ecrase: 0.7 };
   const BRETZEL = { pivot: 0.75, blinde: 0.3, front: 0.45, lonCanon: 11, largCanon: 1.3, degCanon: 20, arrose: 2.0, cadenceMG: 0.22, degMG: 5, vitMG: 14, lonEcrase: 3.6, grenadeX: 1.3 };
   // Le baron von Roulette (acte IX) : la roulette (des cases rouges ou noires couvrent l'arène ; celles de la couleur annoncée sautent),
@@ -123,9 +123,9 @@
   // et l'épave se répare au bout de « epave » secondes. Appuyer sur V loin d'elle la fait venir.
   // Le Grille-Pain 3000 (acte X) : tartines en éventail, plaques chauffantes, bond qui écrase, spatule de près.
   const GRILLEPAIN = { tartines: 5, eventail: 0.9, vitTartine: 8.5, degTartine: 10, volees: 2, plaques: 4, rayonPlaque: 1.15, prepPlaque: 1.1, pasPlaque: 0.18,
-    degPlaque: 14, restePlaque: 2.2, dpsPlaque: 10, prepBond: 1.2, rayonBond: 2.0, degBond: 20, refroidit: 2.7, porteeSpatule: 2.3, arcSpatule: 1.0 };
+    degPlaque: 14, restePlaque: 2.2, dpsPlaque: 10, prepBond: 1.2, rayonBond: 2.0, degBond: 20, refroidit: 2.7, ouvertX: 1.8, porteeSpatule: 2.3, arcSpatule: 1.0 };
   // Madame Cloud (acte X) : drones kamikazes, faisceaux de mise à jour, pluie de données, décharge de près.
-  const CLOUD = { drones: 2, dronesMax: 4, bandes: 3, largBande: 1.7, prepBande: 1.3, pasBande: 0.5, degBande: 22, gouttes: 6, rayonGoutte: 1.05,
+  const CLOUD = { pareFeu: 0.25, drones: 2, dronesMax: 4, bandes: 3, largBande: 1.7, prepBande: 1.3, pasBande: 0.5, degBande: 22, gouttes: 6, rayonGoutte: 1.05,
     prepGoutte: 1.0, pasGoutte: 0.16, degGoutte: 13, rayonDecharge: 2.4, degDecharge: 20 };
   const NAVETTE = { pv: 60, vitesse: 1.45, cadence: 0.14, degats: 6, portee: 9, vitLaser: 26, epave: 24, rappel: 9, prise: 1.8, degatsRecus: 1.2 };
   const evt = (P, type, d) => P.evts.push(Object.assign({ type }, d || {}));
@@ -322,6 +322,9 @@
     // Le Cardinal frappé pendant son prêche : il perd le fil, et reste sonné.
     if (e.etat === 'preche') { e.etat = 'etourdi'; e.etourdi = CARDINAL.sonne; texte(P, e.x, e.y, 2.8, 'SERMON INTERROMPU !', '#ffffff', true); evt(P, 'choc'); }
     if (e.d.fragile && e.etat === 'etourdi') deg *= e.d.fragile;
+    // Split Lip endormi, le Grille-Pain qui refroidit grille ouverte : la faiblesse qu'on apprend en combattant.
+    if (e.etat === 'dort') deg *= OURS.dortX;
+    if (e.type === 'grillepain' && e.etat === 'refroidit') { deg *= GRILLEPAIN.ouvertX; if (!(e.tGrille > 0)) { e.tGrille = 0.9; texte(P, e.x, e.y, 2.8, 'GRILLE OUVERTE !', '#ffb347', true); } }
     deg = Math.max(1, Math.round(deg));
     e.pv -= deg;
     e.flash = 0.12;
@@ -602,6 +605,11 @@
         j.pilote = false; j.z = 0; j.etat = 'libre'; evt(P, 'garde');
       }
       return;
+    }
+    if (n.etat === 'garee') {
+      // Garée à l'entrée d'un couloir : elle attend que l'arène soit vidée.
+      if (P.zone && P.zone.def.aPied) { if (inp.navette) texte(P, j.x, j.y, 2.3, 'La navette ne passe pas ici', '#d8d0bc', false); return; }
+      n.etat = 'libre';
     }
     if (n.etat === 'rappel') {
       // Elle vole droit vers Gisèle, par-dessus tout.
@@ -1121,7 +1129,9 @@
     e.x += e.ax * v * dt; e.y += e.ay * v * dt;
     e.parcouru += v * dt; e.marche += v * dt;
     if (!e.aTouche && dist < e.rayon + j.rayon + 0.15) { e.aTouche = true; blesserJoueur(P, deg, e, e, { imparable: true, recul: 11 }); }
-    const mur = e.x <= zd.x0 + 0.8 || e.x >= zd.x1 - 0.3 || e.y <= OA.yMin(P.N, e.x, my) + 0.01 || e.y >= OA.yMax(P.N, e.x, my) - 0.01;
+    // Audit GPT (18 déc.) : les rochers de l'arène comptent aussi ; attire-le dessus, il s'y assomme.
+    const roc = OA.dansMassif(P.N, e.x + e.ax * e.rayon, e.y + e.ay * e.rayon, 0);
+    const mur = e.x <= zd.x0 + 0.8 || e.x >= zd.x1 - 0.3 || e.y <= OA.yMin(P.N, e.x, my) + 0.01 || e.y >= OA.yMax(P.N, e.x, my) - 0.01 || (roc && !roc.eau);
     if (mur && e.parcouru > 1.5) {
       e.etat = 'etourdi'; e.etourdi = sonne; e.nAtt++; e.cd = 0.4;
       P.secousse = 12;
@@ -1438,6 +1448,7 @@
 
     ours(P, e, dt, dx, dy, dist) {
       const d = e.d, j = P.joueur, zd = e.zone.def;
+      if (e.etat !== 'dort' && e.rugi) e.somme = (e.somme || 0) + dt;
       switch (e.etat) {
         case 'approche':
           viser(e, dx, dy, dist);
@@ -1450,6 +1461,8 @@
             break;
           }
           if (j.etat === 'mort') break;
+          // Split Lip, l'ours qui ronfle : toutes les huit secondes de combat, il s'assoupit. Il ronfle : frappe-le, ça fait plus mal.
+          if (e.somme >= OURS.somme && e.cd <= 0) { e.somme = 0; e.etat = 'dort'; e.t = 0; e.zzz = 0; texte(P, e.x, e.y, 3, 'Zzz… IL RONFLE !', '#cfe3ff', true); evt(P, 'grogne'); break; }
           if (e.cd <= 0) {
             let att = null;
             if (e.pv < e.pvMax * 0.5 && e.nAtt % 3 === 2 && dist < 4.5) att = 'ecrase';
@@ -1495,7 +1508,14 @@
           break;
         case 'recup':
           e.t += dt;
-          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; e.nAtt++; }
+          if (e.t >= d.recup) {
+            e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; e.nAtt++;
+          }
+          break;
+        case 'dort':
+          e.t += dt; e.zzz -= dt;
+          if (e.zzz <= 0) { e.zzz = 0.8; texte(P, e.x + 0.4, e.y, 2.6, 'Z', '#cfe3ff', false); }
+          if (e.t >= OURS.dort) { e.etat = 'rugit'; e.t = 0; P.secousse = 7; evt(P, 'rugit'); texte(P, e.x, e.y, 3, 'RÉVEILLÉ !', '#ffffff', true); }
           break;
       }
     },
@@ -2684,7 +2704,7 @@
           e.x = e.bx0 + (e.bx1 - e.bx0) * k; e.y = e.by0 + (e.by1 - e.by0) * k; e.z = Math.sin(k * Math.PI) * 2.6;
           if (k >= 1) {
             e.z = 0; horsMassif(P.N, e, e.rayon); poussiere(P, e.x, e.y, 14); P.secousse = Math.max(P.secousse, 12);
-            e.etat = 'refroidit'; e.t = 0; texte(P, e.x, e.y, 2.6, 'Refroidissement…', '#8ad8ff', true);
+            e.etat = 'refroidit'; e.t = 0; texte(P, e.x, e.y, 2.6, 'Refroidissement… grille ouverte !', '#8ad8ff', true);
           }
           break;
         }
@@ -3090,7 +3110,7 @@
   function majEnnemi(P, e, dt) {
     const j = P.joueur, d = e.d, W = P.N.largeur;
     e.flash = Math.max(0, e.flash - dt);
-    e.cd -= dt;
+    e.cd -= dt; if (e.tPare > 0) e.tPare -= dt; if (e.tGrille > 0) e.tGrille -= dt;
     e.x += e.kx * dt; e.y += e.ky * dt;
     const fr = Math.exp(-8 * dt);
     e.kx *= fr; e.ky *= fr;
@@ -3186,7 +3206,10 @@
           if (hyp(p.x - e.x, p.y - e.y) < e.rayon + 0.3) {
             p.vus.push(e);
             P.parRafale = !!p.rafale;
-            blesserEnnemi(P, e, p.degats, p.recul, p.vx / m, p.vy / m, p.fort);
+            // Madame Cloud : son pare-feu arrête presque tout des lasers de la navette ; il faut descendre et la frapper à pied.
+            let dg = p.degats;
+            if (e.type === 'cloud' && p.survole) { dg *= CLOUD.pareFeu; if (!(e.tPare > 0)) { e.tPare = 1.2; texte(P, e.x, e.y, 2.8, 'PARE-FEU : DESCENDS !', '#bfe8ff', true); } }
+            blesserEnnemi(P, e, dg, p.recul, p.vx / m, p.vy / m, p.fort);
             P.parRafale = false;
             if (!p.rafale) { P.gel = Math.max(P.gel, 0.04); P.secousse = Math.max(P.secousse, 3); }
             if (--p.perce <= 0) { fini = true; break; }
@@ -3219,6 +3242,13 @@
       for (const z of P.zones) if (z.etat === 'attente' && j.x >= z.def.x) {
         z.etat = 'active'; z.vague = -1; z.attente = 0;
         P.zone = z;
+        // Un couloir trop étroit pour la navette : Gisèle saute à terre, la navette se gare à l'entrée.
+        if (z.def.aPied && P.navette) {
+          const n = P.navette;
+          if (j.pilote) { j.pilote = false; j.z = 0; j.etat = 'libre'; evt(P, 'garde'); }
+          if (n.etat !== 'epave') { n.etat = 'garee'; n.x = z.def.x0 - 1.2; n.y = borne(j.y, OA.yMin(P.N, n.x, 0.6), OA.yMax(P.N, n.x, 0.6)); }
+          texte(P, j.x, j.y, 2.4, 'Trop étroit pour la navette : à pied !', '#8ad8ff', true);
+        }
         evt(P, 'zone', { boss: !!z.def.boss });
         break;
       }

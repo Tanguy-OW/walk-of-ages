@@ -5024,7 +5024,7 @@
     let pose = 'marche', pp = 0, alpha = 1;
     if (e.etat === 'mort') { pose = 'mort'; pp = e.t / 0.5; alpha = 1 - Math.max(0, (e.t - (e.boss ? 1.4 : 0.35)) / 0.45); }
     else if (e.etat === 'touche') { pose = 'touche'; pp = 0.3 - e.t; }
-    else if (e.etat === 'etourdi') pose = 'etourdi';
+    else if (e.etat === 'etourdi' || e.etat === 'dort') pose = 'etourdi';
     else if (e.etat === 'prep') { pose = 'prep'; pp = e.t / (e.dur || 1); }
     else if (e.etat === 'frappe') { pose = 'frappe'; pp = Math.min(1, e.t / 0.22); }
     else if (e.etat === 'recup') { pose = 'recup'; pp = Math.min(1, e.t / e.d.recup); }
