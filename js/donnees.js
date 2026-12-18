@@ -27,9 +27,13 @@ globalThis.OA = globalThis.OA || {};
     // Nom provisoire, inventé par Claude : Tanguy n'a pas encore choisi.
     grand: { id: 'grand', nom: 'Barnabé Mèche-Courte', titre: 'mousquetaire du roi Louis XIII', pv: 100, vitesse: 4.6, arme: 'mousquet',
       acte: 'Acte VI — Grand Siècle', special: 'Le Coup de crosse', parure: 'Couleurs de la casaque', coffre: 'coffre' },
+    // Acte VII : Séraphin Grandcoquin (nom choisi par Tanguy), voltigeur de la Grande Armée à Austerlitz (2 décembre 1805).
+    // Ses armes tirent quand elles sont chargées, et piquent ou taillent pendant qu'elles rechargent (choix de Tanguy : le fusil à baïonnette).
+    empire: { id: 'empire', nom: 'Séraphin Grandcoquin', titre: 'voltigeur de la Grande Armée', pv: 100, vitesse: 4.6, arme: 'fusil',
+      acte: 'Acte VII — Empire', special: 'La Charge à la baïonnette', parure: 'Couleurs de l’habit', coffre: 'coffre' },
   };
   // L'ordre des héros sur la frise : on débloque le suivant en terminant les quatre niveaux du précédent.
-  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand'];
+  OA.ORDRE = ['cro', 'rome', 'franc', 'moyen', 'renais', 'grand', 'empire'];
   OA.HEROS = OA.PERSOS.cro;
 
   OA.CAPACITES = [
@@ -104,6 +108,19 @@ globalThis.OA = globalThis.OA || {};
     mousqueton: { heros: 'grand', nom: 'Mousqueton', degats: 24, portee: 6.5, arc: 0.4, cadence: 1, recul: 1.2,
       tir: { vitesse: 22, prep: 0.1, recharge: 0.4, perce: 1 },
       texte: 'Le mousquet court des cavaliers : léger, il se recharge vite. Moins fort et moins loin que le grand mousquet.', origine: 'Sur Lord Bouquinquant' },
+    // Les armes de Séraphin : chargée, elle tire ; pendant qu'elle recharge, le même bouton frappe au corps à corps (baionnette).
+    fusil: { heros: 'empire', nom: 'Fusil à baïonnette', degats: 34, portee: 8, arc: 0.3, cadence: 1, recul: 2.2, fort: true,
+      tir: { vitesse: 24, prep: 0.3, recharge: 1.4, perce: 2 },
+      baionnette: { degats: 13, portee: 1.9, arc: 0.7, cadence: 0.9, recul: 1.3, critique: 0.1, fente: 1.6 },
+      texte: 'Le fusil de l’infanterie : chargé, il tire loin et traverse deux ennemis. Pendant qu’il recharge, le même bouton pique à la baïonnette.' },
+    carabine: { heros: 'empire', nom: 'Carabine de voltigeur', degats: 48, portee: 10, arc: 0.25, cadence: 1, recul: 2.6, fort: true,
+      tir: { vitesse: 28, prep: 0.4, recharge: 1.8, perce: 3 },
+      baionnette: { degats: 11, portee: 1.7, arc: 0.75, cadence: 0.85, recul: 1.1, critique: 0.1 },
+      texte: 'Le canon rayé des tireurs d’élite : la balle porte très loin et traverse trois ennemis. Elle recharge lentement ; la baïonnette est courte.', origine: 'Dans un coffre, au bord des étangs' },
+    sabrePistolet: { heros: 'empire', nom: 'Sabre et pistolet', degats: 22, portee: 5.5, arc: 0.4, cadence: 1, recul: 1.2,
+      tir: { vitesse: 20, prep: 0.1, recharge: 1.0, perce: 1 },
+      baionnette: { degats: 16, portee: 1.6, arc: 1.15, cadence: 0.75, recul: 1.4, critique: 0.15 },
+      texte: 'Un pistolet dans une main, un sabre de hussard dans l’autre : un coup de feu, puis le sabre taille large et vite pendant la recharge.', origine: 'Sur l’hetman Vodkarov' },
   };
 
 
@@ -140,6 +157,9 @@ globalThis.OA = globalThis.OA || {};
     panettone: { heros: 'renais', nom: 'Panettone', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Panettone : la grosse brioche de Milan, aux raisins secs ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     brigandine: { heros: 'renais', nom: 'Brigandine', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Brigandine : un gilet de velours doublé de plaques d’acier ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     grappa: { heros: 'renais', nom: 'Grappa', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Grappa : l’eau-de-vie des paysans lombards ; tu cours un tiers plus vite pendant 20 secondes.' },
+    soupe: { heros: 'empire', nom: 'Soupe à l’oignon', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Soupe à l’oignon : brûlante, au bivouac ; tes coups frappent moitié plus fort pendant 20 secondes.' },
+    capote: { heros: 'empire', nom: 'Capote', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Capote : l’épais manteau de laine du grognard ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
+    cafe: { heros: 'empire', nom: 'Café', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Café : un quart de café noir, au petit matin ; tu cours un tiers plus vite pendant 20 secondes.' },
     mouclade: { heros: 'grand', nom: 'Mouclade', effet: 'force', duree: 20, court: 'Force +50 %', texte: 'Mouclade : des moules à la crème et au safran, comme à La Rochelle ; tes coups frappent moitié plus fort pendant 20 secondes.' },
     buffle: { heros: 'grand', nom: 'Buffle', effet: 'peau', duree: 20, court: 'Dégâts reçus ÷ 2', texte: 'Buffle : l’épais manteau de cuir des soldats ; il divise par deux les dégâts que tu reçois pendant 20 secondes.' },
     cognac: { heros: 'grand', nom: 'Cognac', effet: 'vif', duree: 20, court: 'Vitesse +30 %', texte: 'Cognac : l’eau-de-vie de la Charente toute proche ; tu cours un tiers plus vite pendant 20 secondes.' },
@@ -463,6 +483,33 @@ globalThis.OA = globalThis.OA || {};
     // Le piquier anglais : il pique loin, en ligne droite.
     piquierA: { nom: 'Piquier anglais', ia: 'piquier', pv: 94, vitesse: 2.0, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
       prep: 0.8, recup: 0.95, pause: 1.2, portee: 2.9, larg: 0.9 },
+    // Acte VII : Austerlitz, les Russes et les Autrichiens.
+    fantassinR: { nom: 'Fantassin russe', ia: 'chasseur', pv: 66, vitesse: 2.5, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
+      prep: 0.65, recup: 0.7, pause: 0.85, portee: 1.8, arc: 0.9 },
+    // Le tirailleur autrichien, en habit blanc : sa balle part très vite ; la ligne rouge prévient.
+    tirailleur: { nom: 'Tirailleur autrichien', ia: 'lanceur', pv: 32, vitesse: 2.3, degats: 15, xp: 2, or: [1, 5], rayon: 0.38,
+      prep: 1.0, recup: 0.7, pause: 2.3, tireur: true, balle: true },
+    uhlan: { nom: 'Uhlan', ia: 'piquier', pv: 94, vitesse: 2.1, degats: 17, xp: 2, or: [2, 5], rayon: 0.45,
+      prep: 0.8, recup: 0.95, pause: 1.2, portee: 3.0, larg: 0.9 },
+    // L'artilleur lance un obus là où tu te tiens.
+    artilleur: { nom: 'Artilleur', ia: 'braise', pv: 36, vitesse: 2.0, degats: 15, xp: 2, or: [1, 4], rayon: 0.38,
+      prep: 1.15, recup: 0.8, pause: 2.5, rayonCoup: 1.4, tireur: true },
+    // Le grenadier russe : immense sous sa mitre de cuivre ; il ne bronche pas sous les coups simples.
+    grenadierR: { nom: 'Grenadier russe', ia: 'briseur', pv: 135, vitesse: 1.8, degats: 21, xp: 3, or: [3, 7], rayon: 0.52,
+      prep: 1.0, recup: 1.3, pause: 1.3, portee: 1.6, rayonCoup: 1.5, lourd: true },
+    // Le cosaque bondit comme un loup.
+    cosaque: { nom: 'Cosaque', ia: 'loup', pv: 34, vitesse: 3.9, degats: 10, xp: 1, or: [1, 3], rayon: 0.42,
+      prep: 0.55, recup: 0.75, pause: 1.3 },
+    // Les grenadiers du carré de von Strudel.
+    garde: { nom: 'Grenadier du carré', ia: 'chasseur', pv: 60, vitesse: 2.0, degats: 12, xp: 1, or: [0, 2], rayon: 0.4,
+      prep: 0.7, recup: 0.8, pause: 1.0, portee: 1.8, arc: 0.9 },
+    // Boss inventés par Claude, à valider par Tanguy.
+    // L'hetman Vodkarov : chef cosaque ; charge à travers l'arène (puis s'embourbe), bouteilles de vodka en feu, sabre.
+    vodkarov: { nom: 'L’hetman Vodkarov', boss: true, pv: 1100, vitesse: 2.2, degats: 20, xp: 16, or: [38, 38], rayon: 0.75,
+      recup: 0.95, arme: 'sabrePistolet', fragile: 1.4 },
+    // Le feld-maréchal von Strudel : forme le carré (invulnérable tant qu'un grenadier tient), canonnade, glace qui craque.
+    strudel: { nom: 'Le feld-maréchal von Strudel', boss: true, pv: 1450, vitesse: 1.9, degats: 21, xp: 30, or: [70, 70], rayon: 0.7,
+      recup: 0.9, fragile: 1.4 },
     // Le premier chef (nom inventé, d'après le duc de Buckingham) : salves en rangs, ferrets de la reine, fente à la rapière (voir jeu.js).
     bouquinquant: { nom: 'Lord Bouquinquant', boss: true, pv: 1050, vitesse: 2.2, degats: 17, xp: 16, or: [38, 38], rayon: 0.7,
       recup: 0.95, arme: 'mousqueton', fragile: 1.4 },
@@ -1758,7 +1805,131 @@ globalThis.OA = globalThis.OA || {};
     ],
   });
 
-  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE];
+  // ---------- Acte VII : l'Empire, Austerlitz (2 décembre 1805) ----------
+  // Choix de Tanguy (18 déc.) : Austerlitz, Séraphin Grandcoquin, le fusil à baïonnette. Terrains de l'acte III.
+  const COALISES = { pillard: 'fantassinR', archer: 'tirailleur', lancier: 'uhlan', portefeu: 'artilleur', berserk: 'grenadierR', rollon: 'vodkarov', sigfred: 'strudel' };
+  const OBJETS_VII = { angon: 'carabine', galette: 'soupe', broigne: 'capote', eperons: 'cafe' };
+
+  // Niveau 1 : le bivouac, la nuit du 1er décembre. Les soldats allument des torches de paille pour l'Empereur.
+  const BIVOUAC = Object.assign(terrainDe(SEINE, false, COALISES, OBJETS_VII), {
+    id: 'bivouac',
+    heros: 'empire',
+    titre: 'Le bivouac',
+    epoque: 'Empire',
+    decor: 'bivouac',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le ruisseau de Goldbach',
+    musique: { ton: 1 },
+    textes: {
+      libre: ['Les avant-postes sont tombés', 'Au loin, dans le brouillard, les feux des Russes couvrent le plateau.'],
+      victoire: ['Le ruisseau est à nous', 'La nuit tombe. Toute l’armée allume des torches de paille : c’est l’anniversaire du sacre de l’Empereur.'],
+      defaite: 'Le froid te garde',
+    },
+    intro: [
+      '1er décembre 1805, en Moravie. Les armées du tsar de Russie et de l’empereur d’Autriche font face à Napoléon.',
+      'Ils sont plus nombreux. Napoléon fait semblant d’avoir peur, et leur laisse le plateau de Pratzen.',
+      'Tu es Séraphin Grandcoquin, voltigeur. Ton fusil tire quand il est chargé ; pendant qu’il recharge, tu piques à la baïonnette. Chasse les avant-postes ennemis.',
+    ],
+    conseils: [
+      { x: 0, id: 'bougerVII', texte: 'Flèches ou ZQSD : va vers la droite. Frappe : ton fusil tire. Frappe encore pendant qu’il recharge : tu piques à la baïonnette, de près.', tactile: 'Pose le pouce gauche à gauche de l’écran et pousse vers la droite. Frappe : tu tires ; frappe encore pendant la recharge : tu piques à la baïonnette.' },
+      { x: 19, id: 'carabine', texte: 'Un coffre, en haut du chemin : il cache une carabine de voltigeur. Elle tire plus loin et traverse trois ennemis.' },
+      { x: 22.5, id: 'tirailleur', texte: 'Le tirailleur autrichien vise avant de tirer : sors de la ligne rouge.' },
+      { x: 41.5, id: 'artilleur', texte: 'L’artilleur lance un obus là où tu te tiens : sors du cercle rouge avant qu’il éclate.' },
+      { x: 60.5, id: 'grenadierR', texte: 'Le grenadier russe ne bronche pas sous tes coups. Sors de son cercle rouge, puis tire.' },
+    ],
+  });
+
+  // Niveau 2 : le village de Sokolnitz, au matin. Les cosaques de l'hetman Vodkarov tiennent les fermes.
+  const SOKOLNITZ = Object.assign(terrainDe(ABBAYE, true, COALISES, OBJETS_VII), {
+    id: 'sokolnitz',
+    heros: 'empire',
+    titre: 'Le village de Sokolnitz',
+    epoque: 'Empire',
+    decor: 'sokolnitz',
+    fin: { type: 'defile', objet: 'banniere' },
+    bout: 'l’hetman Vodkarov',
+    musique: { ton: -3 },
+    textes: {
+      boss: 'L’hetman des cosaques. Il a juré de boire à la santé du tsar dans le chapeau de Napoléon. Il a déjà beaucoup bu.',
+      bossTombe: ['L’hetman Vodkarov s’enfuit', 'Il saute sur un cheval qui n’est pas le sien, et disparaît dans le brouillard en chantant.'],
+      victoire: ['Sokolnitz tient', 'Le village a changé de mains sept fois. Mais il tient. Là-haut, le brouillard se lève sur le plateau.'],
+      defaite: 'Sokolnitz te garde',
+    },
+    intro: [
+      '2 décembre 1805, sept heures du matin. Un brouillard épais couvre la vallée.',
+      'Les Russes descendent du plateau pour attaquer le village de Sokolnitz. Leurs cosaques tiennent déjà les fermes.',
+      'Défends le village. Trouve leur chef.',
+    ],
+    appels: [
+      { texte: 'L’hetman Vodkarov siffle : ses cosaques sortent des fermes.', qui: [{ t: 'cosaque', de: 'haut', dx: -4 }, { t: 'cosaque', de: 'bas', dx: 4 }] },
+      { texte: 'L’hetman Vodkarov lève sa bouteille : « Na zdorovie ! » Ses uhlans arrivent.', qui: [{ t: 'uhlan', de: 'arriere', y: 2 }, { t: 'cosaque', de: 'bas', dx: 0 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'sokolnitz', texte: 'Les murs des fermes coupent le village : passe au-dessus ou au-dessous.' },
+      { x: 23.5, id: 'uhlan', texte: 'L’uhlan pique loin avec sa lance, en ligne droite : écarte-toi sur le côté.' },
+      { x: 91, id: 'vodkarov', texte: 'L’hetman Vodkarov charge à travers la cour : écarte-toi du couloir orange. Après sa charge, il s’embourbe : frappe-le. Ses bouteilles de vodka prennent feu en tombant : ne reste pas dans les flammes.' },
+    ],
+  });
+
+  // Niveau 3 : le plateau de Pratzen. Le soleil d'Austerlitz perce le brouillard ; on monte à l'assaut.
+  const PRATZEN = Object.assign(terrainDe(PETITPONT, false, COALISES, OBJETS_VII), {
+    id: 'pratzen',
+    heros: 'empire',
+    titre: 'Le plateau de Pratzen',
+    epoque: 'Empire',
+    decor: 'pratzen',
+    fin: { type: 'defile', objet: 'passage' },
+    bout: 'le sommet du plateau',
+    musique: { ton: 4 },
+    textes: {
+      libre: ['Le plateau est pris', 'L’armée ennemie est coupée en deux. Ses ailes refluent vers les étangs gelés.'],
+      victoire: ['Le soleil d’Austerlitz', 'Neuf heures. Le soleil perce le brouillard d’un coup, et tout le plateau brille. On en parlera longtemps.'],
+      defaite: 'Le plateau te garde',
+    },
+    intro: [
+      'Huit heures. Les Russes ont quitté le plateau de Pratzen pour attaquer les villages : le centre est vide.',
+      '« Combien de temps pour monter là-haut ? — Vingt minutes, Sire. » Les tambours battent la charge.',
+      'Monte à l’assaut du plateau.',
+    ],
+    conseils: [
+      { x: 0, id: 'ruisseaux', texte: 'Les ruisseaux gelés coupent la pente : passe aux gués. Tes balles volent par-dessus l’eau.' },
+      { x: 84.5, id: 'sommet', texte: 'Le sommet est juste devant. Les Russes vont tout jeter pour le reprendre.' },
+    ],
+  });
+
+  // Niveau 4, fin de l'acte VII : les étangs gelés de Satschan. Au bout, le feld-maréchal von Strudel.
+  const ETANGS = Object.assign(terrainDe(CITE, true, COALISES, OBJETS_VII), {
+    id: 'etangs',
+    heros: 'empire',
+    titre: 'Les étangs gelés',
+    epoque: 'Empire',
+    decor: 'etangs',
+    fin: { type: 'defile', objet: 'lys' },
+    bout: 'le feld-maréchal von Strudel',
+    musique: { ton: -1 },
+    textes: {
+      boss: 'Le feld-maréchal autrichien a fait sa guerre dans les livres. Il ne sort jamais sans un carré de grenadiers autour de lui, et une part de gâteau.',
+      bossTombe: ['Von Strudel se rend', 'Il tend son épée, puis son gâteau. On ne prend que l’épée.'],
+      victoire: ['La victoire d’Austerlitz', 'Le soir, Napoléon dit à ses soldats : « Il vous suffira de dire : j’étais à la bataille d’Austerlitz. » Séraphin le dira souvent. Le septième âge s’achève.'],
+      defaite: 'Les étangs te gardent',
+    },
+    intro: [
+      'Après-midi. L’aile gauche ennemie recule vers les étangs gelés de Satschan.',
+      'Les canons tirent sur la glace pour la briser sous les pieds des fuyards.',
+      'Avance sur la glace. Trouve le feld-maréchal.',
+    ],
+    appels: [
+      { texte: 'Von Strudel consulte son manuel : « Page 12, la contre-attaque. » Les fantassins chargent.', qui: [{ t: 'fantassinR', de: 'haut', dx: -4 }, { t: 'artilleur', de: 'bas', dx: 4 }] },
+      { texte: 'Von Strudel tourne la page : les grenadiers arrivent.', qui: [{ t: 'grenadierR', de: 'arriere', y: 4.5 }, { t: 'tirailleur', de: 'haut', dx: 0 }] },
+      { texte: 'Von Strudel déchire son manuel : tout le monde charge.', qui: [{ t: 'fantassinR', de: 'haut', dx: -3 }, { t: 'fantassinR', de: 'bas', dx: 3 }, { t: 'cosaque', de: 'avant', y: 4.5 }] },
+    ],
+    conseils: [
+      { x: 0, id: 'glace', texte: 'Les étangs sont gelés, mais la glace est mince : avance sur les levées de terre.' },
+      { x: 94, id: 'strudel', texte: 'Quand von Strudel forme le carré, tes coups ne l’atteignent pas : abats d’abord ses grenadiers. Ses canons tirent en bandes orange ; et là où la glace craque, l’eau te glace et te ralentit.' },
+    ],
+  });
+
+  OA.NIVEAUX = [VALLEE, GROTTE, FLEUVE, STEPPE, BOIENS, NEMETON, TREBIE, TRASIMENE, SEINE, ABBAYE, PETITPONT, CITE, LOIRE, BASTILLE, AUGUSTINS, TOURELLES, LOMBARDIE, MARIGNAN, NUIT, ZIVIDO, RE, SAINTMARTIN, MARAIS, DIGUE, BIVOUAC, SOKOLNITZ, PRATZEN, ETANGS];
   // Les virages de chaque niveau : le chemin ne va plus tout droit.
   const VIRAGES = {
     vallee: [3, 40, 0], grotte: [3, 36, 0, 72], fleuve: [4, 44, 0], steppe: [3, 40, 0, 94], boiens: [4, 42, 0], nemeton: [5, 46, 0, 91],
@@ -1766,6 +1937,7 @@ globalThis.OA = globalThis.OA || {};
     loire: [4, 42, 0.5], bastille: [4, 40, 0.5, 90], augustins: [4, 46, 0.5, 86], tourelles: [4, 40, 0.5, 93],
     lombardie: [4, 44, 0.5], marignan: [5, 46, 0, 91], nuit: [4, 44, 0.5, 86], zivido: [4, 40, 0.5, 93],
     re: [3, 40, 0], saintmartin: [3, 36, 0, 72], marais: [4, 44, 0], digue: [3, 40, 0, 94],
+    bivouac: [4, 40, 0], sokolnitz: [5, 44, 0, 90], pratzen: [4, 42, 0, 86], etangs: [4, 46, 0, 93],
   };
   // Les recoins à explorer, hors du chemin : une anse creusée dans la falaise (x de son bord gauche) et une langue de terre
   // qui avance dans l'eau. Un coffre attend au fond de chacun.
@@ -1775,6 +1947,7 @@ globalThis.OA = globalThis.OA || {};
     loire: [31, 54], bastille: [28, 47], augustins: [34, 86], tourelles: [28, 71],
     lombardie: [26, 46], marignan: [26, 49], nuit: [26.5, 85], zivido: [28, 70],
     re: [67, 44], saintmartin: [19, 39], marais: [70, 46], digue: [68, 43],
+    bivouac: [25, 44], sokolnitz: [28, 47], pratzen: [26.5, 86], etangs: [28, 71],
   };
   for (const N of OA.NIVEAUX) {
     const rc = RECOINS[N.id];

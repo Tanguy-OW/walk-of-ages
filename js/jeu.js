@@ -43,6 +43,13 @@
   const BOUQ = { larg: 1.5, degRang: 15, nFerrets: 3, soinFerret: 0.04, vexe: 2.2, lonFente: 4.2, largFente: 0.9 };
   const PREP_GUITON = { bond: 0.85, dague: 0.5, suite: 0.32 };
   const GUITON = { rayonBond: 1.5, porteeDague: 2.2, arcDague: 1.0, vitBaril: 3.3, rayonBaril: 2.0, degBaril: 20, degBarilEnnemi: 60, degBarilBoss: 150 };
+  // Acte VII. L'hetman Vodkarov : charge à travers l'arène (un couloir orange, imparable), puis s'embourbe et reste à ta merci ;
+  // bouteilles de vodka qui prennent feu en tombant ; sabre. Von Strudel : le carré (invulnérable tant qu'un de ses grenadiers tient),
+  // la canonnade (des bandes orange en travers), la glace qui craque (l'eau glacée ralentit), l'épée.
+  const PREP_VODKAROV = { charge: 0.95, sabre: 0.55 };
+  const VODKAROV = { lonCharge: 9, largCharge: 1.4, embourbe: 1.9, rayonVodka: 1.4, feu: 4.5, dpsFeu: 6, feuxMax: 5, porteeSabre: 2.4, arcSabre: 1.1 };
+  const PREP_STRUDEL = { epee: 0.6 };
+  const STRUDEL = { nGardes: 4, largBoulet: 1.3, degBoulet: 18, rayonGlace: 1.5, glace: 6, glacesMax: 5, porteeEpee: 2.4, arcEpee: 1.0 };
   const PREP_GLACIDAS = { combo: 0.6, suite: 0.34, poix: 0.9 };
   const GLACIDAS = { porteeEpee: 2.4, arcEpee: 1.0, bande: 2.4, degBombarde: 22, rayonPoix: 1.3, feu: 8, dpsFeu: 7, feuxMax: 6 };
   const PREP_DRUIDE = { foudre: 1.0, suite: 0.78, souffle: 0.85, baton: 0.65, corbeaux: 0.9 };
@@ -92,8 +99,16 @@
   const evt = (P, type, d) => P.evts.push(Object.assign({ type }, d || {}));
   const niveau = (P) => niveauDe(P.save.xp);
 
+  // L'arme qu'on a en main pour ce coup. Un fusil à baïonnette (acte VII) tire quand il est chargé ;
+  // pendant qu'il recharge, on pique à la baïonnette : c'est alors une arme de corps à corps (arme.baionnette).
+  const ESTOCS = {};
+  function armeJ(P) {
+    const a = OA.ARMES[P.save.arme];
+    if (!P.joueur.estoc || !a.baionnette) return a;
+    return ESTOCS[P.save.arme] || (ESTOCS[P.save.arme] = Object.assign({ nom: a.nom }, a.baionnette));
+  }
   function degatsJoueur(P) {
-    const arme = OA.ARMES[P.save.arme];
+    const arme = armeJ(P);
     return arme.degats * P.bonus.degats * (niveau(P) >= 5 ? 1.3 : 1) * (P.joueur.effets.force > 0 ? 1.5 : 1);
   }
 
@@ -200,7 +215,7 @@
 
   // ---------- Coups du héros ----------
   function viserAuto(P) {
-    const j = P.joueur, arme = OA.ARMES[P.save.arme];
+    const j = P.joueur, arme = armeJ(P);
     if (arme.tir) {
       // L'arme à feu vise l'ennemi le plus proche devant soi (dans un large cône), sinon le plus proche tout court.
       let cible = null, best = 1e9;
@@ -254,6 +269,7 @@
     // Talbot frappé pendant son thé : la tasse vole, il se brûle et reste sonné.
     if (e.etat === 'the') { e.etat = 'etourdi'; e.etourdi = TALBOT.brule; e.nAtt++; texte(P, e.x, e.y, 2.8, 'THÉ RENVERSÉ !', '#ffffff', true); etincelles(P, e.x, e.y, 1.6, 10, '#c98a3a'); evt(P, 'choc'); }
     // Le Cardinal béni : rien ne l'atteint tant que brille son halo.
+    if (e.carre) { etincelles(P, e.x, e.y, 1.6, 6, '#e8e2d4'); texte(P, e.x, e.y, 2.4, 'DANS LE CARRÉ', '#e8e2d4'); evt(P, 'choc'); return; }
     if (e.halo > 0) { etincelles(P, e.x, e.y, 1.6, 6, '#ffe58a'); texte(P, e.x, e.y, 2.4, 'BÉNI', '#ffe58a'); evt(P, 'choc'); return; }
     // Le Cardinal frappé pendant son prêche : il perd le fil, et reste sonné.
     if (e.etat === 'preche') { e.etat = 'etourdi'; e.etourdi = CARDINAL.sonne; texte(P, e.x, e.y, 2.8, 'SERMON INTERROMPU !', '#ffffff', true); evt(P, 'choc'); }
@@ -339,7 +355,7 @@
   }
 
   function frapper(P, n) {
-    const j = P.joueur, arme = OA.ARMES[P.save.arme], c = COUPS[n];
+    const j = P.joueur, arme = armeJ(P), c = COUPS[n];
     if (arme.tir) { tirer(P); return; }
     const cosA = Math.cos(arme.arc), fort = n === 2 || !!arme.fort;
     let touche = false;
@@ -433,7 +449,7 @@
     } else {
       const rc = opts.recul || 5;
       j.kx += dx * rc; j.ky += dy * rc;
-      j.etat = 'touche'; j.t = 0.22; j.invul = 0.7; j.z = 0; j.combo = 0;
+      j.etat = 'touche'; j.t = 0.22; j.invul = 0.7; j.z = 0; j.combo = 0; j.estoc = false;
       P.secousse = Math.max(P.secousse, 6);
       etincelles(P, j.x, j.y, 1, 5, '#ff7a66');
       evt(P, 'blesse');
@@ -492,7 +508,7 @@
     }
 
     // La fondue du Cardinal colle aux bottes : on y avance à moitié moins vite.
-    j.colle = P.dangers.some((g) => g.effet === 'fromage' && g.tombe && dansDanger(g, j.x, j.y, 0));
+    j.colle = P.dangers.some((g) => (g.effet === 'fromage' || g.effet === 'glace') && g.tombe && dansDanger(g, j.x, j.y, 0));
     const vit = OA.HEROS.vitesse * (j.effets.vif > 0 ? 1.3 : 1) * (j.colle ? CARDINAL.ralenti : 1);
     const mm = hyp(inp.mx, inp.my);
     const marcher = (f) => {
@@ -505,7 +521,8 @@
 
     switch (j.etat) {
       case 'libre':
-        if (inp.attaque && OA.ARMES[P.save.arme].tir && j.rechargeTir > 0) { if (!j.avertiTir) { j.avertiTir = true; texte(P, j.x, j.y, 2.3, 'Rechargement…', '#d8d0bc', false); } marcher(1); }
+        if (inp.attaque && OA.ARMES[P.save.arme].baionnette) { j.estoc = j.rechargeTir > 0; demarrerAttaque(P, 0, inp); }
+        else if (inp.attaque && OA.ARMES[P.save.arme].tir && j.rechargeTir > 0) { if (!j.avertiTir) { j.avertiTir = true; texte(P, j.x, j.y, 2.3, 'Rechargement…', '#d8d0bc', false); } marcher(1); }
         else if (inp.attaque) demarrerAttaque(P, 0, inp);
         else if (inp.special && niv >= 3 && j.cdSpecial <= 0) {
           j.etat = 'special'; j.t = 0; j.aFrappe = false; j.cdSpecial = P.recharge;
@@ -515,7 +532,7 @@
         else marcher(1);
         break;
       case 'attaque': {
-        const c = COUPS[j.combo], arme = OA.ARMES[P.save.arme];
+        const c = COUPS[j.combo], arme = armeJ(P);
         const [tPrep, tActif, tFin] = tempsCoup(arme, j.combo);
         j.t += dt;
         if (arme.tir) {
@@ -527,12 +544,15 @@
         }
         // La garde peut couper la fin d'un coup : on n'est jamais coincé dans son attaque.
         if (inp.garde && niv >= 2 && j.aFrappe) { j.etat = 'garde'; j.tGarde = 0; j.combo = 0; evt(P, 'garde'); break; }
-        const pasA = c.pas * (j.combo === 2 && OA.ARMES[P.save.arme].fente ? OA.ARMES[P.save.arme].fente : 1);
+        const pasA = c.pas * (j.combo === 2 && arme.fente ? arme.fente : 1);
         if (j.t < tActif) { j.x += j.fx * (pasA / tActif) * dt; j.y += j.fy * (pasA / tActif) * dt; }
         if (!j.aFrappe && j.t >= tPrep) { j.aFrappe = true; frapper(P, j.combo); }
         if (inp.attaque) j.tampon = true;
         if (j.t >= tActif + 0.08 && j.tampon && j.combo < 2) demarrerAttaque(P, j.combo + 1, inp);
-        else if (j.t >= tFin) { j.etat = 'libre'; j.combo = 0; if (j.tampon) demarrerAttaque(P, 0, inp); }
+        else if (j.t >= tFin) {
+          j.etat = 'libre'; j.combo = 0; j.estoc = false;
+          if (j.tampon) { if (OA.ARMES[P.save.arme].baionnette) j.estoc = j.rechargeTir > 0; demarrerAttaque(P, 0, inp); }
+        }
         break;
       }
       case 'special':
@@ -604,12 +624,13 @@
         else if (g.effet === 'pendule') { poussiere(P, g.x, g.y, 6); etincelles(P, g.x, g.y, 0.6, 12, '#ffd27a'); texte(P, g.x, g.y, 1.6, 'COUCOU !', '#ffe6a8', true); P.secousse = Math.max(P.secousse, 7); evt(P, 'ecrase'); }
         else if (g.effet === 'salve') { for (let x = g.x0; x < g.x1; x += 1.2) etincelles(P, x, g.y, 1, 1, '#e8e2d0'); P.secousse = Math.max(P.secousse, 6); evt(P, 'tir', { gros: true }); }
         else if (g.effet === 'fromage') { etincelles(P, g.x, g.y, 0.3, 10, '#f2d36a'); evt(P, 'tison'); }
+        else if (g.effet === 'glace') { etincelles(P, g.x, g.y, 0.3, 14, '#dff4ff'); texte(P, g.x, g.y, 1.4, 'CRAC !', '#dff4ff', true); P.secousse = Math.max(P.secousse, 6); evt(P, 'ecrase'); }
         else { etincelles(P, g.x, g.y, 0.2, 5, '#e6dcc0'); }
         if (sol && dansDanger(g, j.x, j.y, j.rayon * 0.4)) blesserJoueur(P, g.deg, g.k === 'bande' ? { x: g.x, y: j.y } : g.k === 'rang' ? { x: j.x, y: g.y } : g, null, { nonParable: true, imparable: true, recul: g.effet === 'boulet' ? 10 : 5 });
       }
       if (g.tombe && g.t < g.dur + g.reste) {
         g.tick -= dt;
-        if (g.tick <= 0 && sol && dansDanger(g, j.x, j.y, 0)) { g.tick = 0.5; blesserJoueur(P, g.dps * 0.5, g, null, { nonParable: true, imparable: true, recul: g.effet === 'fromage' ? 0.5 : 4 }); }
+        if (g.dps && g.tick <= 0 && sol && dansDanger(g, j.x, j.y, 0)) { g.tick = 0.5; blesserJoueur(P, g.dps * 0.5, g, null, { nonParable: true, imparable: true, recul: g.effet === 'fromage' ? 0.5 : 4 }); }
       } else if (g.tombe) P.dangers.splice(i, 1);
     }
   }
@@ -1895,6 +1916,168 @@
       }
     },
 
+    // L'hetman Vodkarov, chef cosaque. Il charge d'un bout à l'autre de l'arène, sabre en avant (un long couloir orange :
+    // on s'écarte, on ne pare pas) ; au bout, il s'embourbe dans la neige et reste à ta merci. Il jette des bouteilles de vodka
+    // qui prennent feu en tombant. Près de toi, un coup de sabre (parable).
+    vodkarov(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 3 === 1 && dist > 2.5) {
+              annoncer(e, 'charge', PREP_VODKAROV.charge, { k: 'couloir', lon: VODKAROV.lonCharge, larg: VODKAROV.largCharge, fige: 0.55, imparable: true }, dx, dy, dist);
+              texte(P, e.x, e.y, 3.3, 'OURRAAA !', '#ffb347', true); evt(P, 'rugit'); break;
+            }
+            if (e.nAtt % 3 === 2 || dist > 4.5) {
+              const n = e.pv < e.pvMax * 0.5 ? 4 : 3;
+              const feux = P.dangers.filter((g) => g.effet === 'poix');
+              for (let k = 0; k < feux.length + n - VODKAROV.feuxMax; k++) P.dangers.splice(P.dangers.indexOf(feux[k]), 1);
+              for (let k = 0; k < n; k++) {
+                const [x, y] = k === 0 ? [j.x, j.y] : auHasard(P, zd, 1.2);
+                danger(P, { k: 'cercle', x, y, r: VODKAROV.rayonVodka, dur: 1.1 + k * 0.25, deg: 12, effet: 'poix', reste: VODKAROV.feu, dps: VODKAROV.dpsFeu });
+              }
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'NA ZDOROVIE !', '#ffb347', true); evt(P, 'lancer');
+              break;
+            }
+            if (dist < 3) {
+              annoncer(e, 'sabre', PREP_VODKAROV.sabre, { k: 'secteur', r: VODKAROV.porteeSabre, arc: VODKAROV.arcSabre, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--;
+          }
+          if (dist > 2.0) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.6) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            if (e.att === 'charge') {
+              // Il traverse le couloir d'un trait ; s'il touche, il renverse. Puis il s'embourbe.
+              const along = dx * e.ax + dy * e.ay, cote = Math.abs(dx * -e.ay + dy * e.ax);
+              if (along > -0.3 && along - j.rayon <= VODKAROV.lonCharge && cote <= VODKAROV.largCharge / 2 + j.rayon) blesserJoueur(P, d.degats * 1.2, e, e, { recul: 10, nonParable: true, imparable: true });
+              let pas = VODKAROV.lonCharge - 0.5;
+              for (let k = 0; k < 18; k++) {
+                const x = e.x + e.ax * pas, y = e.y + e.ay * pas;
+                if (x > zd.x0 + 0.8 && x < zd.x1 - 0.8 && y > OA.yMin(P.N, x, 0.8) && y < OA.yMax(P.N, x, 0.8) && !OA.dansMassif(P.N, x, y, 0.5)) break;
+                pas -= 0.5;
+              }
+              for (let k = 0; k < 6; k++) poussiere(P, e.x + e.ax * pas * k / 5, e.y + e.ay * pas * k / 5, 2);
+              e.x += e.ax * Math.max(0, pas); e.y += e.ay * Math.max(0, pas);
+              e.etat = 'etourdi'; e.etourdi = VODKAROV.embourbe; P.secousse = Math.max(P.secousse, 9);
+              texte(P, e.x, e.y, 2.8, 'IL S’EMBOURBE !', '#ffffff', true);
+              break;
+            }
+            if (dist - j.rayon <= VODKAROV.porteeSabre && (dx * e.ax + dy * e.ay) / dist >= Math.cos(VODKAROV.arcSabre)) blesserJoueur(P, d.degats, e, e, { recul: 6 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.5 + R() * 0.5; }
+          break;
+      }
+    },
+
+    // Le feld-maréchal von Strudel. Il forme le carré : quatre grenadiers autour de lui, et tant qu'un seul tient debout,
+    // rien ne l'atteint. Il fait tirer ses canons (des bandes orange en travers du chemin) et briser la glace (là où elle craque,
+    // l'eau glacée ralentit). Près de toi, un coup d'épée (parable).
+    strudel(P, e, dt, dx, dy, dist) {
+      const d = e.d, j = P.joueur, zd = e.zone.def;
+      e.carre = P.ennemis.some((o) => o.type === 'garde' && o.etat !== 'mort');
+      switch (e.etat) {
+        case 'approche': {
+          viser(e, dx, dy, dist);
+          if (!e.rugi) { e.rugi = true; e.etat = 'rugit'; e.t = 0; P.secousse = 8; evt(P, 'rugit'); break; }
+          if (appeler(P, e, zd)) break;
+          if (j.etat === 'mort') break;
+          if (e.cd <= 0) {
+            e.nAtt = (e.nAtt || 0) + 1;
+            if (e.nAtt % 4 === 1 && !e.carre) {
+              for (let k = 0; k < STRUDEL.nGardes; k++) {
+                apparaitre(P, 'garde', { de: k % 2 ? 'bas' : 'haut', x: borne(e.x + (k < 2 ? -1.5 : 1.5), zd.x0 + 1, zd.x1 - 1) }, e.zone);
+                const g = P.ennemis[P.ennemis.length - 1], a = k * 1.5708 + 0.785;
+                g.ex = borne(e.x + Math.cos(a) * 1.6, zd.x0 + 0.8, zd.x1 - 0.8); g.ey = borne(e.y + Math.sin(a) * 1.6, OA.yMin(P.N, g.ex, 0.6), OA.yMax(P.N, g.ex, 0.6));
+              }
+              e.carre = true; e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'FORMEZ LE CARRÉ !', '#e8e2d4', true); evt(P, 'rugit');
+              break;
+            }
+            if (e.nAtt % 4 === 2 || (e.nAtt % 4 === 1 && dist > 3)) {
+              // La canonnade : une bande sur toi, les autres ailleurs.
+              const n = e.pv < e.pvMax * 0.5 ? 4 : 3, xs = [j.x];
+              for (let k = 0; k < 30 && xs.length < n; k++) { const x = zd.x0 + 1 + R() * (zd.x1 - zd.x0 - 2); if (xs.every((u) => Math.abs(u - x) > STRUDEL.largBoulet + 1.5)) xs.push(x); }
+              xs.forEach((x, k) => danger(P, { k: 'bande', x, larg: STRUDEL.largBoulet, dur: 1.4 + k * 0.35, deg: STRUDEL.degBoulet, effet: 'boulet' }));
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'FEU, LES CANONS !', '#ffb347', true); evt(P, 'rugit');
+              break;
+            }
+            if (e.nAtt % 4 === 3) {
+              const n = e.pv < e.pvMax * 0.5 ? 4 : 3, gl = P.dangers.filter((g) => g.effet === 'glace');
+              for (let k = 0; k < gl.length + n - STRUDEL.glacesMax; k++) P.dangers.splice(P.dangers.indexOf(gl[k]), 1);
+              for (let k = 0; k < n; k++) {
+                const [x, y] = k === 0 ? [j.x, j.y] : auHasard(P, zd, 1.2);
+                danger(P, { k: 'cercle', x, y, r: STRUDEL.rayonGlace, dur: 1.2 + k * 0.25, deg: 10, effet: 'glace', reste: STRUDEL.glace, dps: 0 });
+              }
+              e.etat = 'ordre'; e.t = 0;
+              texte(P, e.x, e.y, 3.3, 'CASSEZ LA GLACE !', '#dff4ff', true); evt(P, 'rugit');
+              break;
+            }
+            if (dist < 2.9) {
+              annoncer(e, 'epee', PREP_STRUDEL.epee, { k: 'secteur', r: STRUDEL.porteeEpee, arc: STRUDEL.arcEpee, parable: true }, dx, dy, dist);
+              evt(P, 'grogne'); break;
+            }
+            e.nAtt--;
+          }
+          // Dans le carré, il reste au milieu de ses grenadiers ; sinon il vient à toi.
+          if (!e.carre && dist > 2.2) avancer(e, dx / dist, dy / dist, d.vitesse, dt);
+          break;
+        }
+        case 'rugit':
+          e.t += dt;
+          if (e.t >= 1.0) { e.etat = 'approche'; e.cd = 0.3; }
+          break;
+        case 'ordre':
+          e.t += dt;
+          if (e.t >= 0.7) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'prep':
+          e.t += dt;
+          suivre(e, dx, dy, dist);
+          if (e.t >= e.dur) {
+            e.etat = 'frappe'; e.t = 0; evt(P, 'coupEnnemi');
+            if (dist - j.rayon <= STRUDEL.porteeEpee && (dx * e.ax + dy * e.ay) / dist >= Math.cos(STRUDEL.arcEpee)) blesserJoueur(P, d.degats, e, e, { recul: 6 });
+          }
+          break;
+        case 'frappe':
+          e.t += dt;
+          if (e.t >= 0.35) { e.etat = 'recup'; e.t = 0; }
+          break;
+        case 'recup':
+          e.t += dt;
+          if (e.t >= d.recup) { e.etat = 'approche'; e.cd = 0.6 + R() * 0.5; }
+          break;
+      }
+    },
+
     // Le Druide aux corbeaux : foudre en salves (3, puis 5 sous la moitié de sa vie), corbeaux, coup de bâton,
     // souffle qui repousse quand on le serre de près, puis il s'évanouit dans la brume et reparaît loin du héros.
     druide(P, e, dt, dx, dy, dist) {
@@ -2225,5 +2408,5 @@
     }
   }
 
-  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, HANS, CARDINAL, BOUQ, GUITON };
+  OA.jeu = { creer, maj, niveauDe, bonus, COUPS, SPECIAL, FENETRE_PARADE, tempsCoup, armeJ, HANS, CARDINAL, BOUQ, GUITON, VODKAROV, STRUDEL };
 })(globalThis.OA);
