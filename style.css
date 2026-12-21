@@ -348,6 +348,8 @@ body[data-age="renais"] .choix button.principal span { color: #f1dcc8; }
 #h-mission { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(46vw, 520px); text-align: center; }
 @media (max-width: 1400px) { #h-mission { top: 138px; width: min(70vw, 520px); } }
 @media (max-height: 520px) { #h-mission { top: 8px; width: min(40vw, 360px); } }
+/* Le nom de la mission reste lisible sur la glace et la neige claires (âge I) : un halo sombre tout autour. */
+#h-mission-nom { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 2px 4px #000; }
 .barre.mission { height: 15px; border: 1px solid rgb(var(--o) / .35); }
 .barre.mission i { background: linear-gradient(#e9c46a, #c8902e); }
 .barre.mission.danger i { background: linear-gradient(#ff7a5a, #c8402e); }

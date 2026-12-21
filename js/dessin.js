@@ -4842,7 +4842,69 @@
   // la trappe ouverte où dépasse le colonel. Dessiné en volume, tourné selon son cap.
   // Le camion de la Voie sacrée (1916) : capot et cabine ouverte devant, plateau bâché derrière, roues pleines à rayons.
   // Il tremble un peu quand il roule ; il rougit quand on le frappe.
+  // Les convois des autres âges (audit Mistral, 21 déc.) : la mule aux vivres de la Trébie, le canon du roi à Marignan.
+  function dBete(M, tps, o) {
+    const cx = M.fx || 1, cy = M.fy || 0, nx = -cy, ny = cx;
+    const pt = (a, b, z) => proj(M.x + cx * a + nx * b, M.y + cy * a + ny * b, z);
+    const face = (pts, col) => { ctx.fillStyle = col; poly(pts.flatMap((q) => pt(q[0], q[1], q[2]))); };
+    const vu = (ux, uy) => uy - ux > 0;
+    const boite = (a0, a1, b0, b1, z0, z1, cH, cC, cB) => {
+      const fc = [[[[a0, b1, z0], [a1, b1, z0], [a1, b1, z1], [a0, b1, z1]], nx, ny, cC], [[[a0, b0, z0], [a1, b0, z0], [a1, b0, z1], [a0, b0, z1]], -nx, -ny, cC],
+        [[[a1, b0, z0], [a1, b1, z0], [a1, b1, z1], [a1, b0, z1]], cx, cy, cB], [[[a0, b0, z0], [a0, b1, z0], [a0, b1, z1], [a0, b0, z1]], -cx, -cy, cB]];
+      for (const [pts, ux, uy, col] of fc) if (vu(ux, uy)) face(pts, col);
+      if (cH) face([[a0, b0, z1], [a1, b0, z1], [a1, b1, z1], [a0, b1, z1]], cH);
+    };
+    const r = M.touche > 0 ? 60 : 0, c = (a, b, d) => 'rgb(' + Math.min(255, a + r) + ',' + b + ',' + d + ')';
+    const pas = M.arret ? 0 : Math.sin((M.marche || 0) * 5);
+    return { pt, face, boite, c, pas, vu, cx, cy, nx, ny };
+  }
+  // Une bête de trait vue en volume : quatre pattes qui marchent, le corps, le cou, la tête, les oreilles, la queue.
+  function dAnimal(B, a0, col, ech) {
+    const { boite, c, pas } = B, [h, cC, cB] = col, k = ech;
+    for (const [a, b, s] of [[0.35, -0.13, 1], [0.35, 0.13, -1], [-0.4, -0.13, -1], [-0.4, 0.13, 1]]) {
+      const d = pas * s * 0.08 * k;
+      boite(a0 + (a + d) * k - 0.05 * k, a0 + (a + d) * k + 0.05 * k, b * k - 0.05 * k, b * k + 0.05 * k, 0, 0.55 * k, c(...cB), c(...cB), c(...cB));
+    }
+    boite(a0 - 0.55 * k, a0 + 0.5 * k, -0.2 * k, 0.2 * k, 0.5 * k, 0.92 * k, c(...h), c(...cC), c(...cB));
+    boite(a0 + 0.42 * k, a0 + 0.68 * k, -0.11 * k, 0.11 * k, 0.78 * k, 1.18 * k, c(...h), c(...cC), c(...cB));
+    boite(a0 + 0.6 * k, a0 + 0.95 * k, -0.1 * k, 0.1 * k, 0.95 * k, 1.18 * k, c(...h), c(...cC), c(...cB));
+    boite(a0 + 0.55 * k, a0 + 0.62 * k, -0.09 * k, -0.04 * k, 1.18 * k, 1.42 * k, c(...cC), c(...cC), c(...cB));
+    boite(a0 + 0.55 * k, a0 + 0.62 * k, 0.04 * k, 0.09 * k, 1.18 * k, 1.42 * k, c(...cC), c(...cC), c(...cB));
+    boite(a0 - 0.62 * k, a0 - 0.55 * k, -0.03 * k, 0.03 * k, 0.45 * k, 0.85 * k, '#2a1e14', '#2a1e14', '#2a1e14');
+  }
+  function dMule(M, tps) {
+    const B = dBete(M, tps), { pt, boite, c } = B;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; poly([pt(-0.8, -0.4, 0), pt(1.0, -0.4, 0), pt(1.0, 0.4, 0), pt(-0.8, 0.4, 0)].flat());
+    dAnimal(B, 0, [[128, 100, 76], [104, 80, 60], [86, 66, 50]], 1);
+    // Le bât : deux sacs de toile de part et d'autre, des pains ronds sur le dessus.
+    for (const sb of [-1, 1]) boite(-0.42, 0.22, sb > 0 ? 0.2 : -0.42, sb > 0 ? 0.42 : -0.2, 0.52, 0.92, c(206, 190, 150), c(180, 164, 126), c(164, 148, 112));
+    boite(-0.45, 0.25, -0.24, 0.24, 0.92, 0.98, c(120, 78, 44), c(96, 62, 34), c(96, 62, 34));
+    for (const a of [-0.3, 0.0]) { const q = pt(a, 0, 1.06); ctx.fillStyle = M.touche > 0 ? '#e09a6a' : '#c8894a'; ovale(q[0], q[1], 5, 3.2); ctx.fillStyle = '#e8b878'; ovale(q[0] - 1, q[1] - 1, 3, 1.6); }
+    ctx.restore();
+  }
+  function dCanonRoi(M, tps) {
+    const B = dBete(M, tps), { pt, boite, c, vu, nx, ny } = B;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; poly([pt(-1.3, -0.55, 0), pt(2.2, -0.55, 0), pt(2.2, 0.55, 0), pt(-1.3, 0.55, 0)].flat());
+    const roue = (a, b) => { const q = pt(a, b, 0.42); ctx.fillStyle = '#3a2618'; disque(q[0], q[1], 11); ctx.fillStyle = '#6a4a2c'; disque(q[0], q[1], 8.5); ctx.strokeStyle = '#3a2618'; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 6; i++) { const t = i * 1.047 + (M.marche || 0) * 2; ligne(q[0], q[1], q[0] + Math.cos(t) * 8, q[1] + Math.sin(t) * 8); } ctx.fillStyle = '#2a1c12'; disque(q[0], q[1], 2.4); };
+    const loin = vu(nx, ny) ? -1 : 1;
+    roue(-0.35, loin * 0.5);
+    // L'affût de bois, la flèche qui traîne au sol, le fût de bronze.
+    boite(-1.25, 0.15, -0.3, 0.3, 0.3, 0.55, c(120, 84, 52), c(98, 68, 42), c(84, 58, 36));
+    boite(-0.75, 0.8, -0.13, 0.13, 0.62, 0.88, c(200, 152, 76), c(170, 124, 58), c(150, 108, 50));
+    boite(0.8, 0.95, -0.16, 0.16, 0.6, 0.9, c(180, 136, 66), c(150, 112, 52), c(130, 96, 44));
+    { const q = pt(0.96, 0, 0.75); ctx.fillStyle = '#1a1410'; disque(q[0], q[1], 3); }
+    roue(-0.35, -loin * 0.5);
+    // Le cheval de trait qui le tire, attelé par deux brancards.
+    for (const sb of [-0.2, 0.2]) boite(0.15, 1.3, sb - 0.03, sb + 0.03, 0.62, 0.68, '#4a3220', '#4a3220', '#4a3220');
+    dAnimal(B, 1.75, [[92, 76, 64], [72, 58, 48], [58, 46, 38]], 1.12);
+    ctx.restore();
+  }
   function dCamion(M, tps) {
+    if (M.def && M.def.vehicule === 'mule') return dMule(M, tps);
+    if (M.def && M.def.vehicule === 'canon') return dCanonRoi(M, tps);
     const cx = M.fx || 1, cy = M.fy || 0, nx = -cy, ny = cx;
     const sec = M.arret ? 0 : Math.sin(tps * 30) * 0.015;
     const pt = (a, b, z) => proj(M.x + cx * a + nx * b, M.y + cy * a + ny * b, z + sec);

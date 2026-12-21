@@ -2480,6 +2480,23 @@ globalThis.OA = globalThis.OA || {};
       conseil: 'Un camion de munitions roule devant toi vers Verdun. Il s’arrête quand un ennemi lui barre la route, et prend des coups quand on le serre de près : protège-le (sa jauge est en haut).' },
     spatioport: { type: 'compte', nom: 'Décollage de la fusée dans', duree: 240, debris: 3.4, degDebris: 12, echec: 'La fusée est partie sans toi',
       conseil: 'La dernière fusée décolle bientôt (le compte à rebours est en haut) : rejoins-la à temps. Les tours du port s’effondrent : sors des cercles orange avant que les débris tombent.' },
+    // Les sept autres âges (audit Mistral, 21 déc.) : une mission au niveau 3, tirée de son récit. Noms provisoires.
+    fleuve: { type: 'compte', nom: 'La glace cède dans', duree: 270, debris: 3.2, degDebris: 11, effet: 'glace', rayon: 1.2, echec: 'La glace a cédé sous le clan',
+      conseil: 'Le redoux arrive : le fleuve ne tiendra plus longtemps (le compte à rebours est en haut). Descends-le à temps. Là où la glace blanchit, elle craque : sors du cercle.' },
+    trebie: { type: 'convoi', vehicule: 'mule', nom: 'La mule aux vivres', dps: 32, vitesse: 1.7, echec: 'La mule aux vivres est perdue',
+      arret: 'La mule refuse d’avancer : chasse-les !',
+      conseil: 'Le consul a fait sortir l’armée sans manger. Une mule chargée de pain te suit dans les gués : elle s’arrête quand un ennemi la menace, et prend des coups s’il la serre (sa jauge est en haut). Protège-la.' },
+    augustins: { type: 'tour', nom: 'L’élan des Français', baisse: 0.65, gain: 16, courage: 'Jeanne relève sa bannière : les Français repartent !', echec: 'Les Français refluent vers les barques',
+      conseil: 'Les Français hésitent devant le couvent : leur élan faiblit (la jauge en haut). Chaque arène gagnée les relance derrière la bannière de Jeanne : ne traîne pas.' },
+    nuit: { type: 'convoi', vehicule: 'canon', nom: 'Le canon du roi', dps: 34, vitesse: 1.6, echec: 'Les Suisses ont pris le canon du roi',
+      arret: 'Les chevaux se cabrent : dégage le passage !',
+      conseil: 'Le roi a fait avancer un canon pour la nuit (on dit qu’il a dormi sur son affût). Il te suit de pont en pont : il s’arrête quand un ennemi l’approche, et prend des coups s’il le serre (sa jauge est en haut). Protège-le.' },
+    marais: { type: 'tour', nom: 'Les lignes du roi tiennent', baisse: 0.95, gain: 15, courage: 'La sortie recule : les lignes du roi tiennent !', echec: 'Les Rochelais ont percé les lignes',
+      conseil: 'Les Rochelais sortent de la ville pour percer les lignes du roi (la jauge en haut). Chaque arène gagnée les repousse : ne traîne pas dans les marais.' },
+    pratzen: { type: 'compte', nom: 'Les Russes reviennent dans', duree: 260, debris: 3.3, degDebris: 12, echec: 'Les Russes ont repris le plateau',
+      conseil: '« Vingt minutes, Sire. » Prends le plateau avant que les Russes ne reviennent (le compte à rebours est en haut). Leurs canons tirent : sors des cercles orange avant que les boulets tombent.' },
+    pegasus: { type: 'tour', nom: 'Le pont tient encore', baisse: 1.0, gain: 15, courage: 'La cornemuse joue plus fort : le pont tient !', echec: 'Les Allemands ont repris le pont',
+      conseil: 'Les parachutistes tiennent le pont, mais ils sont à bout (la jauge en haut). Chaque arène gagnée les rapproche de toi : ne traîne pas.' },
   };
   for (const n of OA.NIVEAUX) if (MISSIONS[n.id]) {
     n.mission = MISSIONS[n.id];

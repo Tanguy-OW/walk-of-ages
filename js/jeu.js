@@ -142,7 +142,7 @@
       if (M.cd <= 0 && M.v > 3) {
         M.cd = m.debris * (0.7 + R() * 0.6);
         const a = R() * 6.283, r = R() * 2.2, x = borne(j.x + 1.5 + Math.cos(a) * r, 1, P.N.longueur - 1.5);
-        danger(P, { k: 'cercle', x, y: borne(j.y + Math.sin(a) * r, OA.yMin(P.N, x, 0.3), OA.yMax(P.N, x, 0.3)), r: 1.15, dur: 1.3, deg: m.degDebris, effet: 'obus' });
+        danger(P, { k: 'cercle', x, y: borne(j.y + Math.sin(a) * r, OA.yMin(P.N, x, 0.3), OA.yMax(P.N, x, 0.3)), r: m.rayon || 1.15, dur: 1.3, deg: m.degDebris, effet: m.effet || 'obus' });
       }
     } else if (m.type === 'convoi') {
       // Le camion roule devant le héros ; il s'arrête si un ennemi est tout près, et encaisse les coups de ceux qui le serrent.
@@ -168,7 +168,7 @@
         M.fx = pas; M.fy = ny - M.y; const l = hyp(M.fx, M.fy) || 1; M.fx /= l; M.fy /= l;
         M.x += pas; M.y += (ny - M.y) * Math.min(1, dt * 3); M.marche += pas;
       }
-      if (M.arret && !M.dit) { M.dit = 2.5; texte(P, M.x, M.y, 2.4, 'Le convoi s’arrête : dégage la route !', '#f0e2c0', false); }
+      if (M.arret && !M.dit) { M.dit = 2.5; texte(P, M.x, M.y, 2.4, m.arret || 'Le convoi s’arrête : dégage la route !', '#f0e2c0', false); }
       M.dit = Math.max(0, (M.dit || 0) - dt);
     }
     if (M.v <= 0) {
