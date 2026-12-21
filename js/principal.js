@@ -424,6 +424,7 @@
     // Second audit GPT : le bouton pour repartir, visible dès l'arrivée au camp.
     const prochainNiv = NIVEAUX[save.niveau];
     if (prochainNiv && ouvert(save.niveau)) h += '<div class="boutons haut"><button class="principal" data-a="partir" data-v="' + save.niveau + '">Partir au combat : ' + prochainNiv.titre + '</button></div>';
+    h += annonceMedaille();
     h += '<div class="camp">';
 
     h += '<div class="carte"><h2>' + OA.HEROS.nom + '</h2><p>' + OA.HEROS.titre[0].toUpperCase() + OA.HEROS.titre.slice(1) + '.</p>'
@@ -464,10 +465,13 @@
     h += '</div>';
 
     h += '<div class="carte"><h2>' + OA.HEROS.parure + '</h2>';
+    const med = medailleDe(save.heros);
     for (const id in OA.PEINTURES) {
-      const p = OA.PEINTURES[id], a = save.peintures.includes(id);
-      h += '<div class="ligne"><div><i class="pastille" style="background:' + p.couleur + '"></i>' + p.nom + '</div>'
+      const p = OA.PEINTURES[id], a = save.peintures.includes(id) || (p.medaille && med >= p.medaille);
+      h += '<div class="ligne"><div><i class="pastille' + (p.medaille ? ' metal' : '') + '" style="background:' + p.couleur + '"></i>' + p.nom
+        + (p.medaille && !a ? '<small>' + ['', 'Médaille de bronze : finis les 4 niveaux de l’époque.', 'Médaille d’argent : finis les 4 niveaux et trouve les 3 armes.', 'Médaille d’or : en plus de l’argent, gagne les 4 niveaux en Difficile.'][p.medaille] + '</small>' : '') + '</div>'
         + (save.peinture === id ? '<span class="etat">Portée</span>'
+          : p.medaille && !a ? '<span class="etat verrou">Trophée</span>'
           : a ? '<button class="mini" data-a="peinture" data-v="' + id + '">Porter</button>'
             : '<button class="mini" data-a="peinture" data-v="' + id + '"' + (save.or < p.prix ? ' disabled' : '') + '>' + p.prix + ' ' + OA.epoque().monnaie + '</button>') + '</div>';
     }
@@ -530,6 +534,26 @@
   // ---------- Les trophées de la frise (second audit GPT) ----------
   // Sous chaque combattant ouvert : ses deux boss (battus ou non), ses armes trouvées, son meilleur temps sur l'âge, sa médaille.
   // Bronze : les quatre niveaux terminés ; argent : et les trois armes de l'âge ; or : et les quatre niveaux gagnés en Difficile.
+  // La médaille d'une époque : 0 rien, 1 bronze (4 niveaux finis), 2 argent (+ les 3 armes), 3 or (+ les 4 en Difficile).
+  function medailleDe(id) {
+    const niv = NIVEAUX.filter((n) => n.heros === id), recs = niv.map(record);
+    const armes = (id === save.heros ? save.armes : (save.banc[id] || {}).armes) || [OA.PERSOS[id].arme];
+    const toutes = Object.keys(OA.ARMES).filter((k) => (OA.ARMES[k].heros || 'cro') === id);
+    if (!niv.length || !recs.every((r) => r.victoires > 0)) return 0;
+    return toutes.some((k) => !armes.includes(k)) ? 1 : recs.every((r) => r.difficile) ? 3 : 2;
+  }
+  // Une médaille gagnée depuis la dernière fois : on l'annonce, une seule fois, avec la couleur qu'elle ouvre.
+  function annonceMedaille() {
+    const m = medailleDe(save.heros);
+    save.medaillesVues = save.medaillesVues || {};
+    const avant = save.medaillesVues[save.heros] || 0;
+    if (m <= avant) return '';
+    save.medaillesVues[save.heros] = m; sauver();
+    const neuves = ['bronze', 'argent', 'or'].slice(avant, m).map((c) => OA.PEINTURES[c].nom.toLowerCase());
+    const k = ['', 'bronze', 'argent', 'or'][m], de = ['', 'de bronze', 'd’argent', 'd’or'][m];
+    return '<p class="annonce-medaille"><em class="medaille ' + k + '">' + OA.PEINTURES[k].nom + '</em> <b>Médaille ' + de + ' pour ' + nom() + '.</b> '
+      + (neuves.length > 1 ? 'Nouvelles couleurs au camp : ' + neuves.join(' et ') : 'Nouvelle couleur au camp : ' + neuves[0]) + ', à porter dans « ' + OA.HEROS.parure + ' ».</p>';
+  }
   function trophees(id) {
     const niv = NIVEAUX.filter((n) => n.heros === id), recs = niv.map(record);
     const armes = (id === save.heros ? save.armes : (save.banc[id] || {}).armes) || [OA.PERSOS[id].arme];
@@ -603,6 +627,7 @@
     for (const id of P.armesTrouvees) h += '<span>Arme trouvée</span><span>' + OA.ARMES[id].nom + '</span>';
     h += '</div>';
     if (gagne && suivant && record(N).victoires === 1) h += '<p><b>Nouveau niveau ouvert : ' + suivant.titre + '.</b></p>';
+    if (gagne) h += annonceMedaille();
     h += '<p class="note">' + (gagne ? 'Au camp, tes ' + OA.epoque().monnaie + ' achètent de la vie, de la force et des soins.'
       : 'Au camp, tes ' + OA.epoque().monnaie + ' achètent de la vie, de la force et des soins : de quoi revenir plus fort.') + '</p>';
     h += '<div class="boutons">' + (gagne
@@ -660,6 +685,7 @@
     },
     peinture: (v) => {
       const p = OA.PEINTURES[v];
+      if (p.medaille && medailleDe(save.heros) < p.medaille) return;
       if (!save.peintures.includes(v)) { if (save.or < p.prix) return; save.or -= p.prix; save.peintures.push(v); OA.son.jouer('achat'); }
       save.peinture = v; sauver(); ecranCamp();
     },

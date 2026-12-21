@@ -181,6 +181,10 @@ globalThis.OA = globalThis.OA || {};
     craie: { nom: 'Blanc de craie', prix: 40, couleur: '#ece6d6' },
     guede: { nom: 'Bleu de guède', prix: 80, couleur: '#3f6f9f' },
     charbon: { nom: 'Noir de charbon', prix: 120, couleur: '#1e1c1b' },
+    // Les récompenses des trophées (choix de Tanguy, 21 déc.) : chaque médaille de l'époque ouvre une couleur de métal, pour ce héros.
+    bronze: { nom: 'Bronze', prix: 0, couleur: '#a8683a', medaille: 1 },
+    argent: { nom: 'Argent', prix: 0, couleur: '#b8c2cc', medaille: 2 },
+    or: { nom: 'Or', prix: 0, couleur: '#e2b23a', medaille: 3 },
   };
 
   // Objets : des bonus temporaires.
