@@ -564,7 +564,7 @@ globalThis.OA = globalThis.OA || {};
     feldgrau: { nom: 'Fantassin allemand', ia: 'abri', couvert: true, pv: 52, vitesse: 2.6, degats: 13, xp: 1, or: [1, 4], rayon: 0.4,
       prep: 0.75, recup: 0.5, pause: 1.7, salve: 1, portee: 11, vitBalle: 18 },
     // Le Stosstrupp : troupe d'assaut, au pistolet ; il avance d'abri en abri, par bonds.
-    stoss: { nom: 'Soldat d’assaut', ia: 'abri', couvert: true, pv: 48, vitesse: 3.0, degats: 8, xp: 1, or: [1, 4], rayon: 0.4,
+    stoss: { nom: 'Soldat d’assaut', ia: 'abri', couvert: true, pv: 48, vitesse: 3.0, degats: 6, xp: 1, or: [1, 4], rayon: 0.4,
       prep: 0.55, recup: 0.5, pause: 1.4, salve: 2, cadence: 0.25, disperse: 0.06, portee: 9, bond: 0.7 },
     tireurA: { nom: 'Tireur allemand', ia: 'abri', couvert: true, loin: true, pv: 32, vitesse: 2.3, degats: 18, xp: 2, or: [1, 5], rayon: 0.38,
       prep: 1.1, recup: 0.7, pause: 2.4, salve: 1, portee: 13, vitBalle: 22, bond: 0.15 },
@@ -2151,7 +2151,7 @@ globalThis.OA = globalThis.OA || {};
       'Approche du fort. Déloge le Hauptmann Kartoffel.',
     ],
     appels: [
-      { texte: 'Le Hauptmann Kartoffel siffle : ses soldats d’assaut sortent des trous.', qui: [{ t: 'stoss', de: 'haut', dx: -4 }, { t: 'stoss', de: 'bas', dx: 4 }] },
+      { texte: 'Le Hauptmann Kartoffel siffle : un soldat d’assaut sort de son trou.', qui: [{ t: 'stoss', de: 'haut', dx: -4 }] },
       { texte: 'Le Hauptmann Kartoffel crie dans son porte-voix : les lance-flammes arrivent.', qui: [{ t: 'flammes', de: 'arriere', y: 2 }] },
     ],
     conseils: [
