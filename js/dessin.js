@@ -1157,6 +1157,15 @@
         if (N.heros !== 'pilote') for (let ix = s.x0; ix < s.x1; ix++) for (const iy of [s.y0, s.y1]) if (h2(ix + 3, iy + 7) < 0.45 && iy > 0.5 && iy < W - 0.5) props.push({ k: 'roseaux', x: ix + 0.5, y: iy + (iy === s.y0 ? -0.1 : 0.1), z: 0, s: 0.8 + h2(ix, iy) * 0.6 });
         continue;
       }
+      // Une palissade ou une haie (les chicanes d'Orléans, le bocage) : une rangée serrée de pieux ou de buissons, sur toute sa longueur.
+      if (s.mur) {
+        for (let iy = s.y0 + 0.3; iy < s.y1 - 0.2; iy += 0.5) for (const dx of [0.3, 0.75]) {
+          const x = s.x0 + dx + (h2(iy * 7, dx * 9) - 0.5) * 0.12;
+          if (iy < OA.bordHaut(N, x) - 0.2 || iy > OA.bordBas(N, x) + 0.2) continue;
+          props.push({ k: s.mur, x, y: iy + (dx > 0.5 ? 0.25 : 0), z: 0, s: (s.mur === 'pieu' ? 1.15 : 1.25) + h2(iy * 3, dx * 5) * 0.3 });
+        }
+        continue;
+      }
       // Une pierre levée : un menhir seul, sur sa case.
       if (s.menhir) { props.push({ k: 'menhir', x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: 0, s: 1.15 }); continue; }
       // Une meule de foin, dans les champs de Lombardie.

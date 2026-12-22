@@ -264,8 +264,12 @@ globalThis.OA = globalThis.OA || {};
   OA.decalage = (N, x) => {
     const v = N.vague;
     if (!v) return 0;
-    const k = lisse(Math.min((x - v.x0) / 10, (v.x1 - x) / 10));
-    return k * v.A * (0.5 - 0.5 * Math.cos(2 * Math.PI * ((x - v.x0) / v.P + v.ph)));
+    const k = lisse(Math.min((x - v.x0) / 10, (v.x1 - x) / 10)), t = (x - v.x0) / v.P + v.ph, f = t - Math.floor(t);
+    // Chaque époque a sa façon de tourner (21 déc.) : une vague douce, les dents de scie d'une tranchée (Verdun),
+    // ou des marches à angle droit (2084).
+    if (v.forme === 'dents') return k * v.A * (1 - Math.abs(2 * f - 1));
+    if (v.forme === 'marches') return k * v.A * (f < 0.4 ? 0 : f < 0.5 ? lisse((f - 0.4) / 0.1) : f < 0.9 ? 1 : 1 - lisse((f - 0.9) / 0.1));
+    return k * v.A * (0.5 - 0.5 * Math.cos(2 * Math.PI * t));
   };
   // Les niveaux sont écrits comme si le chemin allait tout droit : on pose sur le chemin qui serpente
   // les massifs, les coffres, les feux, le départ et les entrées des ennemis.
@@ -2520,8 +2524,22 @@ globalThis.OA = globalThis.OA || {};
     for (const c of graine) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
     return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
+  // Chaque époque a sa géographie (Tanguy, 22 déc. : « les chemins de chaque monde sont encore trop similaires »).
+  // vague : [forme, amplitude min, max, période min, max] ; motifs : ce qu'on trouve dans les salles.
+  const STYLES = {
+    cro: { vague: ['sinus', 4, 6, 40, 60], motifs: ['clairiere', 'gorge', 'clairiere'] }, // vallées glaciaires : de grandes clairières, des gorges
+    rome: { vague: ['sinus', 2, 4, 30, 45], motifs: ['gue', 'gue', 'ilots'] }, // forêts et rivières : on passe à gué
+    franc: { vague: ['sinus', 1, 2.5, 26, 40], motifs: ['pont', 'place', 'pont'] }, // Paris : des îles et des ponts étroits
+    moyen: { vague: ['sinus', 2, 3.5, 30, 50], motifs: ['chicane', 'chicane', 'place'] }, // le siège : des palissades en chicane
+    renais: { vague: ['sinus', 1.5, 3, 40, 60], motifs: ['canaux', 'canaux', 'fourche'] }, // la plaine lombarde : des canaux en long
+    grand: { vague: ['sinus', 1, 2.5, 40, 60], motifs: ['damier', 'damier', 'place'] }, // les marais salants : un damier de bassins
+    empire: { vague: ['sinus', 1, 2, 60, 90], motifs: ['plateau', 'etang', 'plateau'] }, // le plateau : de grands espaces, des étangs
+    guerre: { vague: ['dents', 4, 5.5, 11, 15], serre: 3, motifs: ['crateres', 'crateres', 'fourche'] }, // la tranchée en zigzag, les trous d'obus
+    commando: { vague: ['sinus', 2, 3.5, 30, 45], motifs: ['haies', 'haies', 'place'] }, // le bocage : des haies et leurs brèches
+    pilote: { vague: ['marches', 4.5, 6, 26, 34], motifs: ['plateformes', 'plateformes', 'place'] }, // la mégapole : angles droits, piliers
+  };
   function retracer(N) {
-    const R = hasard(N.id), W = N.largeur, L = N.longueur;
+    const R = hasard(N.id), W = N.largeur, L = N.longueur, style = STYLES[N.heros || 'cro'] || STYLES.cro, futur = N.heros === 'pilote';
     const entre = (a, b) => a + R() * (b - a), un = (t) => t[Math.floor(R() * t.length)];
     const zb = N.zones.find((z) => z.boss), xb = zb ? zb.x0 - 1 : L - 6;
     const garde = (o) => zb && o.x1 > zb.x0 - 1;
@@ -2539,16 +2557,72 @@ globalThis.OA = globalThis.OA || {};
       if (massifs.some((o) => ecart(o) < 1.6)) return;
       if (g) m[g] = true;
       massifs.push(m);
+      return m;
     };
     const haut = (x0, x1, h) => reliefs.push({ x0, x1, h }), bas = (x0, x1, h) => rives.push({ x0, x1, h });
     const elargi = Math.max(0, Math.min(4, 19 - W));
+    // La tranchée (Verdun) : tout le chemin est plus étroit, jusqu'à l'arène du boss.
+    if (style.serre) { const sr = Math.min(style.serre, (W - 8) / 2) / 2; if (sr > 0) { haut(4, xb, sr); bas(4, xb, -sr); } }
     // Les salles : les zones de combat ; entre deux, une porte.
     const zs = N.zones.filter((z) => !z.boss).sort((a, b) => a.x0 - b.x0);
     zs.forEach((z, k) => {
       const a = z.x0, b = Math.min(z.x1, xb - 1), n = b - a;
       if (n < 6) return;
-      const motif = un(['place', 'fourche', 'ilots', 'place', 'fourche']);
-      if (motif === 'place') {
+      const motif = un(style.motifs), eau = futur ? '' : 'eau';
+      // Une barrière en travers du chemin, avec une brèche de largeur l à la hauteur y.
+      // mur : ce qui la dessine (des pieux, une haie) au lieu d'un amas de rochers.
+      const barre = (x, w, y, l, g, mur) => { for (const m of [ajoute(x, x + w, -3, y, g), ajoute(x, x + w, y + l, W + 3, g)]) if (m && mur) m.mur = mur; };
+      if (motif === 'clairiere') {
+        // La clairière : le chemin s'ouvre en grand ; un gros bloc erratique au milieu.
+        const e = entre(2.5, 3 + elargi);
+        haut(a + 1, b - 1, -e * entre(0.7, 1)); bas(a + 1, b - 1, e);
+        const x = a + n / 2 + entre(-2, 2), y = W / 2 + entre(-1.5, 1.5); ajoute(x - 1.2, x + 1.2, y - 1.2, y + 1.2, '');
+      } else if (motif === 'gorge') {
+        // La gorge : les deux parois se resserrent sur toute la salle ; on s'y bat à l'étroit.
+        const sr = Math.max(0, (W - 6) / 2) * entre(0.6, 1);
+        haut(a + 1, b - 1, sr); bas(a + 1, b - 1, -sr);
+      } else if (motif === 'gue') {
+        // Le gué : une ou deux rivières coupent le chemin ; on passe par le gué.
+        const nb = n > 14 ? 2 : 1;
+        for (let i = 0; i < nb; i++) { const x = a + ((i + 0.5) / nb) * n + entre(-1, 1); barre(x, entre(1.5, 2.5), entre(1.5, W - 4.5), 3, eau); }
+      } else if (motif === 'pont') {
+        // Le pont : toute la salle n'est qu'une chaussée étroite au-dessus de l'eau.
+        const sr = Math.max(0, (W - 5.5) / 2);
+        haut(a + 0.5, b - 0.5, sr); bas(a + 0.5, b - 0.5, -sr);
+      } else if (motif === 'chicane') {
+        // La chicane : des palissades qui partent d'un bord puis de l'autre ; on serpente entre elles.
+        const nb = Math.max(2, Math.floor(n / 5)), lon = W * entre(0.55, 0.65);
+        for (let i = 0; i < nb; i++) { const x = a + 2 + (i / nb) * (n - 3); const m = i % 2 ? ajoute(x, x + 1, W - lon, W + 3, '') : ajoute(x, x + 1, -3, lon, ''); if (m) m.mur = 'pieu'; }
+      } else if (motif === 'canaux') {
+        // Les canaux : des bras d'eau en long découpent le chemin en couloirs ; des passerelles (les trous) pour changer de couloir.
+        const ys = W >= 12 ? [W / 3, (2 * W) / 3] : [W / 2];
+        for (const yc of ys) { let x = a + 1 + entre(0, 2); while (x < b - 3) { const lon = entre(4, 7); ajoute(x, Math.min(b - 1, x + lon), yc - 0.5, yc + 0.5, eau); x += lon + entre(2.2, 3); } }
+      } else if (motif === 'damier') {
+        // Le damier : des bassins carrés, séparés par des levées de terre où l'on marche.
+        for (let x = a + 2; x < b - 3; x += entre(3.8, 4.4)) for (let y = 1.5 + entre(0, 1); y < W - 3; y += 3.8) if (R() < 0.75) ajoute(x, x + 2, y, y + 2, eau);
+      } else if (motif === 'plateau') {
+        // Le plateau : très large, presque vide.
+        const e = entre(3, 4 + elargi);
+        haut(a, b, -e * entre(0.6, 0.9)); bas(a, b, e);
+        if (R() < 0.6) { const x = a + entre(3, n - 4), y = entre(2, W - 3); ajoute(x, x + 1.5, y, y + 1.5, ''); }
+      } else if (motif === 'etang') {
+        // L'étang : une grande pièce d'eau au milieu ; on la contourne par le haut ou par le bas.
+        const e = entre(2.5, 3.5 + elargi);
+        haut(a, b, -e * 0.8); bas(a, b, e);
+        const lon = Math.min(n - 4, entre(5, 8)), x = a + (n - lon) / 2; ajoute(x, x + lon, W / 2 - 1.5, W / 2 + 1.5, eau);
+      } else if (motif === 'crateres') {
+        // Les trous d'obus : des cratères pleins d'eau, et des débris, semés partout.
+        const nb = 4 + Math.floor(R() * 4);
+        for (let i = 0; i < nb; i++) { const x = a + 1.5 + ((i + 0.5) / nb) * (n - 3) + entre(-0.8, 0.8), y = entre(1, W - 2.5), t = entre(1.2, 1.8); ajoute(x, x + t, y, y + t, R() < 0.6 ? eau : ''); }
+      } else if (motif === 'haies') {
+        // Les haies : des talus plantés en travers du chemin ; une brèche dans chacun, tantôt en haut, tantôt en bas.
+        const nb = Math.max(1, Math.floor(n / 7));
+        for (let i = 0; i < nb; i++) { const x = a + ((i + 0.5) / nb) * n + entre(-1, 1); barre(x, 1, i % 2 ? entre(W - 5, W - 3.5) : entre(1, 2), 2.8, '', 'fougere'); }
+      } else if (motif === 'plateformes') {
+        // Les piliers : deux rangées de blocs carrés, alignés, régulièrement espacés.
+        const pas = entre(4, 5);
+        for (let x = a + 2; x < b - 3; x += pas) for (const y of [W * 0.28, W * 0.72]) ajoute(x, x + 1.5, y - 0.75, y + 0.75, '');
+      } else if (motif === 'place') {
         // La place : le chemin s'évase des deux côtés ; quelques îlots au milieu.
         const e = entre(1.6, 1.6 + elargi);
         haut(a + 1, b - 1, -e * entre(0.5, 0.9)); bas(a + 1, b - 1, e * entre(0.6, 1));
@@ -2588,11 +2662,15 @@ globalThis.OA = globalThis.OA || {};
       const x1 = entre(s1.x0 + 1, s1.x1 - 6), x2 = entre(s2.x0 + 1, s2.x1 - 7);
       haut(x1, x1 + 6, -4.2); coffres.push({ x: x1 + 3, y: -2.8, contenu: [{ k: 'or', n: 20 }, { k: 'soin' }] });
       bas(x2, x2 + 6, 4.2); coffres.push({ x: x2 + 3, y: W + 2.8, contenu: [{ k: 'or', n: 30 }] });
+      // L'entrée d'un recoin reste libre : rien entre lui et le chemin (un canal, une haie, un bassin la fermerait).
+      const devant = (m) => !m.garde && ((m.x1 > x1 - 1.5 && m.x0 < x1 + 7.5 && m.y1 < W * 0.55) || (m.x1 > x2 - 1.5 && m.x0 < x2 + 7.5 && m.y0 > W * 0.45));
+      for (let i = massifs.length - 1; i >= 0; i--) if (devant(massifs[i])) massifs.splice(i, 1);
     }
     N.massifs = massifs; N.reliefs = reliefs; N.rives = rives;
     N.depart.y = W / 2;
     // Le chemin serpente, plus ou moins selon le niveau.
-    N.vague = { A: entre(2, 4.5), P: entre(30, 52), ph: R(), x0: 6, x1: zb ? zb.x0 - 2 : L - 8 };
+    const [forme, a0, a1, p0, p1] = style.vague;
+    N.vague = { forme, A: entre(a0, a1), P: entre(p0, p1), ph: R(), x0: 6, x1: zb ? zb.x0 - 2 : L - 8 };
   }
   // Un obstacle qui ne laisserait plus passer (le bord a bougé) est retiré.
   function deboucher(N) {
